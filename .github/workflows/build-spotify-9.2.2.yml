@@ -1,0 +1,63 @@
+name: Experimental Spotify 9.2.2 IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_release_tag:
+        description: Draft release containing the decrypted Spotify 9.2.2 input IPA
+        required: true
+        default: spotify-9.2.2-input
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  THEOS: ${{ github.workspace }}/theos
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/checkout@v5
+        with:
+          repository: theos/theos
+          path: theos
+          submodules: recursive
+
+      - name: Install build tools
+        run: |
+          brew install make dpkg ldid
+          python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
+
+      - name: Download private draft input
+        env:
+          IPA_RELEASE_TAG: ${{ inputs.ipa_release_tag }}
+        run: |
+          mkdir -p ipa
+          gh release download "$IPA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'spotify-9.2.2-input.ipa' --dir ipa
+          mv ipa/spotify-9.2.2-input.ipa ipa/spotify.ipa
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('ipa/spotify.ipa') as z:
+              info = plistlib.loads(z.read('Payload/Spotify.app/Info.plist'))
+              assert info['CFBundleIdentifier'] == 'com.spotify.client'
+              assert info['CFBundleShortVersionString'] == '9.2.2'
+          PY
+
+      - name: Build experimental IPA
+        run: make release IPA=ipa/spotify.ipa
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Taurus-Spotify-9.2.2-experimental
+          path: out/*.ipa
+          if-no-files-found: error
+          retention-days: 7
