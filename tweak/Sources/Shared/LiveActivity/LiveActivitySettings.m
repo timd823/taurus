@@ -39,10 +39,12 @@ static NSArray<SGModSection *> *sections(SGLiveActivityPreview *preview) {
     SGModRow *translation = SGOptionRow(@"Translation", @"Under the line where the lyrics have one", SGKeyLiveActivityTranslation);
     SGModRow *artwork = SGOptionRow(@"Artwork", @"The track's cover beside the lines", SGKeyLiveActivityArtwork);
     SGModRow *progress = SGOptionRow(@"Progress bar", @"Under the lines", SGKeyLiveActivityProgressBar);
+    SGModRow *island = SGSwitchRow(@"Dynamic Island lyrics", @"Current line in the compact and expanded Island", SGKeyLiveActivityIslandLyrics);
     for (SGModRow *row in @[colors, textSize, without, align]) row.chosen = ^(NSInteger index) { [weakPreview reload]; };
     for (SGModRow *row in @[translation, artwork, progress]) row.changed = ^(BOOL value) { [weakPreview reload]; };
     return @[
         SGSection(nil, @[on, view]),
+        SGSection(@"Dynamic Island", @[island]),
         SGSection(@"Card", @[colors, textSize, without, align, translation, artwork, progress]),
     ];
 }

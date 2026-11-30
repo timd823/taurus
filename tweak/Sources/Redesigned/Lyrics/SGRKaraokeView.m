@@ -2057,7 +2057,7 @@ static BOOL lyricsAreForeign(NSArray<SGKaraokeLine *> *lines, NSString *language
         return;
     }
 
-    double now = [self clockMs];
+    double now = [self clockMs] - (_sample ? 0 : SGKaraokeDelayMs());
     NSInteger sung[kMostSung], focus, openBreak;
     NSUInteger count = [self sungAt:now into:sung focus:&focus openBreak:&openBreak];
     if (focus != _focus || openBreak != _openBreak || count != _sungCount || memcmp(sung, _sung, count * sizeof(NSInteger))) {

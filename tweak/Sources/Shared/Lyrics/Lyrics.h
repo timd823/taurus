@@ -7,9 +7,12 @@ SGModRow *SGLyricsTranslationLanguageRow(void);
 SGModRow *SGLyricsWordTimingRow(void);
 SGModRow *SGLyricsRomanisedRow(void);
 SGModRow *SGLyricsDelayRow(void);
+SGModRow *SGLyricsTrackDelayRow(void);
 
 #define SGKeyLyricsSimulateWords @"spotifyglass.lyricsSimulateWords"
 #define SGKeyLyricsDelay @"spotifyglass.lyricsDelay"
+#define SGKeyLyricsTrackDelays @"spotifyglass.lyrics.trackDelays"
+#define SGKeyLyricsTrackDelayEnabled @"spotifyglass.lyrics.trackDelayEnabled"
 // Shows a line in another alphabet again in Latin letters (Romanise.m), under the lyrics.
 #define SGKeyLyricsRomanised @"spotifyglass.lyricsRomanised"
 extern NSNotificationName const SGLyricsRomanisedDidChangeNotification;
@@ -62,8 +65,10 @@ NSString *SGKaraokeLineText(SGKaraokeLine *line);
 // When the singing of a line is over: its own end, or its backing's when that runs on past it.
 NSInteger SGKaraokeSungEnd(SGKaraokeLine *line);
 NSInteger SGKaraokeLeadLine(NSArray<SGKaraokeLine *> *lines, NSInteger ms);
-// The page's own delay in milliseconds, added to Spotify's position before a line is found.
+// Global delay plus the current track's correction. Positive values show lyrics later.
 NSInteger SGKaraokeDelayMs(void);
+NSInteger SGKaraokeTrackDelayMs(NSString *trackID);
+void SGKaraokeSetTrackDelayMs(NSString *trackID, NSInteger ms);
 BOOL SGKaraokeUnspacedScript(NSString *text);
 void SGKaraokeAlignVoices(NSArray<SGKaraokeLine *> *lines);
 

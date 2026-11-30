@@ -437,7 +437,25 @@ NSInteger SGKaraokePositionMs(void) {
 }
 
 NSInteger SGKaraokeDelayMs(void) {
-    return SGInt(SGKeyLyricsDelay, 0);
+    return SGInt(SGKeyLyricsDelay, 0) + (SGFlag(SGKeyLyricsTrackDelayEnabled, YES)
+        ? SGKaraokeTrackDelayMs(SGKaraokePlayingTrack()) : 0);
+}
+
+NSInteger SGKaraokeTrackDelayMs(NSString *trackID) {
+    if (!trackID.length) return 0;
+    NSNumber *saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:SGKeyLyricsTrackDelays][trackID];
+    return [saved isKindOfClass:NSNumber.class] ? MAX(-2000, MIN(2000, saved.integerValue)) : 0;
+}
+
+void SGKaraokeSetTrackDelayMs(NSString *trackID, NSInteger ms) {
+    if (!trackID.length) return;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSMutableDictionary *delays = [[defaults dictionaryForKey:SGKeyLyricsTrackDelays] mutableCopy] ?: [NSMutableDictionary dictionary];
+    ms = MAX(-2000, MIN(2000, ms));
+    if (ms) delays[trackID] = @(ms);
+    else [delays removeObjectForKey:trackID];
+    if (delays.count) [defaults setObject:delays forKey:SGKeyLyricsTrackDelays];
+    else [defaults removeObjectForKey:SGKeyLyricsTrackDelays];
 }
 
 void SGKaraokeSeek(NSInteger ms) {

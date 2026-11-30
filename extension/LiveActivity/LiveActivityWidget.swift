@@ -55,7 +55,11 @@ struct SGLyricsLiveActivity: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     Group {
-                        if context.state.view == .panel {
+                        if context.state.view == .lyrics && !context.state.islandLyrics {
+                            Text("\(context.state.title) · \(context.state.artist)")
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                        } else if context.state.view == .panel {
                             Summary(state: context.state)
                         } else {
                             ContentView(state: context.state, upNext: 3)
@@ -73,6 +77,12 @@ struct SGLyricsLiveActivity: Widget {
                         .monospacedDigit()
                         .foregroundStyle(green)
                         .frame(maxWidth: 44)
+                } else if context.state.view == .lyrics && context.state.islandLyrics && context.state.line != "♪" {
+                    Text(context.state.line)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundStyle(green)
                 } else {
                     Image(systemName: context.state.paused ? "pause.fill" : "waveform")
                         .foregroundStyle(green)

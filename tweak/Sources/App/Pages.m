@@ -122,11 +122,14 @@ UIViewController *SGLyricsSettingsPage(void) {
     NSMutableArray<SGModRow *> *more = [NSMutableArray arrayWithObject:SGLockScreenLyricsRow()];
     if (!redesigned) [more insertObject:SGGlassLyricsRow() atIndex:0];
     NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObject:SGLyricsSourcesSection(redesigned)];
+    [sections addObject:SGSection(@"Timing", @[SGLyricsDelayRow(),
+        SGSwitchRow(@"Per-song correction", @"Save a separate timing adjustment for each song", SGKeyLyricsTrackDelayEnabled),
+        SGLyricsTrackDelayRow()])];
     if (redesigned) {
         SGModRow *landscape = SGSwitchRow(@"Landscape lyrics", @"Show lyrics beside the player controls", SGRKeyLandscapeLyrics);
         landscape.changed = ^(BOOL on) { SGRPlayerLyricsOrientationChanged(); };
         [sections addObject:SGSection(@"Display", @[landscape,
-            SGLyricsWordTimingRow(), SGLyricsRomanisedRow(), SGLyricsDelayRow(),
+            SGLyricsWordTimingRow(), SGLyricsRomanisedRow(),
             SGRLyricsTextSizesRow(), SGLyricsTranslationLanguageRow(), SGLyricsMeaningsRow(), SGLyricsMeaningMarkersRow()])];
         [sections addObject:SGSection(@"Translation", @[SGTranslateEverySongRow(), SGGeminiKeyRow(), SGSavedTranslationsRow()])];
     }

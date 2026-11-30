@@ -22,6 +22,7 @@ typedef NS_ENUM(NSInteger, SGLiveActivityView) {
 #define SGKeyLiveActivityTranslation @"spotifyglass.liveActivity.translation"
 #define SGKeyLiveActivityArtwork @"spotifyglass.liveActivity.artwork"
 #define SGKeyLiveActivityProgressBar @"spotifyglass.liveActivity.progressBar"
+#define SGKeyLiveActivityIslandLyrics @"spotifyglass.liveActivity.islandLyrics"
 
 // What the card is filled with.
 typedef NS_ENUM(NSInteger, SGLiveActivityColors) {

@@ -6,6 +6,7 @@
 #import "Shared/LockScreenLyrics/LockScreenLyrics.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/LyricsSources/LyricsSources.h"
+#import "Headers/SPTPlayer.h"
 
 SGModSection *SGLyricsSourcesSection(BOOL namingSource) {
     SGModRow *sources = SGPageRow(@"Sources", ^UIViewController *{ return SGLyricsSourcesPage(); });
@@ -62,7 +63,31 @@ SGModRow *SGLyricsRomanisedRow(void) {
 
 // Read wherever lines are timed, so it applies as the thumb moves.
 SGModRow *SGLyricsDelayRow(void) {
-    return SGSliderRow(@"Delay", nil, 0, 1000, 25, ^double { return SGKaraokeDelayMs(); },
+    return SGSliderRow(@"General delay", @"Applies to every song", 0, 1000, 25,
+                       ^double { return SGInt(SGKeyLyricsDelay, 0); },
                        ^(double value) { SGSetInt(SGKeyLyricsDelay, lround(value)); },
                        ^NSString *(double value) { return [NSString stringWithFormat:@"%ld ms", lround(value)]; });
+}
+
+SGModRow *SGLyricsTrackDelayRow(void) {
+    SGModRow *row = SGPageRow(@"Current song timing", ^UIViewController *{
+        NSString *trackID = SGKaraokePlayingTrack();
+        if (!trackID.length) return [[SGModPage alloc] initWithTitle:@"Song timing" intro:@"Play a song first, then open this page again."
+                                                        sections:@[] footer:nil];
+        SPTPlayerTrack *track = SGKaraokeTrackFor(trackID);
+        NSString *title = track.trackTitle ?: @"This song";
+        SGModRow *adjust = SGSliderRow(@"Correction", @"Positive shows lyrics later; negative shows them earlier",
+            -2000, 2000, 50, ^double { return SGKaraokeTrackDelayMs(trackID); },
+            ^(double value) { SGKaraokeSetTrackDelayMs(trackID, lround(value)); },
+            ^NSString *(double value) { return [NSString stringWithFormat:@"%+ld ms", lround(value)]; });
+        SGModRow *reset = SGActionRow(@"Reset this song", nil, ^{ SGKaraokeSetTrackDelayMs(trackID, 0); });
+        return [[SGModPage alloc] initWithTitle:@"Song timing" intro:title sections:@[SGSection(nil, @[adjust, reset])]
+                                        footer:@"Saved for this song. The general delay still applies."];
+    });
+    row.value = ^NSString *{
+        NSString *trackID = SGKaraokePlayingTrack();
+        return trackID.length ? [NSString stringWithFormat:@"%+ld ms", (long)SGKaraokeTrackDelayMs(trackID)] : @"Play a song";
+    };
+    row.waitsOn = SGKeyLyricsTrackDelayEnabled;
+    return row;
 }

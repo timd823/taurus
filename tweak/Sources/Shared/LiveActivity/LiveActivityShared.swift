@@ -27,6 +27,7 @@ struct SGLyricsAttributes: ActivityAttributes {
         // Lyrics: the line being sung and the one after it.
         var line: String
         var nextLine: String
+        var islandLyrics: Bool
         // Queue, and the control menu's queue tab: the tracks up next.
         var tracks: [Track]
         // The control menu.
