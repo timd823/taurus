@@ -1,6 +1,8 @@
 name: Experimental Spotify 9.2.2 IPA
 
 on:
+  push:
+    branches: [spotify-9.2.2]
   workflow_dispatch:
     inputs:
       ipa_release_tag:
@@ -39,7 +41,7 @@ jobs:
 
       - name: Download private draft input
         env:
-          IPA_RELEASE_TAG: ${{ inputs.ipa_release_tag }}
+          IPA_RELEASE_TAG: ${{ inputs.ipa_release_tag || 'spotify-9.2.2-input' }}
         run: |
           mkdir -p ipa
           gh release download "$IPA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'spotify-9.2.2-input.ipa' --dir ipa
