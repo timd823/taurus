@@ -12,8 +12,7 @@ on:
         type: string
 
 permissions:
-  # Draft release assets require repository write access for GITHUB_TOKEN.
-  contents: write
+  contents: read
 
 env:
   THEOS: ${{ github.workspace }}/theos
