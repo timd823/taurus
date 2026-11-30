@@ -44,8 +44,8 @@ jobs:
           IPA_RELEASE_TAG: ${{ inputs.ipa_release_tag || 'spotify-9.2.2-input' }}
         run: |
           mkdir -p ipa
-          gh release download "$IPA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'spotify-9.2.2-input.ipa' --dir ipa
-          mv ipa/spotify-9.2.2-input.ipa ipa/spotify.ipa
+          gh release download "$IPA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'com.spotify.client_v9.2.2_und3fined.ipa' --dir ipa
+          mv ipa/com.spotify.client_v9.2.2_und3fined.ipa ipa/spotify.ipa
           python3 - <<'PY'
           import plistlib, zipfile
           with zipfile.ZipFile('ipa/spotify.ipa') as z:
