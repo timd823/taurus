@@ -4,19 +4,12 @@ on:
   push:
     branches: [spotify-9.2.2]
   workflow_dispatch:
-    inputs:
-      ipa_release_tag:
-        description: Draft release containing the decrypted Spotify 9.2.2 input IPA
-        required: true
-        default: spotify-9.2.2-input
-        type: string
 
 permissions:
   contents: read
 
 env:
   THEOS: ${{ github.workspace }}/theos
-  GH_TOKEN: ${{ github.token }}
 
 jobs:
   build:
@@ -39,13 +32,13 @@ jobs:
           brew install make dpkg ldid
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
 
-      - name: Download private draft input
+      - name: Download temporary private input
         env:
-          IPA_RELEASE_TAG: ${{ inputs.ipa_release_tag || 'spotify-9.2.2-input' }}
+          IPA_DOWNLOAD_URL: ${{ secrets.IPA_DOWNLOAD_URL }}
         run: |
           mkdir -p ipa
-          gh release download "$IPA_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'com.spotify.client_v9.2.2_und3fined.ipa' --dir ipa
-          mv ipa/com.spotify.client_v9.2.2_und3fined.ipa ipa/spotify.ipa
+          test -n "$IPA_DOWNLOAD_URL"
+          curl -fLsS "$IPA_DOWNLOAD_URL" -o ipa/spotify.ipa
           python3 - <<'PY'
           import plistlib, zipfile
           with zipfile.ZipFile('ipa/spotify.ipa') as z:
