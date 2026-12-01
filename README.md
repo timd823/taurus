@@ -28,11 +28,10 @@ decrypted IPA and signed with your own certificate.
 > patch checks the exact 9.1.90 executable and is skipped for 9.2.2; do not
 > remove that guard. This branch does not claim 9.2.2 compatibility.
 
-This fork's **0.60.6.1** adds a saved timing correction for each playing song in
-Mod Settings → Lyrics → Timing. A separate switch turns those corrections on or
-off without deleting them. Mod Settings → Live Activity has a Dynamic Island
-lyrics switch: when on, the compact Island shows the current line and the
-expanded Island shows the lyrics; when off, the Island shows the song instead.
+This fork's **0.60.7** brings the Spotify DJ player in line with Taurus' redesigned
+player, reduces unnecessary player redraws, and fixes visualizer and footer refresh
+issues. It also includes the per-song lyrics timing and Dynamic Island lyrics
+settings added in 0.60.6.1.
 
 Built and tested on **Spotify 9.1.90** — use that version's IPA. The mod hooks Spotify's own classes,
 which change between releases, so another version may build and then break.

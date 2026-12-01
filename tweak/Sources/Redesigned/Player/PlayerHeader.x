@@ -83,17 +83,47 @@ static void pillBehindContext(UIViewController *unit) {
     SGRGlassCapsuleInside(box, &kPillKey, box.bounds.size, NO);
 }
 
+// DJ uses its own header unit and does not always carry Spotify's regular identifiers. Its header has
+// only the two edge controls, so small controls near either side are safe fallbacks for the glass circles.
+static void glassDJHeaderFallback(UIView *host) {
+    if (!host || host.bounds.size.width < 1) return;
+    CGFloat width = host.bounds.size.width;
+    SGForEachView(host, ^(UIView *view) {
+        if (![view isKindOfClass:UIControl.class] || view.hidden || view.alpha < 0.01) return;
+        CGRect frame = [view convertRect:view.bounds toView:host];
+        CGFloat side = MAX(frame.size.width, frame.size.height);
+        if (side < 24 || side > 84) return;
+        CGFloat middle = CGRectGetMidX(frame);
+        if (middle > width * 0.34 && middle < width * 0.66) return;
+        SGRGlassInside(view, &kGlassKey, SGRGlassCircleSize);
+    });
+}
+
+void SGRPlayerStyleHeaderUnit(UIViewController *unit) {
+    if (!unit) return;
+    static const void *keys[] = {&kCloseKey, &kMoreKey};
+    glassInside(unit, @[@"now-playing-minimize-button", @"Context menu"], keys);
+    if ([NSStringFromClass(unit.class) containsString:@"DJMHeader"]) glassDJHeaderFallback(unit.viewIfLoaded);
+    pillBehindContext(unit);
+}
+
 %hook _TtC20NowPlaying_ModesImpl18HeaderElementsUnit
 - (void)viewDidLayoutSubviews {
     %orig;
-    static const void *keys[] = {&kCloseKey, &kMoreKey};
-    glassInside((UIViewController *)self, @[@"now-playing-minimize-button", @"Context menu"], keys);
-    pillBehindContext((UIViewController *)self);
+    SGRPlayerStyleHeaderUnit((UIViewController *)self);
+}
+%end
+
+%hook _TtC19Endless_DJMusicImpl35DJMHeaderElementsUnitViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleHeaderUnit((UIViewController *)self);
 }
 %end
 
 %ctor {
     if (!SGRedesignedUI()) return;
     %init;
-    SGRequireClasses(@[@"_TtC20NowPlaying_ModesImpl18HeaderElementsUnit"]);
+    SGRequireClasses(@[@"_TtC20NowPlaying_ModesImpl18HeaderElementsUnit",
+                       @"_TtC19Endless_DJMusicImpl35DJMHeaderElementsUnitViewController"]);
 }

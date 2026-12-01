@@ -46,7 +46,7 @@ static const CGFloat kVolumeMargin = 24;
 // And the controls go up this much over it, so the gaps above and below the volume row match.
 static const CGFloat kVolumeLift = 10;
 
-static char kConnectKey, kShareKey, kTrimmerKey, kSharedByKey, kQueueKey, kLyricsGlyphKey, kReachKey;
+static char kConnectKey, kShareKey, kTrimmerKey, kSharedByKey, kQueueKey, kLyricsGlyphKey, kReachKey, kConnectRetryKey;
 static __weak SGRGlyphButton *sg_lyricsGlyph;
 static __weak UIView *sg_footerHost;
 static BOOL sg_playerIsVisible;
@@ -69,11 +69,17 @@ static void refreshFooter(void) {
 @implementation SGRFooterStateWatcher
 {
     NSUInteger _refreshGeneration;
+    NSString *_contentKey;
 }
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
+    // The footer depends on the track/context, not play/pause or buffering. Avoid repeated full layout
+    // passes for state changes that cannot alter any footer control.
+    NSString *key = [NSString stringWithFormat:@"%@|%@", SGURIString(state.track.URI) ?: @"", SGURIString(state.contextURI) ?: @""];
+    if ([key isEqualToString:_contentKey]) return;
+    _contentKey = key;
     NSUInteger generation = ++_refreshGeneration;
-    for (NSNumber *delay in @[@0, @0.2, @0.7]) {
+    for (NSNumber *delay in @[@0, @0.35]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             if (generation == self->_refreshGeneration) refreshFooter();
@@ -285,10 +291,7 @@ static void lowerRow(UIView *row) {
     });
 }
 
-%hook _TtC20NowPlaying_ModesImpl18FooterElementsUnit
-- (void)viewDidLayoutSubviews {
-    %orig;
-    UIView *host = ((UIViewController *)self).viewIfLoaded;
+void SGRPlayerStyleFooterHost(UIView *host) {
     if (!host) return;
     sg_footerHost = host;
     // The unit lays out before its row does, and the moves are measured from where the row put things.
@@ -322,9 +325,11 @@ static void lowerRow(UIView *row) {
     // looks again on the next turn of the run loop.
     [connect layoutIfNeeded];
     UIView *glyph = connectGlyphIn(connect);
-    static NSUInteger lookedAgain;   // a Connect with no glyph at all is left alone after this many
-    if (glyph) lookedAgain = 0;
-    if (connect && !glyph && lookedAgain++ < 20) {
+    NSUInteger lookedAgain = [objc_getAssociatedObject(host, &kConnectRetryKey) unsignedIntegerValue];
+    if (glyph) {
+        objc_setAssociatedObject(host, &kConnectRetryKey, @0, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else if (connect && lookedAgain < 3) {
+        objc_setAssociatedObject(host, &kConnectRetryKey, @(lookedAgain + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         __weak UIView *weakHost = host;
         dispatch_async(dispatch_get_main_queue(), ^{ [weakHost setNeedsLayout]; });
     }
@@ -346,6 +351,39 @@ static void lowerRow(UIView *row) {
         SGLog(@"redesign player: footer lyrics at %.0f, connect %.0f (%@) to %.0f, queue %.0f to %.0f, share %@", lyrics.center.x,
               connectFrom, glyph ? @"glyph" : @"button", round(width * kMiddle), queueFrom, round(width * (rtl ? kLeading : kTrailing)), share ? @"gone" : @"not found");
     });
+}
+
+%hook _TtC20NowPlaying_ModesImpl18FooterElementsUnit
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleFooterHost(((UIViewController *)self).viewIfLoaded);
+}
+%end
+
+// The DJ player owns a separate footer class. It keeps its AI control on the trailing side while Taurus
+// adds Lyrics on the leading side, centers Connect and removes the redundant Share control.
+%hook _TtC19Endless_DJMusicImpl27DJMFooterUnitViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleFooterHost(((UIViewController *)self).viewIfLoaded);
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    sg_playerIsVisible = YES;
+    updatePlayerIdleTimer();
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    %orig;
+    sg_playerIsVisible = YES;
+    updatePlayerIdleTimer();
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    %orig;
+    sg_playerIsVisible = NO;
+    updatePlayerIdleTimer();
 }
 %end
 
@@ -373,6 +411,7 @@ static void lowerRow(UIView *row) {
     if (!SGRedesignedUI()) return;
     %init;
     SGRequireClasses(@[@"_TtC20NowPlaying_ModesImpl18FooterElementsUnit",
+                       @"_TtC19Endless_DJMusicImpl27DJMFooterUnitViewController",
                        @"_TtC21NowPlaying_ScrollImpl27NPVBackgroundViewController"]);
     sg_footerStateWatcher = [SGRFooterStateWatcher new];
     SGAddPlayerStateObserver(sg_footerStateWatcher);

@@ -175,7 +175,13 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
 - (void)updateBlurOpacity {
     CGFloat opacity = MIN(100, MAX(0, SGInt(SGRKeyPlayerVisualiserBlurOpacity, 100))) / 100.0;
     _lyricsBlurAnimator = setBlurIntensity(_lyricsBlur, _lyricsBlurAnimator, _lyricsRequested ? opacity : 0);
-    if (_reading) needReader(NO);
+    // Rebuilding the effect used to release the shared audio reader without clearing _reading. The next
+    // update then believed the reader was still attached and the visualizer could remain frozen.
+    if (_reading) {
+        _reading = NO;
+        needReader(NO);
+        [self updateMotion];
+    }
 }
 
 #pragma mark - color
@@ -297,7 +303,8 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
         // Without an expected end, the transition's ended notification brings it back.
         if (wait > 0) [self performSelector:@selector(updateMotion) withObject:nil afterDelay:wait + kTransitionSlack inModes:@[NSRunLoopCommonModes]];
     }
-    BOOL playing = !SGPlayerState().isPaused;
+    SPTPlayerState *state = SGPlayerState();
+    BOOL playing = state && !state.isPaused;
     [self setMoving:may && (playing || !self.settled)];
     [self setReading:may && playing];
 }

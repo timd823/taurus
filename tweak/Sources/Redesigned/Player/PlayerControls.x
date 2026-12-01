@@ -77,10 +77,31 @@ static void keepOnTop(UIView *view, UIView *host) {
     view.center = CGPointMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds));
 }
 
+// Spotify's DJ mode wraps the same controls in different element units and occasionally drops the
+// regular accessibility identifiers. Fall back to their accessible names inside the DJ unit only.
+static UIView *controlIn(UIView *host, NSString *identifier, const void *findKey, NSArray<NSString *> *names) {
+    UIView *control = SGRFindByIdentifier(host, identifier, findKey);
+    if (control) return control;
+    __block UIView *found = nil;
+    SGForEachView(host, ^(UIView *view) {
+        if (found || view.hidden || view.alpha < 0.01 || !view.userInteractionEnabled) return;
+        NSString *text = [NSString stringWithFormat:@"%@ %@", view.accessibilityIdentifier ?: @"", view.accessibilityLabel ?: @""].lowercaseString;
+        if (!text.length) return;
+        for (NSString *name in names) {
+            if ([text containsString:name]) {
+                found = view;
+                return;
+            }
+        }
+    });
+    return found;
+}
+
 #pragma mark - previous and next
 
 static void skipGlyph(UIView *host, NSString *identifier, const void *findKey, NSString *symbol) {
-    UIView *button = SGRFindByIdentifier(host, identifier, findKey);
+    NSArray<NSString *> *names = [identifier containsString:@"Previous"] ? @[@"previous", @"backward"] : @[@"next", @"forward"];
+    UIView *button = controlIn(host, identifier, findKey, names);
     UIView *content = button.subviews.firstObject;
     if (!content) {
         logMissing(identifier);
@@ -90,7 +111,7 @@ static void skipGlyph(UIView *host, NSString *identifier, const void *findKey, N
     if (!icon) icon = NSClassFromString(@"SPTEncoreIconView");
     SGRGlyphView *glyph = glyphFor(button, symbol, kSkipGlyphSize);
     SGForEachView(content, ^(UIView *view) {
-        if (view != glyph && [view isKindOfClass:icon]) SGRPlayerVanish(view);
+        if (view != glyph && ([view isKindOfClass:icon] || [view isKindOfClass:UIImageView.class])) SGRPlayerVanish(view);
     });
     keepOnTop(glyph, content);
 }
@@ -134,7 +155,7 @@ static void playTapped(void) {
 }
 
 static void playGlyph(UIView *host) {
-    UIView *play = SGRFindByIdentifier(host, @"SPTNowPlayingPlayButton", &kPlayKey);
+    UIView *play = controlIn(host, @"SPTNowPlayingPlayButton", &kPlayKey, @[@"play", @"pause"]);
     if (!play) {
         logMissing(@"SPTNowPlayingPlayButton");
         return;
@@ -142,19 +163,22 @@ static void playGlyph(UIView *host) {
     // Before the player has reported a state the glyph could only guess, so the disc stays.
     SPTPlayerState *state = SGPlayerState();
     if (!state) return;
-    UIButton *button = nil;
-    for (UIView *sub in play.subviews) {
-        if ([sub isKindOfClass:UIButton.class]) button = (UIButton *)sub;
+    __block UIButton *button = [play isKindOfClass:UIButton.class] ? (UIButton *)play : nil;
+    if (!button) SGForEachView(play, ^(UIView *view) {
+        if (!button && [view isKindOfClass:UIButton.class]) button = (UIButton *)view;
+    });
+    if (!button) {
+        logMissing(@"the play button's control");
+        return;
     }
     UIImageView *disc = nil;
     for (UIView *sub in button.subviews) {
         if ([sub isKindOfClass:UIImageView.class] && CGSizeEqualToSize(sub.bounds.size, button.bounds.size)) disc = (UIImageView *)sub;
     }
-    if (!disc) {
-        logMissing(@"the play button's disc");
-        return;
-    }
-    SGRSuppress(disc);
+    if (disc) SGRSuppress(disc);
+    else SGForEachView(button, ^(UIView *view) {
+        if ([view isKindOfClass:UIImageView.class]) SGRPlayerVanish(view);
+    });
     // The holder Spotify crossfades a snapshot of the disc in when play turns to pause.
     for (UIView *sub in play.subviews) {
         if (object_getClass(sub) != UIView.class) continue;
@@ -172,20 +196,39 @@ static void playGlyph(UIView *host) {
     refreshPlayGlyph(NO);
 
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ SGLog(@"redesign player: play glyph over %@ (disc %@ suppressed), spinner %@", NSStringFromClass(play.class), NSStringFromClass(disc.class), spinnerShowing(button) ? @"showing" : @"hidden"); });
+    dispatch_once(&once, ^{ SGLog(@"redesign player: play glyph over %@ (disc %@), spinner %@", NSStringFromClass(play.class), disc ? @"suppressed" : @"replaced by fallback", spinnerShowing(button) ? @"showing" : @"hidden"); });
+}
+
+void SGRPlayerStyleControlsHost(UIView *host) {
+    if (!host) return;
+    [SGRowIn(host) layoutIfNeeded];
+    sg_controlsHost = host;
+    skipGlyph(host, @"SPTNowPlayingPreviousTrackButton", &kPreviousKey, @"backward.fill");
+    skipGlyph(host, @"SPTNowPlayingNextTrackButton", &kNextKey, @"forward.fill");
+    playGlyph(host);
 }
 
 %hook _TtC20NowPlaying_ModesImpl28PlaybackControlsElementsUnit
 - (void)viewDidLayoutSubviews {
     %orig;
     UIView *host = ((UIViewController *)self).viewIfLoaded;
-    if (!host) return;
-    // The unit lays out before its row does, and the glyphs are centered on the buttons in it.
-    [SGRowIn(host) layoutIfNeeded];
-    sg_controlsHost = host;
-    skipGlyph(host, @"SPTNowPlayingPreviousTrackButton", &kPreviousKey, @"backward.fill");
-    skipGlyph(host, @"SPTNowPlayingNextTrackButton", &kNextKey, @"forward.fill");
-    playGlyph(host);
+    SGRPlayerStyleControlsHost(host);
+}
+%end
+
+// DJ's title and playback controls live in its own information/head units rather than the regular
+// PlaybackControlsElementsUnit. The shared pass is intentionally harmless when a unit has no controls.
+%hook _TtC19Endless_DJMusicImpl32DJMInformationUnitViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleControlsHost(((UIViewController *)self).viewIfLoaded);
+}
+%end
+
+%hook _TtC19Endless_DJMusicImpl25DJMHeadUnitViewController
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleControlsHost(((UIViewController *)self).viewIfLoaded);
 }
 %end
 
@@ -193,13 +236,21 @@ static void playGlyph(UIView *host) {
 @end
 
 @implementation SGRPlayerControlsWatcher
+{
+    NSInteger _lastLoading;
+}
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
     // The first state can land after the controls laid out, which left the disc for want of one.
     if (!sg_playGlyph) [sg_controlsHost setNeedsLayout];
     refreshPlayGlyph(YES);
-    // Spotify raises its spinner a moment after a state says loading, and drops it a moment after.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSpinnerCheck * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ refreshPlayGlyph(YES); });
+    // Spotify raises its spinner a moment after loading changes. Do not schedule another main-thread
+    // pass for play/pause, shuffle, Canvas and context updates that cannot change the spinner.
+    NSInteger loading = [state respondsToSelector:@selector(isLoading)] && state.isLoading;
+    if (_lastLoading != loading) {
+        _lastLoading = loading;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSpinnerCheck * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ refreshPlayGlyph(YES); });
+    }
 }
 
 @end
@@ -367,7 +418,10 @@ static void seekTo(UISlider *slider, CGFloat share) {
 @end
 
 static void watchSlider(UIView *host) {
-    UISlider *slider = (UISlider *)SGRFindByIdentifier(host, @"SPTNowPlayingSliderV2", &kSliderKey);
+    __block UISlider *slider = (UISlider *)SGRFindByIdentifier(host, @"SPTNowPlayingSliderV2", &kSliderKey);
+    if (![slider isKindOfClass:UISlider.class]) SGForEachView(host, ^(UIView *view) {
+        if (!slider && [view isKindOfClass:UISlider.class]) slider = (UISlider *)view;
+    });
     if (![slider isKindOfClass:UISlider.class]) return;
     SGRSeekTap *tap = objc_getAssociatedObject(host, &kSeekTapKey);
     if (!tap) {
@@ -382,6 +436,28 @@ static void watchSlider(UIView *host) {
     slider.minimumTrackTintColor = UIColor.whiteColor;
     slider.maximumTrackTintColor = [UIColor colorWithWhite:1 alpha:0.24];
     slider.thumbTintColor = UIColor.clearColor;
+}
+
+static BOOL timeLabel(NSString *text) {
+    if (!text.length || text.length > 8) return NO;
+    NSUInteger colon = [text rangeOfString:@":"].location;
+    if (colon == NSNotFound || colon == 0 || colon + 1 >= text.length) return NO;
+    NSCharacterSet *digits = NSCharacterSet.decimalDigitCharacterSet;
+    for (NSUInteger i = 0; i < text.length; i++) {
+        unichar ch = [text characterAtIndex:i];
+        if (ch != ':' && ch != '-' && ![digits characterIsMember:ch]) return NO;
+    }
+    return YES;
+}
+
+void SGRPlayerStyleDurationHost(UIView *host) {
+    if (!host) return;
+    watchSlider(host);
+    UILabel *taken = monospaced(host, @"now-playing-time-take-label-internal", &kTakeKey);
+    UILabel *remaining = monospaced(host, @"now-playing-time-remaning-label-internal", &kRemainingKey);
+    if (!taken || !remaining) SGForEachView(host, ^(UIView *view) {
+        if ([view isKindOfClass:UILabel.class] && timeLabel(((UILabel *)view).text)) SGRMonospacedDigits((UILabel *)view);
+    });
 }
 
 // Music's scrubber: the volume row's numbers again — a 7pt capsule at rest, 18pt while held, white fill
@@ -437,13 +513,20 @@ static const CGFloat kSeekTrackRest = 7, kSeekTrackHeld = 18;
     %orig;
     UIView *host = ((UIViewController *)self).viewIfLoaded;
     if (!host) return;
-    watchSlider(host);
+    SGRPlayerStyleDurationHost(host);
     UILabel *taken = monospaced(host, @"now-playing-time-take-label-internal", &kTakeKey);
-    monospaced(host, @"now-playing-time-remaning-label-internal", &kRemainingKey);
     // Whether Spotify's font has digits of one width shows in the descriptor's feature settings.
     if (!taken) return;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ SGLog(@"redesign player: monospaced times in %@ %.0fpt, features %@", taken.font.fontName, taken.font.pointSize, taken.font.fontDescriptor.fontAttributes[UIFontDescriptorFeatureSettingsAttribute]); });
+}
+%end
+
+
+%hook _TtC19Endless_DJMusicImpl23DJMDurationElementsUnit
+- (void)viewDidLayoutSubviews {
+    %orig;
+    SGRPlayerStyleDurationHost(((UIViewController *)self).viewIfLoaded);
 }
 %end
 
@@ -455,6 +538,9 @@ static const CGFloat kSeekTrackRest = 7, kSeekTrackHeld = 18;
     SGRequireClasses(@[
         @"_TtC20NowPlaying_ModesImpl28PlaybackControlsElementsUnit",
         @"_TtC20NowPlaying_ModesImpl19DurationElementUnit",
+        @"_TtC19Endless_DJMusicImpl32DJMInformationUnitViewController",
+        @"_TtC19Endless_DJMusicImpl25DJMHeadUnitViewController",
+        @"_TtC19Endless_DJMusicImpl23DJMDurationElementsUnit",
         @"_TtC28EncoreConsumerMobile_BaseKit14PlayButtonView",
         @"SPTEncoreIconView",
         @"_TtCO17NowPlaying_ECMKit11ProgressBar6Slider",

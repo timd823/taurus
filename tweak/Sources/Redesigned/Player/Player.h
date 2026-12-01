@@ -102,4 +102,11 @@ void SGRPlayerMenuSetBackground(SGRPlayerBackgroundKind kind);
 
 void SGRPlayerVanish(UIView *view);
 
+// Shared restyling passes used by Spotify's regular player and the separate DJ mode.
+// DJ builds its own element-unit classes, but the controls inside them are the same controls.
+void SGRPlayerStyleHeaderUnit(UIViewController *unit);
+void SGRPlayerStyleControlsHost(UIView *host);
+void SGRPlayerStyleDurationHost(UIView *host);
+void SGRPlayerStyleFooterHost(UIView *host);
+
 UIViewController *SGRPlayerSettingsPage(NSArray<SGModSection *> *more);
