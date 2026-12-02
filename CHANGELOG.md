@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.0 (2026-12-02)
+
+### Features
+
+* add a Performance page with Automatic, Smooth and Efficient profiles
+* adapt visualizer, Fluid and Colors animation rates to the selected profile, Low Power Mode and thermal state
+* add one-tap Taurus image-cache cleanup with automatic cleanup during memory pressure
+* redesign Spotify DJ with Taurus controls, glass header elements and footer layout
+* add per-song lyrics timing corrections and optional Dynamic Island lyrics
+
+### Performance
+
+* cache artwork palette, Fill blur and Fluid background work across player surfaces
+* combine three tab-icon caches into one bounded, memory-aware cache
+* bound and clear romanised-lyrics, lock-screen preview and Music Haptics lookup caches
+* slow the Live Activity while paused, on non-lyrics views and while no song is playing
+* reduce the settings masthead's decorative rendering from a fixed 30 fps to an adaptive rate
+* coalesce repeated performance-state and visualizer motion updates
+* skip footer refreshes for player-state changes that do not change the track or context
+
+### Fixes
+
+* fix the player visualizer losing its audio-reader state after its blur is rebuilt
+* fix the visualizer treating a missing player state as active playback
+* fix DJ controls being missed when Spotify omits its regular accessibility identifiers
+* limit missing Connect-glyph retries per footer instead of using one global retry counter
+
 ## [0.22.0](https://github.com/skopevoj/spoti.pw/compare/v0.21.1...v0.22.0) (2026-09-23)
 
 

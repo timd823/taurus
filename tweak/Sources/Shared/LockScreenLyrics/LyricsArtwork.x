@@ -9,6 +9,7 @@
 #import "SGLyricsClip.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/Lyrics/Lyrics.h"
+#import "Shared/Performance/Performance.h"
 #import "Shared/Player/NowPlayingExtras.h"
 #import "Shared/Player/PlayerState.h"
 
@@ -339,6 +340,11 @@ static void setTicking(BOOL on) {
         sg_previews = [NSCache new];
         sg_failedMotion = [NSMutableSet set];
         sg_previews.countLimit = 4;
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:sg_previewQueue
+            usingBlock:^(NSNotification *note) {
+                [sg_previews removeAllObjects];
+                [sg_failedMotion removeAllObjects];
+            }];
         static SGLyricsArtwork *observer;
         observer = [SGLyricsArtwork new];
         SGAddPlayerStateObserver(observer);

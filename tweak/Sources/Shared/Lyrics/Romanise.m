@@ -8,6 +8,7 @@
 // ("mrhba"), Thai in ISO 11940's spelling rather than the one signs use, and a line mixing Latin with
 // another script loses the Latin part's accents ("Café" as "Cafe"). A reading per language is the upgrade.
 #import "Lyrics.h"
+#import "Shared/Performance/Performance.h"
 
 NSNotificationName const SGLyricsRomanisedDidChangeNotification = @"spotifyglass.lyricsRomanisedDidChange";
 
@@ -54,7 +55,13 @@ NSString *SGLyricsRomanised(NSString *text, BOOL japanese) {
     if (!text.length || !has(text, @"[\\p{L}&&[^\\p{Latin}]]")) return nil;
     static NSCache<NSString *, NSString *> *kept;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ kept = [NSCache new]; });
+    dispatch_once(&once, ^{
+        kept = [NSCache new];
+        kept.name = @"Taurus romanised lyrics";
+        kept.countLimit = 800;
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:nil
+            usingBlock:^(NSNotification *note) { [kept removeAllObjects]; }];
+    });
     NSString *key = japanese ? [@"ja:" stringByAppendingString:text] : text;
     NSString *romanised = [kept objectForKey:key];
     if (romanised) return romanised.length ? romanised : nil;

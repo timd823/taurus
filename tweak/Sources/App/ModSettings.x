@@ -17,6 +17,7 @@
 #import "Shared/Haptics/Haptics.h"
 #import "Shared/Downloads/Downloads.h"
 #import "Shared/ListeningStats/ListeningStats.h"
+#import "Shared/Performance/Performance.h"
 #import "App/About/About.h"
 #import "Pages.h"
 #import "Shared/AutoMix/AutoMix.h"
@@ -124,7 +125,8 @@ static UIColor *SGRainbowTextColor(CGFloat width, CGFloat height, double phase) 
 - (void)startRainbow {
     if (_rainbowLink) return;
     _rainbowLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(rainbowTick:)];
-    _rainbowLink.preferredFrameRateRange = CAFrameRateRangeMake(24, 30, 30);
+    float fps = SGPerformanceDecorativeFPS();
+    _rainbowLink.preferredFrameRateRange = CAFrameRateRangeMake(MAX(4, fps / 2), fps, fps);
     [_rainbowLink addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
@@ -234,8 +236,12 @@ static UIViewController *modSettingsPage(void) {
     SGModRow *autoMix = pageRow(@"AutoMix", @"waveform.path", ^UIViewController *{ return SGAutoMixSettingsPage(); });
     autoMix.value = ^NSString *{ return SGFlag(SGKeyAutoMix, NO) ? SGAutoMixStatus() : @"Off"; };
     autoMix.refreshOn = SGAutoMixStatusDidChangeNotification;
+    SGModRow *performance = pageRow(@"Performance", @"gauge.high", ^UIViewController *{ return SGPerformanceSettingsPage(); });
+    performance.value = ^NSString *{ return SGPerformanceSummary(); };
+    performance.refreshOn = SGPerformanceDidChangeNotification;
     NSMutableArray<SGModRow *> *parts = [NSMutableArray arrayWithArray:@[
         pageRow(@"Appearance", @"paintpalette", ^UIViewController *{ return SGAppearanceSettingsPage(); }),
+        performance,
         pageRow(@"Navbar", @"dock.rectangle", ^UIViewController *{ return SGNavbarPage(); }),
         pageRow(@"Player", @"play.circle", ^UIViewController *{ return SGPlayerSettingsPage(); }),
         pageRow(@"Lyrics", @"quote.bubble", ^UIViewController *{ return SGLyricsSettingsPage(); }),

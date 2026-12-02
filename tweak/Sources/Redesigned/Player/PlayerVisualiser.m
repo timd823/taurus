@@ -28,6 +28,7 @@
 #import "Shared/Player/PlayerEvents.h"
 #import "Shared/Player/PlayerState.h"
 #import "Shared/Player/SpeedPitch.h"
+#import "Shared/Performance/Performance.h"
 #import "Player.h"
 #import "SGRSpectrum.h"
 
@@ -93,7 +94,7 @@ static NSDictionary *noActions(void) {
     UIViewPropertyAnimator *_lyricsBlurAnimator;
     BOOL _lyricsRequested;
     CADisplayLink *_link;
-    BOOL _reading, _idle;
+    BOOL _reading, _idle, _motionUpdateScheduled;
     float _front[kBands], _back[kBands], _peak;
     uint64_t _generation;
     CFTimeInterval _fresh, _last;
@@ -154,7 +155,8 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
 
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     for (NSNotificationName name in @[UIApplicationDidBecomeActiveNotification, UIApplicationWillResignActiveNotification,
-                                      NSProcessInfoPowerStateDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification]) {
+                                      NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
+                                      UIAccessibilityReduceMotionStatusDidChangeNotification, SGPerformanceDidChangeNotification]) {
         [center addObserver:self selector:@selector(updateMotionSoon) name:name object:nil];
     }
     [center addObserver:self selector:@selector(artworkChanged) name:SGRNowPlayingArtworkDidChangeNotification object:nil];
@@ -283,7 +285,12 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
 
 // The power state is reported off the main thread.
 - (void)updateMotionSoon {
-    dispatch_async(dispatch_get_main_queue(), ^{ [self updateMotion]; });
+    if (_motionUpdateScheduled) return;
+    _motionUpdateScheduled = YES;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self->_motionUpdateScheduled = NO;
+        [self updateMotion];
+    });
 }
 
 - (BOOL)settled {
@@ -296,7 +303,7 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
 - (void)updateMotion {
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(updateMotion) object:nil];
     BOOL front = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
-    BOOL may = self.window && front && !NSProcessInfo.processInfo.lowPowerModeEnabled;
+    BOOL may = self.window && front;
     NSTimeInterval wait = SGPlayerTransitionEnds() - CACurrentMediaTime();
     if (may && (wait > 0 || SGRPlayerIsTransitioning())) {
         may = NO;
@@ -325,6 +332,7 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
         // Calmer behind the lyrics, whose own link runs at the display's rate, and calmest with Reduce Motion.
         // While a playing song sends nothing (a stall, or no tap at all), a few frames a second watch for it.
         float most = _idle ? 4 : SGRReduceMotion() ? 15 : _lyricsBlur.effect ? 30 : 60;
+        most = SGPerformanceMaximumFPS(most);
         _link.preferredFrameRateRange = CAFrameRateRangeMake(most / 2, most, most);
     } else if (_link) {
         [_link invalidate];

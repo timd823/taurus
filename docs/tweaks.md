@@ -197,6 +197,10 @@ Shared:
                   LiveActivityIntents run inside Spotify and take a second or two to show on the card. The widget is extension/LiveActivity; ActivityKit pairs the two
                   by the attributes' type in LiveActivityShared.swift, compiled into both. It starts only with Spotify
                   in front; its switch and its view apply at once
+    Performance/  the runtime performance profiles and memory-pressure cleanup shared by both looks. Automatic
+                  keeps full quality until Low Power Mode or thermal pressure asks Taurus to lower decorative
+                  frame rates; Smooth prefers the highest rates; Efficient caps background work. Its notification
+                  also clears bounded artwork, glyph, lyrics and lock-screen caches on demand or memory warning
 
 Native:
 

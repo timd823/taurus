@@ -4,12 +4,27 @@
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Settings/SGPage.h"
 #import "Shared/Navigation/TabIcons.h"
+#import "Shared/Performance/Performance.h"
 #import "Headers/SPTEncoreIconView.h"
 #import <objc/message.h>
 
 static char kBarKey, kHostKey, kDockKey;
 static __weak UIView *sg_stockBar;
 static CGFloat sg_room, sg_glassHeight;   // see "room for the glass bar"
+
+static NSCache<NSString *, UIImage *> *tabGlyphCache(void) {
+    static NSCache *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+        cache.name = @"Taurus tab glyphs";
+        cache.countLimit = 128;
+        cache.totalCostLimit = 2 * 1024 * 1024;
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:NSOperationQueue.mainQueue
+            usingBlock:^(NSNotification *note) { [cache removeAllObjects]; }];
+    });
+    return cache;
+}
 
 @interface SGRSystemTabBar : UITabBar <UITabBarDelegate, UIGestureRecognizerDelegate>
 @property (nonatomic, weak) UIView *stockBar;
@@ -123,10 +138,8 @@ static id encoreIconOf(UIView *view) {
 
 static UIImage *customGlyph(NSString *name, BOOL symbols) {
     if (!name.length) return nil;
-    static NSCache<NSString *, UIImage *> *cache;
-    if (!cache) cache = [NSCache new];
-    NSString *key = [NSString stringWithFormat:@"%@:%@", symbols ? @"symbols" : @"encore", name];
-    UIImage *cached = [cache objectForKey:key];
+    NSString *key = [NSString stringWithFormat:@"custom:%@:%@", symbols ? @"symbols" : @"encore", name];
+    UIImage *cached = [tabGlyphCache() objectForKey:key];
     if (cached) return cached;
     UIView *custom = SGTabIconView(name, symbols, UIColor.whiteColor);
     CGSize size = CGSizeMake(24, 24);
@@ -134,16 +147,14 @@ static UIImage *customGlyph(NSString *name, BOOL symbols) {
     custom.frame = (CGRect){CGPointZero, size};
     [custom layoutIfNeeded];
     UIImage *image = renderLayer(custom.layer, size);
-    if (image) [cache setObject:image forKey:key];
+    if (image) [tabGlyphCache() setObject:image forKey:key cost:24 * 24 * 4];
     return image;
 }
 
 static UIImage *stockGlyph(NSString *name, BOOL active) {
     if (!name.length) return nil;
-    static NSCache<NSString *, UIImage *> *cache;
-    if (!cache) cache = [NSCache new];
-    NSString *key = [NSString stringWithFormat:@"%@:%d", name, active];
-    UIImage *cached = [cache objectForKey:key];
+    NSString *key = [NSString stringWithFormat:@"stock:%@:%d", name, active];
+    UIImage *cached = [tabGlyphCache() objectForKey:key];
     if (cached) return cached;
     Class iconClass = NSClassFromString(@"SPTEncoreIcon");
     Class viewClass = NSClassFromString(@"SPTEncoreIconView");
@@ -158,7 +169,7 @@ static UIImage *stockGlyph(NSString *name, BOOL active) {
     if ([view respondsToSelector:@selector(setIsActive:)]) [view setIsActive:active];
     [view layoutIfNeeded];
     UIImage *image = renderLayer(view.layer, view.bounds.size);
-    if (image) [cache setObject:image forKey:key];
+    if (image) [tabGlyphCache() setObject:image forKey:key cost:24 * 24 * 4];
     return image;
 }
 
@@ -210,10 +221,8 @@ static UIImage *glyphOf(UIView *item, BOOL active) {
     id icon = encoreIconOf(live);
     Class viewClass = NSClassFromString(@"SPTEncoreIconView");
     if (icon && viewClass) {
-        static NSCache<NSString *, UIImage *> *cache;
-        if (!cache) cache = [NSCache new];
-        NSString *key = [NSString stringWithFormat:@"%@ %d %@", [icon respondsToSelector:@selector(name)] ? [icon name] : icon, active, NSStringFromCGSize(size)];
-        UIImage *cached = [cache objectForKey:key];
+        NSString *key = [NSString stringWithFormat:@"live:%@ %d %@", [icon respondsToSelector:@selector(name)] ? [icon name] : icon, active, NSStringFromCGSize(size)];
+        UIImage *cached = [tabGlyphCache() objectForKey:key];
         if (cached) return cached;
         SPTEncoreIconView *view = [[viewClass alloc] initWithIcon:icon];
         view.frame = (CGRect){CGPointZero, size};
@@ -223,7 +232,7 @@ static UIImage *glyphOf(UIView *item, BOOL active) {
         [view layoutIfNeeded];
         UIImage *image = renderLayer(view.layer, size);
         if (image) {
-            [cache setObject:image forKey:key];
+            [tabGlyphCache() setObject:image forKey:key cost:(NSUInteger)(size.width * size.height * 4)];
             return image;
         }
     }

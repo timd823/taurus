@@ -2,6 +2,7 @@
 #import "Core/SGCore.h"
 #import "SGRPalette.h"
 #import "SGRTokens.h"
+#import "Shared/Performance/Performance.h"
 
 static const size_t kSample = 64;      // the artwork shrunk to this square before its colours are read
 static const size_t kEdgeRows = 10;    // the bottom rows of it averaged into the edge colour
@@ -25,6 +26,56 @@ static const CGFloat kFlowSaturationLift = 1.25, kFlowSaturationMax = 0.9, kFlow
 @property (nonatomic, readwrite) NSArray<UIImage *> *fillBlurs;
 @property (nonatomic, readwrite) UIColor *fillBackgroundColor;
 @end
+
+@interface SGRPaletteCacheKey : NSObject
+@property (nonatomic, strong) UIImage *image;
+@property (nonatomic, copy) NSString *variant;
+@end
+
+
+@implementation SGRPaletteCacheKey
+- (NSUInteger)hash { return (NSUInteger)(__bridge void *)_image ^ _variant.hash; }
+- (BOOL)isEqual:(id)object {
+    SGRPaletteCacheKey *other = [object isKindOfClass:SGRPaletteCacheKey.class] ? object : nil;
+    return other && other.image == _image && [other.variant isEqualToString:_variant];
+}
+@end
+
+static NSCache<SGRPaletteCacheKey *, SGRPalette *> *paletteCache(void) {
+    static NSCache *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+        cache.name = @"Taurus artwork palettes";
+        cache.countLimit = 12;
+        cache.totalCostLimit = 32 * 1024 * 1024;
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:nil
+            usingBlock:^(NSNotification *note) { [cache removeAllObjects]; }];
+    });
+    return cache;
+}
+
+static SGRPaletteCacheKey *paletteKey(UIImage *image, SGRPaletteRequest request, CGFloat ceiling, CGFloat flowCeiling) {
+    SGRPaletteCacheKey *key = [SGRPaletteCacheKey new];
+    key.image = image;
+    key.variant = [NSString stringWithFormat:@"%.0fx%.0f/%d/%d/%d/%d/%.3f/%.3f", request.backdropSize.width,
+                   request.backdropSize.height, request.amoled, request.flow, request.dissolve, request.fill,
+                   ceiling, flowCeiling];
+    return key;
+}
+
+static NSUInteger paletteCost(SGRPalette *palette) {
+    NSUInteger cost = 4096;
+    for (UIImage *image in palette.fillBlurs ?: @[]) {
+        cost += (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4);
+    }
+    for (id item in @[palette.backdrop ?: (id)NSNull.null, palette.dissolve ?: (id)NSNull.null]) {
+        if (![item isKindOfClass:UIImage.class]) continue;
+        UIImage *image = item;
+        cost += (NSUInteger)(image.size.width * image.scale * image.size.height * image.scale * 4);
+    }
+    return cost;
+}
 
 static dispatch_queue_t paletteQueue(void) {
     static dispatch_queue_t queue;
@@ -324,7 +375,13 @@ static UIColor *tintOf(CGImageRef image, UIColor *surface) {
     if (!completion) return;
     CGFloat ceiling = fieldCeiling();
     CGFloat flowCeiling = SGRIncreaseContrast() ? kMaxLuminance : kFlowLuminanceMax;
+    SGRPaletteCacheKey *key = paletteKey(image, request, ceiling, flowCeiling);
     dispatch_async(paletteQueue(), ^{
+        SGRPalette *cached = [paletteCache() objectForKey:key];
+        if (cached) {
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(cached); });
+            return;
+        }
         SGRPalette *palette = nil;
         CGImageRef cg = image.CGImage;
         UIColor *edge = cg && CGImageGetWidth(cg) && CGImageGetHeight(cg) ? edgeColorOf(cg) : nil;
@@ -360,6 +417,7 @@ static UIColor *tintOf(CGImageRef image, UIColor *surface) {
             double ms = (CFAbsoluteTimeGetCurrent() - start) * 1000;
             dispatch_once(&once, ^{ SGLog(@"redesign kit: first palette %@ from %zux%zu in %.1f ms", palette.fieldColor, CGImageGetWidth(cg), CGImageGetHeight(cg), ms); });
         }
+        if (palette) [paletteCache() setObject:palette forKey:key cost:paletteCost(palette)];
         dispatch_async(dispatch_get_main_queue(), ^{ completion(palette); });
     });
 }

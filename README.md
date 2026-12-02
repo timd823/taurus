@@ -28,10 +28,12 @@ decrypted IPA and signed with your own certificate.
 > patch checks the exact 9.1.90 executable and is skipped for 9.2.2; do not
 > remove that guard. This branch does not claim 9.2.2 compatibility.
 
-This fork's **0.60.7** brings the Spotify DJ player in line with Taurus' redesigned
-player, reduces unnecessary player redraws, and fixes visualizer and footer refresh
-issues. It also includes the per-song lyrics timing and Dynamic Island lyrics
-settings added in 0.60.6.1.
+This fork's **1.0.0** adds a Performance page with Automatic, Smooth and Efficient
+profiles. Taurus now adapts decorative frame rates to Low Power Mode and device heat,
+caches expensive artwork palettes and Fluid backgrounds, trims its caches on memory
+pressure, and updates the Live Activity only as often as its current view needs. It
+also includes the redesigned Spotify DJ player, per-song lyrics timing and Dynamic
+Island lyrics controls from the earlier fork releases.
 
 Built and tested on **Spotify 9.1.90** — use that version's IPA. The mod hooks Spotify's own classes,
 which change between releases, so another version may build and then break.

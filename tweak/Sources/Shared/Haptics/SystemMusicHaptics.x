@@ -42,6 +42,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/Player/NowPlayingExtras.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Performance/Performance.h"
 #import "Haptics.h"
 #import "SGHapticTrack.h"
 
@@ -303,6 +304,8 @@ API_AVAILABLE(ios(18.0))
     SGMigrateMusicHaptics();
     sg_isrcs = [NSCache new];
     sg_isrcs.countLimit = kKeptISRCs;
+    [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:nil
+        usingBlock:^(NSNotification *note) { [sg_isrcs removeAllObjects]; }];
     if (@available(iOS 18.0, *)) {
         static SGNativeMusicHaptics *native;
         native = [SGNativeMusicHaptics new];

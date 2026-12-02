@@ -1,4 +1,5 @@
 #import "SGRFlow.h"
+#import "Shared/Performance/Performance.h"
 
 enum { kDiscs = 5 };
 
@@ -80,7 +81,19 @@ static NSArray *discColors(UIColor *color) {
     _shade.colors = @[(id)[UIColor colorWithWhite:0 alpha:0].CGColor, (id)[UIColor colorWithWhite:0 alpha:kShadeBottom].CGColor];
     _shade.locations = @[@(kShadeFrom), @1];
     [self addSublayer:_shade];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(performanceChanged)
+        name:SGPerformanceDidChangeNotification object:nil];
     return self;
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)performanceChanged {
+    if (!_moving) return;
+    [self stop];
+    [self start];
 }
 
 - (UIColor *)baseColor {
@@ -143,7 +156,8 @@ static NSArray *discColors(UIColor *color) {
 - (void)start {
     if (self.bounds.size.width < 1) return;
     _since = CACurrentMediaTime();
-    CAFrameRateRange rate = CAFrameRateRangeMake(15, 60, 30);
+    float most = SGPerformanceMaximumFPS(60);
+    CAFrameRateRange rate = CAFrameRateRangeMake(MIN(15, most), most, MIN(30, most));
     for (int i = 0; i < kDiscs; i++) {
         CAGradientLayer *disc = _discs[i];
         CGPathRef loop = [self newLoopOf:i];

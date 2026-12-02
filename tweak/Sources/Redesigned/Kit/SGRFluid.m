@@ -2,6 +2,7 @@
 #import "Core/SGCore.h"
 #import "SGRFluid.h"
 #import "SGRTokens.h"
+#import "Shared/Performance/Performance.h"
 
 // Each copy: its side as a share of the visible rect's longer side, its center as shares of that rect, and
 // one turn's length in seconds (negative turns the other way).
@@ -21,6 +22,40 @@ static const float kOverOpacity = 0.7;
 static const CGFloat kShadeFrom = 0.45, kShadeAlpha = 0.55;
 
 NSNotificationName const SGRFluidSettingsDidChangeNotification = @"spotifyglass.redesign.fluidSettingsDidChange";
+
+@interface SGRFluidCacheKey : NSObject
+@property (nonatomic, strong) UIImage *image;
+@property (nonatomic, copy) NSString *variant;
+@end
+
+@implementation SGRFluidCacheKey
+- (NSUInteger)hash { return (NSUInteger)(__bridge void *)_image ^ _variant.hash; }
+- (BOOL)isEqual:(id)object {
+    SGRFluidCacheKey *other = [object isKindOfClass:SGRFluidCacheKey.class] ? object : nil;
+    return other && other.image == _image && [other.variant isEqualToString:_variant];
+}
+@end
+
+static NSCache<SGRFluidCacheKey *, UIImage *> *fluidCache(void) {
+    static NSCache *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+        cache.name = @"Taurus fluid backgrounds";
+        cache.countLimit = 24;
+        cache.totalCostLimit = 8 * 1024 * 1024;
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:NSOperationQueue.mainQueue
+            usingBlock:^(NSNotification *note) { [cache removeAllObjects]; }];
+    });
+    return cache;
+}
+
+static SGRFluidCacheKey *cacheKey(UIImage *image, BOOL contrast, CGFloat radius, CGFloat saturation, CGFloat gain) {
+    SGRFluidCacheKey *key = [SGRFluidCacheKey new];
+    key.image = image;
+    key.variant = [NSString stringWithFormat:@"%d/%.2f/%.2f/%.2f", contrast, radius, saturation, gain];
+    return key;
+}
 
 // In SGRFluidSetting's order.
 static const struct { __unsafe_unretained NSString *key; SGRFluidLimits limits; } kSetting[] = {
@@ -130,6 +165,8 @@ static UIImage *blurred(UIImage *image, BOOL contrast, CGFloat radius, CGFloat s
     // Posted on the main thread by the Player page's sliders, so the change applies at once.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(settingsChanged)
         name:SGRFluidSettingsDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(performanceChanged)
+        name:SGPerformanceDidChangeNotification object:nil];
     return self;
 }
 
@@ -167,6 +204,12 @@ static UIImage *blurred(UIImage *image, BOOL contrast, CGFloat radius, CGFloat s
     [self setNeedsLayout];
     if (moving) [self start];
     [self reblur];
+}
+
+- (void)performanceChanged {
+    if (!_moving) return;
+    [self stop];
+    [self start];
 }
 
 - (BOOL)moving {
@@ -212,9 +255,16 @@ static UIImage *blurred(UIImage *image, BOOL contrast, CGFloat radius, CGFloat s
     BOOL contrast = SGRIncreaseContrast();
     CGFloat radius = kBlurPerStep * SGRFluidValue(SGRFluidBlur), saturation = SGRFluidValue(SGRFluidSaturation) / 100.0;
     CGFloat gain = SGRFluidValue(SGRFluidBrightness) / 100.0;
+    SGRFluidCacheKey *key = cacheKey(image, contrast, radius, saturation, gain);
+    UIImage *cached = [fluidCache() objectForKey:key];
+    if (cached) {
+        [self show:cached animated:animated];
+        return;
+    }
     __weak SGRFluidLayer *weakSelf = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         UIImage *blur = blurred(image, contrast, radius, saturation, gain);
+        if (blur) [fluidCache() setObject:blur forKey:key cost:(NSUInteger)(kBlurSide * kBlurSide * 4)];
         dispatch_async(dispatch_get_main_queue(), ^{
             SGRFluidLayer *layer = weakSelf;
             if (!blur || !layer || generation != layer->_generation) return;
@@ -251,7 +301,8 @@ static UIImage *blurred(UIImage *image, BOOL contrast, CGFloat radius, CGFloat s
     if (self.bounds.size.width < 1) return;
     _since = CACurrentMediaTime();
     _rate = SGRFluidValue(SGRFluidSpeed) / 100.0;
-    CAFrameRateRange rate = CAFrameRateRangeMake(15, 60, 30);
+    float most = SGPerformanceMaximumFPS(60);
+    CAFrameRateRange rate = CAFrameRateRangeMake(MIN(15, most), most, MIN(30, most));
     for (int i = 0; i < kCopies; i++) {
         CFTimeInterval length = fabs(kCopy[i].turn);
         // The turn's offset carries the angle it stopped at, so the resting angle goes back to none.

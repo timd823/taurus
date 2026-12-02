@@ -3,6 +3,7 @@
 #import "Core/SGCore.h"
 #import "Headers/SPTPlayer.h"
 #import "Shared/Lyrics/Lyrics.h"
+#import "Shared/Performance/Performance.h"
 #import "LiveActivity.h"
 
 API_AVAILABLE(ios(17.0))
@@ -22,8 +23,7 @@ typedef NS_ENUM(NSInteger, SGLiveActivityTab) {
     SGLiveActivityTabTimer,
 };
 
-static const NSTimeInterval kTick = 0.25;
-static const NSTimeInterval kPausedTick = 1;
+static const NSTimeInterval kIdleTick = 1;
 // Past a line's sung end by this much, with the next line at least this far off, the line gives way to a note.
 static const NSInteger kBreakMs = 4000;
 // Seconds between attempts to start one, so a refused request (activities turned off) is not retried every tick.
@@ -135,14 +135,17 @@ static void tick(void) API_AVAILABLE(ios(17.0)) {
     id<SPTPlayer> player = SGKaraokePlayer();
     SPTPlayerState *state = player.state;
     SPTPlayerTrack *track = state.track;
-    if (!track.trackTitle.length) return;
+    if (!track.trackTitle.length) {
+        if (sg_timer && sg_tickEvery != kIdleTick) startTimer(kIdleTick);
+        return;
+    }
     NSString *trackID = SGKaraokePlayingTrack();
     checkSleepTimer(player, state, trackID);
 
     NSInteger view = SGInt(SGKeyLiveActivityView, SGLiveActivityLyrics);
     BOOL islandLyrics = SGFlag(SGKeyLiveActivityIslandLyrics, YES);
     BOOL paused = state.isPaused;
-    NSTimeInterval every = paused ? kPausedTick : kTick;
+    NSTimeInterval every = SGPerformanceLiveActivityInterval(view == SGLiveActivityLyrics, paused);
     if (sg_timer && sg_tickEvery != every) startTimer(every);
     NSString *line = @"", *next = @"";
     if (view == SGLiveActivityLyrics) line = lyricsLine(trackID, &next);
@@ -261,8 +264,10 @@ void SGSetLiveActivityEnabled(BOOL on) {
                 runAction(note.object);
                 if (sg_timer) tick();
             }];
+            [center addObserverForName:SGPerformanceDidChangeNotification object:nil queue:NSOperationQueue.mainQueue
+                usingBlock:^(NSNotification *note) { if (sg_timer) tick(); }];
         });
-        startTimer(kTick);
+        startTimer(SGPerformanceLiveActivityInterval(YES, NO));
         SGLog(@"live activity: on");
     }
 }
