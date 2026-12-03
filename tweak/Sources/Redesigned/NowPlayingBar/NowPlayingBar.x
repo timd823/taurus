@@ -262,16 +262,15 @@ static void restyleCardContent(UIView *card) {
 // what is needed at that size: the cover, the title on one line and play/pause. It reads the track off the player and
 // the cover off the card, and every tap on it is passed on to Spotify's own card or to the player.
 
-static const CGFloat kPillHeight = 48, kPillInset = 4, kPillGap = 10, kToggleWidth = 44;
-
-@interface SGRMiniPlayer : UIVisualEffectView
+static const CGFloat kPillHeight = 48, kPillInset = 4, kPillGap = 10, kToggleWidth = 44;@interface SGRMiniPlayer : UIVisualEffectView
 @property (nonatomic, readonly) UIImageView *cover;
 @property (nonatomic, readonly) UILabel *title;
+@property (nonatomic, readonly) UILabel *artist;
 @property (nonatomic, readonly) UIView *titleClip;
 @property (nonatomic, readonly) UIButton *toggle;
 @property (nonatomic, readonly) UIButton *open;
 @property (nonatomic) BOOL paused;
-- (void)showTitle:(NSString *)title cover:(UIImage *)cover paused:(BOOL)paused;
+- (void)showTitle:(NSString *)title artist:(NSString *)artist cover:(UIImage *)cover paused:(BOOL)paused;
 // Starts a long title scrolling again (an animation does not outlive the app in the background or the pill being off screen).
 - (void)resumeMarquee;
 @end
@@ -314,7 +313,15 @@ static void togglePlayback(void);
     _title.lineBreakMode = NSLineBreakByTruncatingTail;
     _title.numberOfLines = 1;
     _title.userInteractionEnabled = NO;
+    
     [_titleClip addSubview:_title];
+    _artist = [UILabel new];
+    _artist.font = [UIFont systemFontOfSize:11 weight:UIFontWeightRegular];
+    _artist.textColor = SGRSecondary();
+    _artist.lineBreakMode = NSLineBreakByTruncatingTail;
+    _artist.numberOfLines = 1;
+    _artist.userInteractionEnabled = NO;
+    [self.contentView addSubview:_artist];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resumeMarquee) name:UIApplicationDidBecomeActiveNotification object:nil];
 
     _toggle = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -338,7 +345,10 @@ static void togglePlayback(void);
     CGFloat toggleWidth = MIN(kToggleWidth, bounds.size.width / 3);
     _toggle.frame = CGRectMake(bounds.size.width - toggleWidth - 6, 0, toggleWidth, bounds.size.height);
     CGFloat left = CGRectGetMaxX(_cover.frame) + kPillGap;
-    _titleClip.frame = CGRectMake(left, 0, MAX(0, CGRectGetMinX(_toggle.frame) - kPillGap - left), bounds.size.height);
+    
+    CGFloat textWidth = MAX(0, CGRectGetMinX(_toggle.frame) - kPillGap - left);
+    _titleClip.frame = CGRectMake(left, 6, textWidth, 20);
+    _artist.frame = CGRectMake(left, 26, textWidth, 15);
     [self layoutTitle];
 }
 
@@ -403,13 +413,14 @@ static const CGFloat kMarqueeSpeed = 32, kMarqueePause = 1.4, kMarqueeFade = 18;
     if (_toggle.currentImage != glyph) [_toggle setImage:glyph forState:UIControlStateNormal];
     _toggle.accessibilityLabel = paused ? @"Play" : @"Pause";
 }
-
-- (void)showTitle:(NSString *)title cover:(UIImage *)cover paused:(BOOL)paused {
+- (void)showTitle:(NSString *)title artist:(NSString *)artist cover:(UIImage *)cover paused:(BOOL)paused {
     if (title.length && ![_title.text isEqualToString:title]) {
         _title.text = title;
         [self setNeedsLayout];
     }
-    _open.accessibilityLabel = _title.text;
+    
+    if (![_artist.text isEqualToString:artist]) _artist.text = artist;
+    _open.accessibilityLabel = artist.length ? [NSString stringWithFormat:@"%@, %@", _title.text ?: @"", artist] : _title.text;
     if (_cover.image != cover) _cover.image = cover;
     if (_paused != paused) {
         // The glyph swaps in place, so the button does not jump while the track goes on.
@@ -473,7 +484,14 @@ static void refreshMini(void) {
     SGRMiniPlayer *mini = sg_mini;
     if (!mini) return;
     SPTPlayerState *state = SGPlayerState();
-    [mini showTitle:state.track.trackTitle cover:currentCover() paused:state.isPaused];
+    
+    SPTPlayerTrack *track = state.track;
+    NSDictionary *metadata = [track.metadata isKindOfClass:NSDictionary.class] ? track.metadata : nil;
+    NSString *albumURI = [metadata[@"album_uri"] isKindOfClass:NSString.class] ? metadata[@"album_uri"] : nil;
+    NSDictionary *edit = SGTrackEditFor(SGURIString(track.URI), albumURI);
+    NSString *title = [edit[@"title"] isKindOfClass:NSString.class] && ((NSString *)edit[@"title"]).length ? edit[@"title"] : track.trackTitle;
+    NSString *artist = [edit[@"artist"] isKindOfClass:NSString.class] && ((NSString *)edit[@"artist"]).length ? edit[@"artist"] : track.artistName;
+    [mini showTitle:title artist:artist cover:currentCover() paused:state.isPaused];
 }
 
 static void togglePlayback(void) {
