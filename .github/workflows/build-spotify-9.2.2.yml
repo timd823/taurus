@@ -1,4 +1,4 @@
-name: Experimental Spotify 9.2.2 IPA
+name: Taurus 1.0.0 Spotify 9.2.2 IPA
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   THEOS: ${{ github.workspace }}/theos
@@ -16,43 +16,59 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
-
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
-
       - uses: actions/checkout@v5
         with:
           repository: theos/theos
           path: theos
           submodules: recursive
-
       - name: Install build tools
         run: |
           brew install make dpkg ldid
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
-
-      - name: Download temporary private input
-        env:
-          IPA_DOWNLOAD_URL: ${{ secrets.IPA_DOWNLOAD_URL }}
+      - name: Download verified Spotify 9.2.2 base
         run: |
           mkdir -p ipa
-          test -n "$IPA_DOWNLOAD_URL"
-          curl -fLsS "$IPA_DOWNLOAD_URL" -o ipa/spotify.ipa
+          curl -fLsS 'https://github.com/timd823/taurus/releases/download/taurus-0.60.7-spotify-9.2.2/Taurus-0.60.7.ipa' -o ipa/spotify.ipa
           python3 - <<'PY'
           import plistlib, zipfile
-          with zipfile.ZipFile('ipa/spotify.ipa') as z:
-              info = plistlib.loads(z.read('Payload/Spotify.app/Info.plist'))
+          with zipfile.ZipFile('ipa/spotify.ipa') as archive:
+              info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
               assert info['CFBundleIdentifier'] == 'com.spotify.client'
               assert info['CFBundleShortVersionString'] == '9.2.2'
           PY
-
-      - name: Build experimental IPA
+      - name: Build Taurus IPA
         run: make release IPA=ipa/spotify.ipa
-
+      - name: Verify IPA
+        run: |
+          python3 - <<'PY'
+          import pathlib, plistlib, zipfile
+          output = pathlib.Path('out/Taurus-1.0.0.ipa')
+          assert output.is_file(), output
+          with zipfile.ZipFile(output) as archive:
+              info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
+              assert info['CFBundleIdentifier'] == 'com.spotify.client'
+              assert info['CFBundleShortVersionString'] == '9.2.2'
+              assert any(path.endswith('/SpotifyGlass.dylib') for path in archive.namelist())
+          PY
+          shasum -a 256 out/Taurus-1.0.0.ipa > out/Taurus-1.0.0.sha256
       - uses: actions/upload-artifact@v5
         with:
-          name: Taurus-Spotify-9.2.2-experimental
-          path: out/*.ipa
+          name: Taurus-1.0.0-Spotify-9.2.2
+          path: |
+            out/Taurus-1.0.0.ipa
+            out/Taurus-1.0.0.sha256
           if-no-files-found: error
           retention-days: 7
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=taurus-1.0.0-spotify-9.2.2
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/Taurus-1.0.0.ipa --clobber
+          else
+            gh release create "$TAG" out/Taurus-1.0.0.ipa --target spotify-9.2.2 --title 'Taurus 1.0.0 for Spotify 9.2.2' --notes 'Taurus 1.0.0 with performance improvements, player fixes, and compact bar artist layout. Unsigned IPA for sideloading.' --prerelease
+          fi
