@@ -51,7 +51,7 @@ jobs:
               info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
               assert info['CFBundleIdentifier'] == 'com.spotify.client'
               assert info['CFBundleShortVersionString'] == '9.2.2'
-              assert any(path.endswith('/SpotifyGlass.dylib') for path in archive.namelist())
+              assert any(path.endswith('/spotifyglass.dylib') for path in archive.namelist())
           PY
           shasum -a 256 out/Taurus-1.0.0.ipa > out/Taurus-1.0.0.sha256
       - uses: actions/upload-artifact@v5
