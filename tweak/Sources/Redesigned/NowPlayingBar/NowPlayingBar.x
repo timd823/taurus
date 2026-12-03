@@ -262,7 +262,9 @@ static void restyleCardContent(UIView *card) {
 // what is needed at that size: the cover, the title on one line and play/pause. It reads the track off the player and
 // the cover off the card, and every tap on it is passed on to Spotify's own card or to the player.
 
-static const CGFloat kPillHeight = 48, kPillInset = 4, kPillGap = 10, kToggleWidth = 44;@interface SGRMiniPlayer : UIVisualEffectView
+static const CGFloat kPillHeight = 48, kPillInset = 4, kPillGap = 10, kToggleWidth = 44;
+
+@interface SGRMiniPlayer : UIVisualEffectView
 @property (nonatomic, readonly) UIImageView *cover;
 @property (nonatomic, readonly) UILabel *title;
 @property (nonatomic, readonly) UILabel *artist;
@@ -313,7 +315,7 @@ static void togglePlayback(void);
     _title.lineBreakMode = NSLineBreakByTruncatingTail;
     _title.numberOfLines = 1;
     _title.userInteractionEnabled = NO;
-    
+
     [_titleClip addSubview:_title];
     _artist = [UILabel new];
     _artist.font = [UIFont systemFontOfSize:11 weight:UIFontWeightRegular];
@@ -345,7 +347,7 @@ static void togglePlayback(void);
     CGFloat toggleWidth = MIN(kToggleWidth, bounds.size.width / 3);
     _toggle.frame = CGRectMake(bounds.size.width - toggleWidth - 6, 0, toggleWidth, bounds.size.height);
     CGFloat left = CGRectGetMaxX(_cover.frame) + kPillGap;
-    
+
     CGFloat textWidth = MAX(0, CGRectGetMinX(_toggle.frame) - kPillGap - left);
     _titleClip.frame = CGRectMake(left, 6, textWidth, 20);
     _artist.frame = CGRectMake(left, 26, textWidth, 15);
@@ -418,7 +420,7 @@ static const CGFloat kMarqueeSpeed = 32, kMarqueePause = 1.4, kMarqueeFade = 18;
         _title.text = title;
         [self setNeedsLayout];
     }
-    
+
     if (![_artist.text isEqualToString:artist]) _artist.text = artist;
     _open.accessibilityLabel = artist.length ? [NSString stringWithFormat:@"%@, %@", _title.text ?: @"", artist] : _title.text;
     if (_cover.image != cover) _cover.image = cover;
@@ -484,7 +486,7 @@ static void refreshMini(void) {
     SGRMiniPlayer *mini = sg_mini;
     if (!mini) return;
     SPTPlayerState *state = SGPlayerState();
-    
+
     SPTPlayerTrack *track = state.track;
     NSDictionary *metadata = [track.metadata isKindOfClass:NSDictionary.class] ? track.metadata : nil;
     NSString *albumURI = [metadata[@"album_uri"] isKindOfClass:NSString.class] ? metadata[@"album_uri"] : nil;
