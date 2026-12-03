@@ -340,10 +340,14 @@ static void setTicking(BOOL on) {
         sg_previews = [NSCache new];
         sg_failedMotion = [NSMutableSet set];
         sg_previews.countLimit = 4;
-        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:sg_previewQueue
+        [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:nil
             usingBlock:^(NSNotification *note) {
-                [sg_previews removeAllObjects];
-                [sg_failedMotion removeAllObjects];
+
+                dispatch_async(sg_previewQueue, ^{
+                    [sg_previews removeAllObjects];
+
+                    [sg_failedMotion removeAllObjects];
+                });
             }];
         static SGLyricsArtwork *observer;
         observer = [SGLyricsArtwork new];
