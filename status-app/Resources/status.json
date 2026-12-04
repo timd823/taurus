@@ -1,15 +1,17 @@
 {
-  "overallPercent": 0,
+  "overallPercent": 2,
   "updated": "2026-12-04",
-  "summary": "Branch just created. Planning the Android architecture before writing any app code.",
+  "summary": "Architektur-Entscheidungen getroffen: APK direkt patchen (kein Root), v1 nur Native-Äquivalent. Ziel Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5. Wartet auf die APK.",
   "milestones": [
-    { "title": "Project setup (Kotlin, Gradle, module layout)", "done": false, "note": null },
-    { "title": "Decrypted APK analysis & injection strategy", "done": false, "note": "Android equivalent of the iOS Theos/Logos hook approach" },
-    { "title": "Ad block & privacy", "done": false, "note": null },
-    { "title": "Lyrics (sources, translation, meanings, DJ)", "done": false, "note": null },
-    { "title": "Audio effects engine port", "done": false, "note": "libsgaudio needs an Android/NDK build" },
-    { "title": "Redesigned UI (Material equivalent of Liquid Glass)", "done": false, "note": null },
-    { "title": "Live Activity equivalent (notification/lock screen)", "done": false, "note": null },
-    { "title": "Mod settings app / page", "done": false, "note": null }
+    { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
+    { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
+    { "title": "Zielversionen festgelegt", "done": true, "note": "Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5" },
+    { "title": "Spotify-APK erhalten", "done": false, "note": "9.2.2.2593, moeglichst eine einzelne universelle arm64-v8a APK" },
+    { "title": "Decompile & Mapping (apktool, jadx)", "done": false, "note": "Application-Klasse, Analytics-Init, Ad- und Lyrics-Pfade finden" },
+    { "title": "Pipeline an einem No-Op-Hook beweisen", "done": false, "note": "decompile -> patch -> rebuild -> sign -> install, einmal end-to-end" },
+    { "title": "Erstes echtes Feature: Ad Block / Privacy", "done": false, "note": null },
+    { "title": "Weitere Shared-Features (Lyrics, Audio-Effekte)", "done": false, "note": null },
+    { "title": "Native-Screens tweaken", "done": false, "note": null },
+    { "title": "Mod Settings App/Screen", "done": false, "note": null }
   ]
 }
