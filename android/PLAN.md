@@ -266,6 +266,22 @@ landing in one of those folders fall back to the old unconditional template. The
 cost: the AdOpportunity call can't be toggled off independently from Settings — it's always
 blocked, same as before toggles existed. The other 18 ad calls keep the toggle.
 
+## Lyrics — client built and tested, Spotify hook NOT done
+
+`android/Shared/com/taurus/mod/lyrics/`: `LrcLibClient` (blocking LRCLIB lookup by artist, title,
+album, duration), `LrcParser` (LRC -> sorted `LyricLine`s, multi-stamp lines, skips `[ar:]`-style
+tags), `MiniJson` (one-field extractor so there is no org.json dependency). Pure Java, so
+`android/tests/LyricsTest.java` runs on a plain JVM here, including a live call: 104 synced lines
+for a known track, empty list for an unknown one. `build_mod_dex.sh` now compiles `Shared/` too;
+verified that d8 accepts it and the merged APK gains the classes.
+
+**Not done, and not checkable here:** feeding these lines into Spotify's own lyrics UI. Mapped so
+far: `Lp/rhh0;` is the `LyricsNotFound` state object (a `Lp/thh0;` implementation, sibling
+`Lp/shh0;`), produced by the state mapper `Lp/ngh0;` (and `Lp/jms1;`) when the backend response
+is `Lp/bnh0;`. Replacing that state with a "lyrics loaded" state means building Spotify's
+obfuscated line/timing model objects by hand and getting the view to render them; wrong guesses
+here fail at runtime on a device, not at build time. Needs a device (or at least a logcat).
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

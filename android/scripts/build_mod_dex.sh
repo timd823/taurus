@@ -7,20 +7,21 @@
 # Toolchain note: this container's d8 (Android build-tools r34, "R8_8.2.2-dev") crashes with an
 # internal NullPointerException on anonymous inner classes compiled by a modern javac. Keep all
 # classes under android/App as named (static nested, or top-level) classes — never anonymous —
-# or this step breaks again.
+# or this step breaks again. Same crash on anything that makes javac emit a synthetic bridge
+# method (implementing Comparator<T> etc.), so sort by hand and avoid generic interface impls.
 #
 # Usage: build_mod_dex.sh <built-apk> [android-jar-path]
 set -euo pipefail
 
 APK="${1:?usage: build_mod_dex.sh <built-apk> [android-jar]}"
-ANDROID_JAR="${2:-$HOME/.android-platform/android-36/android.jar}"
+ANDROID_JAR="${2:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.tools/platform36/android-36" && pwd)/android.jar}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP_SRC="$ROOT/android/App"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-javac -g -d "$WORK/classes" -cp "$ANDROID_JAR" -bootclasspath "$ANDROID_JAR" \
-  "$APP_SRC"/com/taurus/mod/*.java
+javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR" \
+  "$APP_SRC"/com/taurus/mod/*.java "$ROOT"/android/Shared/com/taurus/mod/lyrics/*.java
 
 D8="$ROOT/android/.tools/build-tools/d8"
 if [ ! -x "$D8" ]; then

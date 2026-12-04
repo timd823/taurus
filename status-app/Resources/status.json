@@ -1,34 +1,126 @@
 {
-  "overallPercent": 34,
+  "overallPercent": 40,
   "updated": "2026-12-04",
-  "summary": "Ad Block, Privacy und ein eigener Mod-Settings-Screen (mit Ein/Aus-Schaltern fuer beides) stehen komplett und wurden erstmals zusammen in einer signierten APK gebaut. Naechste Features (Lyrics, Audio-Effekte, Native-Screens) brauchen echten Code bzw. ein Geraet zum Testen, nicht mehr nur kleine Patches. Noch nichts auf einem echten Geraet installiert/getestet.",
+  "summary": "Ad Block, Privacy und Mod-Settings-Screen stehen. Neu: der Lyrics-Client (LRCLIB-Abfrage + LRC-Parser) ist gebaut und gegen die echte API getestet. Noch offen: Lyrics in Spotifys eigene Anzeige einhaengen, Audio-Effekte (NDK) und Native-Screens — alle drei lassen sich ohne echtes Geraet nicht belegen. Nichts davon ist bisher auf einem Geraet installiert worden; 100% wird erst angezeigt, wenn es dort laeuft.",
   "milestones": [
-    { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
-    { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
-    { "title": "Zielversionen festgelegt", "done": true, "note": "Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5" },
-    { "title": "Build-Tooling installiert & verifiziert", "done": true, "note": "apktool 2.9.3, aapt2, apksigner, zipalign, d8 (build-tools r34) laufen im Build-Container" },
-    { "title": "Spotify-APK erhalten", "done": true, "note": "9.2.2.2593 via catbox.moe, versionCode 148653799 bestaetigt" },
-    { "title": "Decompile & Mapping", "done": true, "note": "Application-Klasse ueber AndroidManifest gefunden: com.spotify.music.SpotifyApplication, stabil trotz R8-Verschleierung" },
-    { "title": "Pipeline an einem No-Op-Hook beweisen", "done": true, "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren" },
-    { "title": "Ad Block", "done": true, "note": "19 Ads-Esperanto-RPC-Methoden (GetAds, Slots, Preview, Targeting, Events, ...) geben sofort null zurueck statt den Server zu fragen. Noch nicht auf echtem Geraet getestet." },
-    { "title": "Privacy", "done": true, "note": "Firebase/Crashlytics/Facebook ueber Manifest-Flags, Comscore.start() und Googles Werbe-ID stillgelegt. Branch/Segment/legacy Google Analytics laufen in dieser APK gar nicht erst." },
-    { "title": "Lyrics (alternative Quellen)", "done": false, "note": "braucht echten neuen Code (HTTP+Parsing), nicht nur einen Patch — Spotifys Seite ist gemappt (lyrics_entities Cache, LyricsNotFound-Zustand)" },
-    { "title": "Audio-Effekte (libbs2b/eel2 via NDK)", "done": false, "note": "eigener Build-Weg (NDK), noch nicht geprueft ob portierbar" },
-    { "title": "Native-Screens tweaken", "done": false, "note": "braucht echtes Geraet zum Mappen der View-Hierarchie" },
-    { "title": "Mod Settings App/Screen", "done": true, "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon, zwei Schaltern (Ad Block, Privacy); Zustand in SharedPreferences, beim Start der App gelesen. Noch nicht auf echtem Geraet getestet." }
+    {
+      "title": "Injection-Methode: APK direkt patchen, kein Root",
+      "done": true,
+      "note": null
+    },
+    {
+      "title": "Scope v1: nur Native-äquivalent, kein Redesign",
+      "done": true,
+      "note": null
+    },
+    {
+      "title": "Zielversionen festgelegt",
+      "done": true,
+      "note": "Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5"
+    },
+    {
+      "title": "Build-Tooling installiert & verifiziert",
+      "done": true,
+      "note": "apktool 2.9.3, aapt2, apksigner, zipalign, d8 (build-tools r34) laufen im Build-Container"
+    },
+    {
+      "title": "Spotify-APK erhalten",
+      "done": true,
+      "note": "9.2.2.2593 via catbox.moe, versionCode 148653799 bestaetigt"
+    },
+    {
+      "title": "Decompile & Mapping",
+      "done": true,
+      "note": "Application-Klasse ueber AndroidManifest gefunden: com.spotify.music.SpotifyApplication, stabil trotz R8-Verschleierung"
+    },
+    {
+      "title": "Pipeline an einem No-Op-Hook beweisen",
+      "done": true,
+      "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren"
+    },
+    {
+      "title": "Ad Block",
+      "done": true,
+      "note": "19 Ads-Esperanto-RPC-Methoden (GetAds, Slots, Preview, Targeting, Events, ...) geben sofort null zurueck statt den Server zu fragen. Noch nicht auf echtem Geraet getestet."
+    },
+    {
+      "title": "Privacy",
+      "done": true,
+      "note": "Firebase/Crashlytics/Facebook ueber Manifest-Flags, Comscore.start() und Googles Werbe-ID stillgelegt. Branch/Segment/legacy Google Analytics laufen in dieser APK gar nicht erst."
+    },
+    {
+      "title": "Lyrics (alternative Quellen)",
+      "done": false,
+      "note": "Client fertig und getestet (LRCLIB, 104 Zeilen live). Fehlt: Einhaengen in Spotifys Lyrics-Zustand (rhh0/ngh0 gemappt) — braucht Geraet zum Pruefen."
+    },
+    {
+      "title": "Audio-Effekte (libbs2b/eel2 via NDK)",
+      "done": false,
+      "note": "eigener Build-Weg (NDK), noch nicht geprueft ob portierbar"
+    },
+    {
+      "title": "Native-Screens tweaken",
+      "done": false,
+      "note": "braucht echtes Geraet zum Mappen der View-Hierarchie"
+    },
+    {
+      "title": "Mod Settings App/Screen",
+      "done": true,
+      "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon, zwei Schaltern (Ad Block, Privacy); Zustand in SharedPreferences, beim Start der App gelesen. Noch nicht auf echtem Geraet getestet."
+    }
   ],
   "log": [
-    { "date": "2026-12-04", "text": "Mod Settings Screen gebaut: eigene Settings-Activity mit Schaltern fuer Ad Block und Privacy. Neuer Java-Code (kein Smali-Patch) wird separat kompiliert und als zusaetzliche classesN.dex per natives Multidex eingebunden — kein Umweg ueber Apktools Smali-Baum noetig. Ad Block und Privacy pruefen jetzt die Schalter zur Laufzeit statt immer zu blocken. Ein wiederkehrender Apktool-Bug (ein riesiges generiertes Enum sprengt beim Neubauen eines Dex-Ordners dessen 65536-Eintraege-Grenze) ist jetzt generisch abgefangen. Alles zusammen erstmals in einer einzigen signierten, verifizierten APK gebaut." },
-    { "date": "2026-12-04", "text": "Privacy fertig: Comscore.start() stillgelegt (ein Bootstrap-Punkt statt vieler Call-Sites) und Googles Werbe-ID auf all-Null + Limit-Ad-Tracking gesetzt — genau der Zustand, den jede App schon abkoennen muss. Branch/Segment/legacy Google Analytics sind in dieser APK bestaetigt gar nicht gebuendelt." },
-    { "date": "2026-12-04", "text": "Privacy (Teil 1): Firebase Analytics, Crashlytics und Facebooks Advertiser-ID-Sammlung ueber ihre eigenen, offiziellen Manifest-Opt-out-Flags abgeschaltet — kein Bytecode-Patch noetig. Im finalen signierten APK bestaetigt." },
-    { "date": "2026-12-04", "text": "Ad Block gebaut: 19 Spotify-eigene Ads-Esperanto-RPC-Methoden (ueber den literalen Service-Namen \"spotify.ads.esperanto.proto.*\" gefunden, nicht per Klassennamen) geben jetzt sofort null zurueck statt den Werbe-Server zu fragen. Kompletter Zyklus bis zur signierten, verifizierten APK durchgespielt." },
-    { "date": "2026-12-04", "text": "No-Op-Hook end-zu-end bewiesen: Spotifys SpotifyApplication.onCreate ueber die Oberklasse p.hae1 erreicht, eine Log-Zeile eingehaengt, APK neu gebaut, aligned, mit Debug-Key signiert und verifiziert." },
-    { "date": "2026-12-04", "text": "Spotify 9.2.2.2593 decompiliert: 18 dex-Dateien, 4 Architekturen, stark R8-verschleiert. Stabiler Hook-Punkt gefunden: die in AndroidManifest.xml benannte Application-Klasse behaelt ihren Namen, alles darunter wird jede Version neu verschleiert." },
-    { "date": "2026-12-04", "text": "Spotify-APK erhalten (9.2.2.2593, via catbox.moe)." },
-    { "date": "2026-12-04", "text": "Android-Build-Tooling (apktool, apksigner, zipalign, aapt2, d8) installiert und verifiziert — laeuft direkt im Build-Container, kein Mac noetig." },
-    { "date": "2026-12-04", "text": "Status-App um Live-Refresh-Button, Fehleranzeige und diesen Verlauf erweitert." },
-    { "date": "2026-12-04", "text": "Zielversionen festgelegt: Spotify Android 9.2.2.2593, Feature-Basis iOS Taurus 1.0.5." },
-    { "date": "2026-12-04", "text": "Architektur entschieden: APK direkt patchen statt Xposed, v1 nur Native-Aequivalent." },
-    { "date": "2026-12-04", "text": "Branch Taurus-AndroidApp angelegt, Status-App Grundgeruest gebaut." }
+    {
+      "date": "2026-12-04",
+      "text": "Lyrics-Client gebaut: LRCLIB-Abfrage, LRC-Parser, eigener Mini-JSON-Extraktor (kein org.json). Auf der JVM getestet inkl. Live-Aufruf. d8 stuerzt auch bei javac-Bridge-Methoden ab (Comparator) — umgangen. Spotify-Seite (LyricsNotFound-Zustand) kartiert, Einhaengen noch offen."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Mod Settings Screen gebaut: eigene Settings-Activity mit Schaltern fuer Ad Block und Privacy. Neuer Java-Code (kein Smali-Patch) wird separat kompiliert und als zusaetzliche classesN.dex per natives Multidex eingebunden — kein Umweg ueber Apktools Smali-Baum noetig. Ad Block und Privacy pruefen jetzt die Schalter zur Laufzeit statt immer zu blocken. Ein wiederkehrender Apktool-Bug (ein riesiges generiertes Enum sprengt beim Neubauen eines Dex-Ordners dessen 65536-Eintraege-Grenze) ist jetzt generisch abgefangen. Alles zusammen erstmals in einer einzigen signierten, verifizierten APK gebaut."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Privacy fertig: Comscore.start() stillgelegt (ein Bootstrap-Punkt statt vieler Call-Sites) und Googles Werbe-ID auf all-Null + Limit-Ad-Tracking gesetzt — genau der Zustand, den jede App schon abkoennen muss. Branch/Segment/legacy Google Analytics sind in dieser APK bestaetigt gar nicht gebuendelt."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Privacy (Teil 1): Firebase Analytics, Crashlytics und Facebooks Advertiser-ID-Sammlung ueber ihre eigenen, offiziellen Manifest-Opt-out-Flags abgeschaltet — kein Bytecode-Patch noetig. Im finalen signierten APK bestaetigt."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Ad Block gebaut: 19 Spotify-eigene Ads-Esperanto-RPC-Methoden (ueber den literalen Service-Namen \"spotify.ads.esperanto.proto.*\" gefunden, nicht per Klassennamen) geben jetzt sofort null zurueck statt den Werbe-Server zu fragen. Kompletter Zyklus bis zur signierten, verifizierten APK durchgespielt."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "No-Op-Hook end-zu-end bewiesen: Spotifys SpotifyApplication.onCreate ueber die Oberklasse p.hae1 erreicht, eine Log-Zeile eingehaengt, APK neu gebaut, aligned, mit Debug-Key signiert und verifiziert."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Spotify 9.2.2.2593 decompiliert: 18 dex-Dateien, 4 Architekturen, stark R8-verschleiert. Stabiler Hook-Punkt gefunden: die in AndroidManifest.xml benannte Application-Klasse behaelt ihren Namen, alles darunter wird jede Version neu verschleiert."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Spotify-APK erhalten (9.2.2.2593, via catbox.moe)."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Android-Build-Tooling (apktool, apksigner, zipalign, aapt2, d8) installiert und verifiziert — laeuft direkt im Build-Container, kein Mac noetig."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Status-App um Live-Refresh-Button, Fehleranzeige und diesen Verlauf erweitert."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Zielversionen festgelegt: Spotify Android 9.2.2.2593, Feature-Basis iOS Taurus 1.0.5."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Architektur entschieden: APK direkt patchen statt Xposed, v1 nur Native-Aequivalent."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Branch Taurus-AndroidApp angelegt, Status-App Grundgeruest gebaut."
+    }
   ]
 }
