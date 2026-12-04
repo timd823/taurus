@@ -33,6 +33,15 @@ python3 "$SCRIPTS/patch_audio.py"    "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_player.py"   "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_track_edits.py" "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_commands.py" "$WORK/dec" --apply | tail -1
+python3 "$SCRIPTS/patch_palette.py"  "$WORK/dec" "$SCRIPTS/../Shared/com/taurus/mod/look/Palette.java" --apply
+# AMOLED black and the accent colour: Spotify's colours concerned, as a resource table of their own that
+# com.taurus.mod.look.Palette rewrites and lays over Spotify's at launch.
+python3 "$SCRIPTS/make_palette.py" "$WORK/dec" "$WORK/palette"
+"$BT/aapt2" compile --dir "$WORK/palette/res" -o "$WORK/palette/res.zip"
+"$BT/aapt2" link -I "$TOOLS/platform36/android-36/android.jar" --manifest "$WORK/palette/AndroidManifest.xml" \
+  --stable-ids "$WORK/palette/ids.txt" -o "$WORK/palette/palette.apk" "$WORK/palette/res.zip"
+mkdir -p "$WORK/dec/assets"
+unzip -p "$WORK/palette/palette.apk" resources.arsc > "$WORK/dec/assets/taurus_palette.arsc"
 python3 "$SCRIPTS/patch_manifest.py" "$WORK/dec" --apply | tail -1
 # classes7.dex is exactly full; the lyrics hook needs a new method reference there.
 python3 "$SCRIPTS/make_room.py" "$WORK/dec" smali_classes7 smali_classes13 3 --apply

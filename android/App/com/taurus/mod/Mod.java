@@ -8,6 +8,7 @@ import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.flags.Flags;
 import com.taurus.mod.fonts.AppFont;
+import com.taurus.mod.look.Palette;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.player.PlayerWatch;
@@ -71,6 +72,13 @@ public final class Mod {
             TreeRecorder.install(app);
             Counters.install(app);
             AppFont.install(app, prefs.getInt(AppFont.KEY, AppFont.SPOTIFY));
+            // The redesign is black throughout with its own accent; the native look has the switch.
+            if (redesigned) {
+                Palette.install(app, true, prefs.getInt(Palette.KEY_REDESIGN_ACCENT, Palette.SPOTIFY_GREEN));
+            } else {
+                Palette.install(app, prefs.getBoolean(Palette.KEY_AMOLED, false),
+                        prefs.getInt(Palette.KEY_ACCENT, Palette.SPOTIFY_GREEN));
+            }
             com.taurus.mod.haptics.ControlHaptics.install(app, prefs.getBoolean(com.taurus.mod.haptics.ControlHaptics.KEY, false));
             Welcome.install(app);
             if (redesigned) Redesign.install(app);

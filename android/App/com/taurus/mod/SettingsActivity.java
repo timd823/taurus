@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -17,6 +18,7 @@ import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.fonts.AppFont;
+import com.taurus.mod.look.Palette;
 import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
@@ -151,6 +153,13 @@ public final class SettingsActivity extends Activity {
             Ui.switchOf(look).setEnabled(false);
         }
         root.addView(look);
+        if (!redesignStored()) {
+            // The redesign is black throughout; only the native look has the switch.
+            root.addView(Ui.switchRow(this, "AMOLED black", "Spotify's dark greys turn black. Applies at the next start.",
+                    prefs.getBoolean(Palette.KEY_AMOLED, false), new PlainToggle(prefs, Palette.KEY_AMOLED)));
+        }
+        root.addView(Ui.link(this, "Accent colour", accentLabel(prefs.getInt(accentKey(), Palette.SPOTIFY_GREEN))
+                + " · in place of Spotify's green, at the next start", new AccentClick(this)));
         root.addView(Ui.link(this, "Font", AppFont.NAMES[fontChoice()] + " · applies at the next start",
                 new FontClick(this)));
 
@@ -315,6 +324,108 @@ public final class SettingsActivity extends Activity {
         prefs.edit().putBoolean(MusicHaptics.KEY, granted).apply();
         if (!granted) Toast.makeText(this, "Music haptics need the microphone permission.", Toast.LENGTH_LONG).show();
         showRoot();
+    }
+
+    // --- accent colour -------------------------------------------------------------------------
+
+    private boolean redesignStored() {
+        return prefs.getBoolean(Mod.KEY_REDESIGN, false) && Redesign.available();
+    }
+
+    /** Each look keeps its own accent, as on iOS. */
+    String accentKey() {
+        return redesignStored() ? Palette.KEY_REDESIGN_ACCENT : Palette.KEY_ACCENT;
+    }
+
+    static String accentLabel(int rgb) {
+        if (rgb < 0 || rgb > 0xFFFFFF) return Palette.ACCENT_NAMES[0];
+        for (int i = 1; i < Palette.ACCENTS.length; i++) {
+            if (Palette.ACCENTS[i] == rgb) return Palette.ACCENT_NAMES[i];
+        }
+        return String.format("#%06X", rgb);
+    }
+
+    void pickAccent() {
+        new AlertDialog.Builder(this).setTitle("Accent colour").setItems(Palette.ACCENT_NAMES, new AccentChosen(this))
+                .show();
+    }
+
+    void setAccent(int index) {
+        if (index >= Palette.ACCENTS.length) {
+            EditText hex = new EditText(this);
+            hex.setHint("#1ED760");
+            hex.setSingleLine(true);
+            int current = prefs.getInt(accentKey(), Palette.SPOTIFY_GREEN);
+            if (current >= 0) hex.setText(String.format("#%06X", current));
+            new AlertDialog.Builder(this).setTitle("Your own accent").setView(hex)
+                    .setPositiveButton("Use", new HexEntered(this, hex)).setNegativeButton("Cancel", null).show();
+            return;
+        }
+        saveAccent(Palette.ACCENTS[index]);
+    }
+
+    void saveAccent(int rgb) {
+        prefs.edit().putInt(accentKey(), rgb).apply();
+        Toast.makeText(this, "Restart Spotify for the colour to apply.", Toast.LENGTH_SHORT).show();
+        showRoot();
+    }
+
+    /** "#RRGGBB" or "RRGGBB" as 0xRRGGBB, or -2 when it is not one. */
+    static int parseHex(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.startsWith("#")) t = t.substring(1);
+        if (t.length() != 6) return -2;
+        try {
+            return Integer.parseInt(t, 16);
+        } catch (NumberFormatException e) {
+            return -2;
+        }
+    }
+
+    private static final class AccentClick implements View.OnClickListener {
+        private final SettingsActivity owner;
+
+        AccentClick(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(View v) {
+            owner.pickAccent();
+        }
+    }
+
+    private static final class AccentChosen implements DialogInterface.OnClickListener {
+        private final SettingsActivity owner;
+
+        AccentChosen(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            owner.setAccent(which);
+        }
+    }
+
+    private static final class HexEntered implements DialogInterface.OnClickListener {
+        private final SettingsActivity owner;
+        private final EditText field;
+
+        HexEntered(SettingsActivity owner, EditText field) {
+            this.owner = owner;
+            this.field = field;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            int rgb = parseHex(field.getText().toString());
+            if (rgb < 0) {
+                Toast.makeText(owner, "Six hex digits, like #1ED760.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            owner.saveAccent(rgb);
+        }
     }
 
     // --- font ---------------------------------------------------------------------------------

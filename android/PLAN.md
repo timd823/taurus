@@ -465,6 +465,23 @@ parser itself with both defaults. Mod Settings > Spotify flags: Labs, the forced
   since Compose clicks inside the dispatch) and not when the tap already ticked, so Bluetooth, the
   notification and the car stay silent. The heart of the Compose player sends no command: no tick there.
 
+## AMOLED black and the accent colour — built, untested on a device
+
+- `look/Palette.java` maps a colour: neutral greys #030303..#191919 (the iOS AMOLED range) to black,
+  #1ED760 / #1DB954 (the iOS accent's two greens) to the accent, alpha kept. Native look: "AMOLED black"
+  switch and "Accent colour" (keys `amoled`, `accent`). The redesign is black throughout with its own
+  `redesign_accent`, as on iOS. Read at launch.
+- Views: `make_palette.py` writes every such colour of Spotify's resource table, per values-* folder,
+  with its original value, plus aapt2 `--stable-ids` from public.xml; build_apk.sh links it and ships the
+  table as `assets/taurus_palette.arsc` (60 values: 32 greys, 28 greens). At launch Palette rewrites the
+  colour Res_values of a copy and lays it over Spotify's with a ResourcesLoader (Android 11+), on the
+  application's resources and each activity's in onActivityPreCreated. Same configs as Spotify's, so the
+  loader wins.
+- Compose: `patch_palette.py` turns each `const-wide vN, 0xffRRGGBBL` (and the few `const vN` ints) of
+  those colours into `sget-wide vN, Palette;->wRRGGBB:J` (102 sites in 38 files); the field list is read
+  from Palette.java. Field references only.
+- Not reached: colours Spotify computes, other greens (pressed states), gradients built from album art.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

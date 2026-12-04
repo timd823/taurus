@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
           javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
+          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest PaletteTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
 
       - name: Download stock Spotify APK
         run: |
@@ -72,7 +72,7 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           A second icon, **Taurus Mod**, opens the mod's settings:
-          - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through.
+          - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through, black throughout.
           - Ad Block: Spotify's ad requests are answered empty.
           - Hide upsells: Premium prompts, in-app messages and upsell offers answered empty.
           - Privacy: Firebase, Crashlytics, Facebook, Comscore off; advertising ID zeroed.
@@ -83,6 +83,8 @@ jobs:
           - Music haptics: the phone taps along with the kicks and the bass.
           - Vibration on controls: a short tick when you tap play, pause, skip, shuffle or repeat, in the full player too.
           - Lyrics for local songs: link an .lrc file to a local song and read along.
+          - AMOLED black: Spotify's dark greys turn black (native look; the redesign is black throughout).
+          - Accent colour: a colour of your choice in place of Spotify's green, in each look its own.
           - Font: one font for the whole app, a system one or your own .ttf/.otf.
           - Speed and pitch: 0.5x to 2x, the pitch following the speed or on its own slider.
           - Blocked artists: their songs are skipped as they start.
@@ -93,7 +95,7 @@ jobs:
           - Back up, restore and reset the settings; the update check shows when a newer build is out.
           - Record view trees: records Spotify's screens for the native tweaks still to come.
 
-          The look, Ad Block, Hide upsells, Privacy and Lyrics apply at Spotify's next start; everything else immediately. Back up the settings before installing a newer build, since the uninstall clears them.
+          The look, AMOLED black, the accent colour, the font, Ad Block, Hide upsells, Privacy and Lyrics apply at Spotify's next start; everything else immediately. Back up the settings before installing a newer build, since the uninstall clears them.
 
           Built automatically from \`android/\` on branch Taurus-AndroidApp. Commit: ${GITHUB_SHA}
           NOTES
