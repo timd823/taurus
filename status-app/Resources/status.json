@@ -1,7 +1,7 @@
 {
-  "overallPercent": 10,
+  "overallPercent": 18,
   "updated": "2026-12-04",
-  "summary": "Spotify 9.2.2.2593 decompiliert und gemappt. Der komplette Patch-Zyklus (patchen -> rebuilden -> alignen -> signieren -> verifizieren) ist einmal end-zu-end bewiesen. Als naechstes: echte Features statt No-Op.",
+  "summary": "Erstes echtes Feature steht: Ad Block fuer 19 Ads-Esperanto-RPC-Aufrufe, komplett durch die Pipeline gebaut und signiert. Fehlt nur noch: auf einem echten Geraet bestaetigen, dass es Werbung wirklich stoppt ohne was kaputtzumachen.",
   "milestones": [
     { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
     { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
@@ -9,13 +9,15 @@
     { "title": "Build-Tooling installiert & verifiziert", "done": true, "note": "apktool 2.9.3, aapt2, apksigner, zipalign, d8 (build-tools r34) laufen im Build-Container" },
     { "title": "Spotify-APK erhalten", "done": true, "note": "9.2.2.2593 via catbox.moe, versionCode 148653799 bestaetigt" },
     { "title": "Decompile & Mapping", "done": true, "note": "Application-Klasse ueber AndroidManifest gefunden: com.spotify.music.SpotifyApplication, stabil trotz R8-Verschleierung" },
-    { "title": "Pipeline an einem No-Op-Hook beweisen", "done": true, "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren (kein Geraet an dieser Session)" },
-    { "title": "Erstes echtes Feature: Ad Block / Privacy", "done": false, "note": null },
+    { "title": "Pipeline an einem No-Op-Hook beweisen", "done": true, "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren" },
+    { "title": "Ad Block", "done": true, "note": "19 Ads-Esperanto-RPC-Methoden (GetAds, Slots, Preview, Targeting, Events, ...) geben sofort null zurueck statt den Server zu fragen. Noch nicht auf echtem Geraet getestet." },
+    { "title": "Privacy (Firebase, Crashlytics, Facebook, Branch, ...)", "done": false, "note": null },
     { "title": "Weitere Shared-Features (Lyrics, Audio-Effekte)", "done": false, "note": null },
     { "title": "Native-Screens tweaken", "done": false, "note": null },
     { "title": "Mod Settings App/Screen", "done": false, "note": null }
   ],
   "log": [
+    { "date": "2026-12-04", "text": "Ad Block gebaut: 19 Spotify-eigene Ads-Esperanto-RPC-Methoden (ueber den literalen Service-Namen \"spotify.ads.esperanto.proto.*\" gefunden, nicht per Klassennamen) geben jetzt sofort null zurueck statt den Werbe-Server zu fragen. Kompletter Zyklus bis zur signierten, verifizierten APK durchgespielt." },
     { "date": "2026-12-04", "text": "No-Op-Hook end-zu-end bewiesen: Spotifys SpotifyApplication.onCreate ueber die Oberklasse p.hae1 erreicht, eine Log-Zeile eingehaengt, APK neu gebaut, aligned, mit Debug-Key signiert und verifiziert." },
     { "date": "2026-12-04", "text": "Spotify 9.2.2.2593 decompiliert: 18 dex-Dateien, 4 Architekturen, stark R8-verschleiert. Stabiler Hook-Punkt gefunden: die in AndroidManifest.xml benannte Application-Klasse behaelt ihren Namen, alles darunter wird jede Version neu verschleiert." },
     { "date": "2026-12-04", "text": "Spotify-APK erhalten (9.2.2.2593, via catbox.moe)." },

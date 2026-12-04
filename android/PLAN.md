@@ -118,6 +118,38 @@ contained an unrelated giant generated enum (`Lp/zs40;`) made apktool's dex writ
 alongside the patched `onCreate` class, in `smali_classes3`), not a dex apktool would otherwise
 leave untouched and byte-copy as-is.
 
+## First real feature: Ad Block — done, needs device verification
+
+Spotify Android talks to most of its backend through **Esperanto**: typed RPC calls, one small
+generated client class per call, each calling a shared, *unobfuscated* method —
+`com.spotify.esperanto.esperanto.CoroutineClientBase.callSingle(serviceName, methodName, request,
+continuation)`. The generated classes themselves (`Lp/n72;`, `Lp/dmc1;`, ...) get renamed every
+release, but the shape doesn't: a suspend-fun-style method that loads a literal
+`"spotify.ads.esperanto.proto.*"` service-name string and hands it to `callSingle`. That literal
+string is as stable a fingerprint as the manifest trick above, just for finding ad calls instead
+of the app's entry point.
+
+`android/scripts/patch_ad_calls.py` finds every such method across the whole decompiled tree (19
+of them this version — Ads, Capabilities, Slots, State, Events, Targeting, DeviceState, Settings,
+Preview, AdOpportunity, all genuinely scoped to the ads module's own request/response types, not
+shared app state) and patches each to `return-object` `null` immediately, before `callSingle` (and
+so the real network call) ever runs. Downstream code already treats "no ad" as a normal outcome,
+so a null response is a boring, safe no-op rather than a thrown error — same choice iOS's
+`AdNetwork.x` makes ("A request for an ad is answered empty").
+
+Ran the full cycle against it: fresh decompile → apply the no-op boot hook → `patch_ad_calls.py
+--apply` → `apktool b` → `zipalign` → `apksigner sign` → `apksigner verify`. Valid, v2/v3-verified
+signed APK. **Not yet installed on a physical device** (none attached to this session) — that's
+the real test of whether blocking these 19 calls actually stops ads without breaking anything
+else, still open.
+
+One bug hit and fixed while building this: the first patch attempt inserted the short-circuit
+`const/4` + `return-object` lines *before* each method's `.locals` directive. `.locals` has to be
+the first statement in a method body (it declares the register window everything after it uses),
+so that produced invalid smali. Fixed in `patch_ad_calls.py` to insert right after `.locals`
+instead — worth remembering for any script that edits inside an existing method body, not just
+appending a call after one (like the boot hook does).
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android
