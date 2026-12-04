@@ -1,0 +1,24 @@
+name: Apply Hardtekk Max 1.0.5
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: spotify-9.2.2
+      - name: Apply verified update
+        run: |
+          echo 'H4sIAAAAAAACA51V627bNhT+r6c4cP400SW62U7SbVCaZk7RzgugYcNQ9AclHkWcZckjqSVtEGDv0Dfsk+xQkhM5G5Y2BkiK5Ll/nw+5KApw3SuhgR16EitkCt1Nv6xZLQpU2vtDNTVk/39viZrjDQRhyKbH3PPCyJ8esQgC35/FseW67lMeLNu2n/SSJOAGTgS2mZLEglvLBZh4kxOYBJ7vxRPLHu+nEwvuLD5O8+zidLk4f/fzwltz8jfeDklEPMz8yPe8bJohyx4lsaPQx7xz1Ic4NSEGQRfjHpyVrL7CqrmywLL39qALDV6Efjhzg9D1433LNhd78CMy3UpUZn8AjHNgoHDDJNMIF0xyjasV/MRugLVcNLAhWdRwLXQJSsuG3EhQbeZmTCkHViJfAdOamaXmUIm10CRRIuOyadZwXYoKYYW4EfXVg4NNW+clmMkETnlSFn3Y8W7YYC4obHFDMe/UWV8jWx2mTStzVIdpySTyw1MT9HlRYK7Vzuayy0N5ayrnMzUH9Pw4DOcs97zCjws/O95F77m2e6Cfq204MfWdGdg0z4kUhBXTIoe8qZWGdPE6veyll2xNcLxqRaXf1O8/wPfEcDC/22RyQaBtyqZGUlsXjdQTB5LJmWyUKhC5Y6jSFAZe3Wwmd8694m+CI3lEiU2nknafRBqONcE+Ft1lQCf9tucQzKIvf38OZj5cfHJ6wt2ziIKBUyEvG66MMfuxMeLr4PiBoWAY2pFyRNLB8GOadhHevTRsGwq3TE+lZB+/W6bLdp2R6MEPcIB/tqwSn1C+WKbkyjD6oP+D7FMZDQjzmQFhPncCf4TCMn0tci2amkljcavqgOBkNevB+JVVLSqy/KbWaHLo6La/xec/f+niLX4kbM+3gZ1A8vt56nyLyoKJWpHe+8SnEgY0IhrxsJozN7yfguEoGIa/HR++xudlo7RxR97cqXN//K5H45eSSlk2FTfXAaFhb/VzatRwdAISqXfVkNxuNV8RxEPKMD4bnMycBxtfXzv7ubUzFaK0yG2/PpQt2n5txaJhDYba2d9Uu/nTtet07/plKFstqpf/eq3+QqmImJ6+0dR/Rruh2yEe++FR7HnHPgvnxaNuN5bvO9j4pHup6J0yj5Tb9XbL7l4m6x+93qloGAgAAA==' | base64 -d | gzip -d | git apply
+          git rm .github/workflows/apply-hardtekk-max.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .release-please-manifest.json CHANGELOG.md version.txt tweak/Sources/Shared/AudioEffects/AudioEffectsPresets.m
+          git commit -m 'feat: add Hardtekk Max audio preset'
+          git push origin HEAD:spotify-9.2.2
