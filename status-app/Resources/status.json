@@ -1,0 +1,15 @@
+{
+  "overallPercent": 0,
+  "updated": "2026-12-04",
+  "summary": "Branch just created. Planning the Android architecture before writing any app code.",
+  "milestones": [
+    { "title": "Project setup (Kotlin, Gradle, module layout)", "done": false, "note": null },
+    { "title": "Decrypted APK analysis & injection strategy", "done": false, "note": "Android equivalent of the iOS Theos/Logos hook approach" },
+    { "title": "Ad block & privacy", "done": false, "note": null },
+    { "title": "Lyrics (sources, translation, meanings, DJ)", "done": false, "note": null },
+    { "title": "Audio effects engine port", "done": false, "note": "libsgaudio needs an Android/NDK build" },
+    { "title": "Redesigned UI (Material equivalent of Liquid Glass)", "done": false, "note": null },
+    { "title": "Live Activity equivalent (notification/lock screen)", "done": false, "note": null },
+    { "title": "Mod settings app / page", "done": false, "note": null }
+  ]
+}
