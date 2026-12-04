@@ -65,11 +65,13 @@ public final class Mod {
         ArtistBlock.install(appContext);
         ListeningStats.install(appContext);
         PlayerWatch.install();
+        com.taurus.mod.edits.TrackEdits.install(appContext, prefs);
         if (appContext instanceof android.app.Application) {
             android.app.Application app = (android.app.Application) appContext;
             TreeRecorder.install(app);
             Counters.install(app);
             AppFont.install(app, prefs.getInt(AppFont.KEY, AppFont.SPOTIFY));
+            com.taurus.mod.haptics.ControlHaptics.install(app, prefs.getBoolean(com.taurus.mod.haptics.ControlHaptics.KEY, false));
             Welcome.install(app);
             if (redesigned) Redesign.install(app);
         }

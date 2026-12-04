@@ -443,6 +443,21 @@ parser itself with both defaults. Mod Settings > Spotify flags: Labs, the forced
   window on global layout at the weight and slant it had; private-use glyphs (icon fonts) are left alone.
   Compose text keeps Spotify's font.
 
+## Edit info, meanings, vibration on controls — built, untested on a device
+
+- Edit info: `patch_track_edits.py` puts a `TrackEdits.gate.get(metadata)` before both framework
+  `MediaSession.setMetadata` calls (each the last thing its method does, so v0 is free; Map.get is already
+  referenced). `edits/TrackEdits.java` answers an edited copy for the song playing (title, artist, album,
+  cover), and re-pushes through the captured session when a song starts or an edit is saved. Android's now
+  playing shows it; Spotify's own screens don't (no hook there yet).
+- Meanings: `lyrics/Meanings.java` ports the iOS Genius lookup (public search, referents pages). Mod
+  Settings > Meanings lists them for the song playing, filtered by artist / editors / everyone. The iOS
+  bubbles on the karaoke lines wait for an Android lyrics view.
+- Vibration on controls: `haptics/ControlHaptics.java` wraps each activity's Window.Callback and, after
+  the touch is handled, ticks when the lifted finger is on a control named play_pause_button,
+  next_button, previous_button, shuffle_button, repeat_button, heart_button, seek_*_button and the like
+  (resource names this build keeps). Compose-drawn controls would not be found.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

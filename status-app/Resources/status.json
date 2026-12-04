@@ -1,7 +1,7 @@
 {
-  "overallPercent": 63,
+  "overallPercent": 72,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 26 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 29 von 40 auf Android machbaren Features fertig. 10 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -96,9 +96,9 @@
     },
     {
       "title": "Bedeutungen von Genius",
-      "done": false,
-      "note": "Braucht eine eigene Lyrics-Ansicht (Glass-Design: Lyrics).",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Meanings: was Genius zu den Zeilen des laufenden Songs sagt (Künstler, Redaktion, Community wählbar). Als eigene Seite; in Spotifys Lyrics-Ansicht erst mit aufgezeichneten Screens. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Lyrics"
     },
     {
@@ -131,16 +131,16 @@
     },
     {
       "title": "Vibration auf Player-Tasten",
-      "done": false,
-      "note": "Braucht aufgezeichnete Player-Screens.",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Vibration on controls: kurzer Tick bei Play, Pause, Skip, Shuffle, Repeat und Herz. Erkennt die Tasten an Spotifys Ressourcen-Namen, daher ohne aufgezeichnete Screens. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Audio"
     },
     {
       "title": "AutoMix / Crossfade erzwingen",
       "done": false,
-      "note": null,
-      "state": "todo",
+      "note": "Geht auf Android nicht: AutoMix und Crossfade hängen an Spotifys Kern-Flags (core-automix), die im nativen Code aufgelöst werden; die Java-Seite, die der Mod patchen kann, sieht sie nie.",
+      "state": "ios-only",
       "area": "Audio"
     },
     {
@@ -180,9 +180,9 @@
     },
     {
       "title": "Titel-Infos bearbeiten",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Edit info: eigener Titel, Künstler, Album und Cover für den laufenden Song, sichtbar auf Sperrbildschirm, Benachrichtigung, Bluetooth und im Auto. Spotifys eigene Screens zeigen weiter das Original (braucht aufgezeichnete Screens). Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Player & Bibliothek"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Titel-Infos bearbeiten (Sperrbildschirm, Benachrichtigung, Auto), Bedeutungen von Genius und Vibration auf Player-Tasten fertig. AutoMix/Crossfade als nicht machbar markiert (native Kern-Flags)."
+    },
     {
       "date": "2026-12-04",
       "text": "Eine Schriftart für die ganze App, auch eine eigene Datei."

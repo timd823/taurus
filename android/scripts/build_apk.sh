@@ -31,6 +31,7 @@ python3 "$SCRIPTS/patch_flags.py"    "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_lyrics.py"   "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_audio.py"    "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_player.py"   "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_track_edits.py" "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_manifest.py" "$WORK/dec" --apply | tail -1
 # classes7.dex is exactly full; the lyrics hook needs a new method reference there.
 python3 "$SCRIPTS/make_room.py" "$WORK/dec" smali_classes7 smali_classes13 3 --apply

@@ -17,6 +17,7 @@ import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.fonts.AppFont;
+import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
 import com.taurus.mod.redesign.Redesign;
@@ -40,6 +41,8 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_FLAGS = "flags";
     static final String PAGE_CONCERTS = "concerts";
     static final String PAGE_LOCAL_LYRICS = "local_lyrics";
+    static final String PAGE_EDIT_INFO = "edit_info";
+    static final String PAGE_MEANINGS = "meanings";
     static final int REQUEST_FONT = 65;
 
     private SharedPreferences prefs;
@@ -50,6 +53,7 @@ public final class SettingsActivity extends Activity {
     private SeekBar pitchBar;
     private StatsPage statsPage;
     private LocalLyricsPage localLyricsPage;
+    private EditInfoPage editInfoPage;
     private TextView hapticsValue;
     private SeekBar hapticsBar;
     private static final int REQUEST_MIC = 61;
@@ -68,6 +72,11 @@ public final class SettingsActivity extends Activity {
             new ArtistsPage(this).show();
         } else if (PAGE_LYRICS.equals(page)) {
             new LyricsPage(this).show();
+        } else if (PAGE_EDIT_INFO.equals(page)) {
+            editInfoPage = new EditInfoPage(this);
+            editInfoPage.show();
+        } else if (PAGE_MEANINGS.equals(page)) {
+            new MeaningsPage(this).show();
         } else if (PAGE_CONCERTS.equals(page)) {
             new ConcertsPage(this).show();
         } else if (PAGE_LOCAL_LYRICS.equals(page)) {
@@ -90,7 +99,9 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == LocalLyricsPage.REQUEST_PICK && resultCode == RESULT_OK && data != null) {
+        if (requestCode == EditInfoPage.REQUEST_COVER && resultCode == RESULT_OK && data != null) {
+            if (editInfoPage != null) editInfoPage.onCoverPicked(data);
+        } else if (requestCode == LocalLyricsPage.REQUEST_PICK && resultCode == RESULT_OK && data != null) {
             if (localLyricsPage != null) localLyricsPage.onPicked(data);
         } else if (requestCode == REQUEST_FONT && resultCode == RESULT_OK && data != null && data.getData() != null) {
             importFont(data.getData());
@@ -164,6 +175,10 @@ public final class SettingsActivity extends Activity {
                 new Open(this, PAGE_ARTISTS)));
         root.addView(Ui.link(this, "Listening stats", "Your top songs, artists and albums", new Open(this, PAGE_STATS)));
         root.addView(Ui.link(this, "Concerts", "Upcoming concerts of the artists playing now", new Open(this, PAGE_CONCERTS)));
+        root.addView(Ui.link(this, "Edit info", "The song playing now under your title, artist, album and cover",
+                new Open(this, PAGE_EDIT_INFO)));
+        root.addView(Ui.link(this, "Meanings", "What Genius says about the lines of the song playing now",
+                new Open(this, PAGE_MEANINGS)));
 
         root.addView(Ui.section(this, "Audio effects"));
         root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output: 15 bands, compressor "
@@ -188,6 +203,8 @@ public final class SettingsActivity extends Activity {
         hapticsBar.setOnSeekBarChangeListener(new HapticsStrength(this));
         root.addView(hapticsBar);
         refreshHaptics();
+        root.addView(Ui.switchRow(this, "Vibration on controls", "A short tick for play, pause, skip, shuffle, repeat "
+                + "and the heart.", prefs.getBoolean(ControlHaptics.KEY, false), new ControlHapticsToggle(prefs)));
 
         root.addView(Ui.section(this, "Spotify"));
         int forced = com.taurus.mod.flags.Flags.chosen(prefs).size();
@@ -357,6 +374,20 @@ public final class SettingsActivity extends Activity {
         } catch (Exception e) {
             temp.delete();
             Toast.makeText(this, "Could not import that font: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static final class ControlHapticsToggle implements CompoundButton.OnCheckedChangeListener {
+        private final SharedPreferences prefs;
+
+        ControlHapticsToggle(SharedPreferences prefs) {
+            this.prefs = prefs;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean on) {
+            prefs.edit().putBoolean(ControlHaptics.KEY, on).apply();
+            ControlHaptics.configure(on);
         }
     }
 

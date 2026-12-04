@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
           javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest; do java -cp /tmp/t $t; done
+          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest; do java -cp /tmp/t $t; done
 
       - name: Download stock Spotify APK
         run: |
@@ -81,11 +81,14 @@ jobs:
           - Lyrics: from Musixmatch, NetEase and LRCLIB in an order you choose, word by word where they have it, translated with your own Gemini key.
           - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) as a 15-band equalizer with compressor and limiter (Android 9+), widening and reverb.
           - Music haptics: the phone taps along with the kicks and the bass.
+          - Vibration on controls: a short tick for play, pause, skip, shuffle, repeat and the heart.
           - Lyrics for local songs: link an .lrc file to a local song and read along.
           - Font: one font for the whole app, a system one or your own .ttf/.otf.
           - Speed and pitch: 0.5x to 2x, the pitch following the speed or on its own slider.
           - Blocked artists: their songs are skipped as they start.
           - Concerts: upcoming concerts of the artists playing now, from Songkick.
+          - Edit info: the song playing now under your title, artist, album and cover on the lock screen, notification, Bluetooth and car.
+          - Meanings: what Genius says about the lines of the song playing now.
           - Listening stats: top songs, artists and albums, counted on the phone; Spotify's data export can be imported.
           - Back up, restore and reset the settings; the update check shows when a newer build is out.
           - Record view trees: records Spotify's screens for the native tweaks still to come.
