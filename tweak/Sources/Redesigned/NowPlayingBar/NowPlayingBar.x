@@ -214,27 +214,25 @@ static void restyleCardContent(UIView *card) {
         NSDictionary *edit = SGTrackEditFor(SGURIString(track.URI), albumURI);
         NSString *titleText = [edit[@"title"] isKindOfClass:NSString.class] && ((NSString *)edit[@"title"]).length ? edit[@"title"] : track.trackTitle;
         NSString *artistText = [edit[@"artist"] isKindOfClass:NSString.class] && ((NSString *)edit[@"artist"]).length ? edit[@"artist"] : track.artistName;
-        UILabel *title = (UILabel *)SGRFindByIdentifier(card, @"now-playing-title-label", &kNowPlayingBarTitleKey);
-        UILabel *artist = (UILabel *)SGRFindByIdentifier(card, @"now-playing-subtitle-label", &kNowPlayingBarArtistKey);
+        __block UILabel *title = (UILabel *)SGRFindByIdentifier(card, @"now-playing-title-label", &kNowPlayingBarTitleKey);
+        __block UILabel *artist = (UILabel *)SGRFindByIdentifier(card, @"now-playing-subtitle-label", &kNowPlayingBarArtistKey);
         if ([title isKindOfClass:UILabel.class] && titleText.length && ![title.text isEqualToString:titleText]) title.text = titleText;
         if ([artist isKindOfClass:UILabel.class] && artistText.length && ![artist.text isEqualToString:artistText]) artist.text = artistText;
-        // Some full cards have no identifiers. They still need the title line, never an artist as the title.
-        if (!title || !artist) {
-            NSMutableArray<UILabel *> *labels = [NSMutableArray array];
+        // DJ and compact cards can put a device or context label before the song labels.
+        // Match Spotify's original text instead of assuming that the first two labels are title and artist.
+        if ((!title && track.trackTitle.length) || (!artist && track.artistName.length)) {
             SGForEachView(card, ^(UIView *v) {
-                if ([v isKindOfClass:UILabel.class] && v.window && ((UILabel *)v).text.length) [labels addObject:(UILabel *)v];
+                if (![v isKindOfClass:UILabel.class]) return;
+                UILabel *label = (UILabel *)v;
+                if (!label.window || !label.text.length) return;
+                if (!title && titleText.length && [label.text isEqualToString:track.trackTitle]) {
+                    title = label;
+                    label.text = titleText;
+                } else if (!artist && label != title && artistText.length && [label.text isEqualToString:track.artistName]) {
+                    artist = label;
+                    label.text = artistText;
+                }
             });
-            [labels sortUsingComparator:^NSComparisonResult(UILabel *a, UILabel *b) {
-                CGRect af = [a convertRect:a.bounds toView:card];
-                CGRect bf = [b convertRect:b.bounds toView:card];
-                return af.origin.y < bf.origin.y ? NSOrderedAscending : (af.origin.y > bf.origin.y ? NSOrderedDescending : NSOrderedSame);
-            }];
-            if ([title isKindOfClass:UILabel.class]) {
-                // Identified title handled above.
-            } else if (titleText.length && labels.count > 0) labels.firstObject.text = titleText;
-            if ([artist isKindOfClass:UILabel.class]) {
-                // Identified artist handled above.
-            } else if (artistText.length && labels.count > 1) labels[1].text = artistText;
         }
     }
     if (customCover) {
@@ -484,8 +482,6 @@ static BOOL hasTrack(void) {
 void SGRNowPlayingBarRefresh(void) {
     if (sg_cardContent && SGIsInside(sg_cardContent, sgr_nowPlayingRoot)) restyleCardContent(sg_cardContent);
     updateMiniProgress();
-    [sg_mini setNeedsLayout];
-    [sg_mini layoutIfNeeded];
     refreshMini();
 }
 

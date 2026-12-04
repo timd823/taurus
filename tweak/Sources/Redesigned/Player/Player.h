@@ -56,6 +56,9 @@ void SGRPlayerForceLandscapeLyrics(void);
 BOOL SGRPlayerLyricsAvailable(void);
 // Whether the player is showing them.
 BOOL SGRPlayerLyricsOpen(void);
+BOOL SGRDJLyricsOpen(void);
+void SGRDJLyricsToggle(UIView *footer);
+void SGRDJLyricsDismiss(void);
 // Shows them, or puts the cover back; does nothing when there are none to show.
 void SGRPlayerToggleLyrics(void);
 void SGRPlayerLyricsChanged(void);

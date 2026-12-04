@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.2 (2026-12-04)
+
+### Fixes
+
+* make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback
+* keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use
+* match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels
+
+### Performance
+
+* avoid forcing a synchronous mini-player layout on every now playing bar refresh
+
 ## 1.0.1 (2026-12-04)
 
 ### Features

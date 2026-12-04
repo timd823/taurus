@@ -137,7 +137,9 @@ void SGRPlayerLyricsChanged(void) {
     SGRPlayerVisualiserUpdate();
     SGRGlyphButton *glyph = sg_lyricsGlyph;
     if (!glyph) return;
-    BOOL enabled = SGRPlayerLyricsAvailable() || SGRPlayerLyricsOpen(), open = SGRPlayerLyricsOpen();
+    BOOL dj = [NSStringFromClass(sg_footerHost.nextResponder.class) containsString:@"DJMFooter"];
+    BOOL enabled = dj ? SGPlayerState().track.trackTitle.length > 0 : (SGRPlayerLyricsAvailable() || SGRPlayerLyricsOpen());
+    BOOL open = dj ? SGRDJLyricsOpen() : SGRPlayerLyricsOpen();
     BOOL wasOpen = [glyph.glyph.symbol isEqualToString:kLyricsSymbolOpen];
     if (glyph.enabled == enabled && wasOpen == open) return;
     // Lyrics turn up once the player has fetched them, well after the footer laid out: a fade, not a pop.
@@ -157,7 +159,12 @@ static SGRGlyphButton *lyricsGlyphIn(UIView *host) {
     if (!glyph) {
         glyph = [SGRGlyphButton buttonWithSymbol:kLyricsSymbol pointSize:kLyricsGlyphSize title:@"Lyrics"];
         glyph.glyph.tintColor = SGRSecondary();
-        glyph.onTap = ^{ SGRPlayerToggleLyrics(); };
+        __weak UIView *weakHost = host;
+        BOOL dj = [NSStringFromClass(host.nextResponder.class) containsString:@"DJMFooter"];
+        glyph.onTap = ^{
+            if (dj) SGRDJLyricsToggle(weakHost);
+            else SGRPlayerToggleLyrics();
+        };
         objc_setAssociatedObject(host, &kLyricsGlyphKey, glyph, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (glyph.superview != host) [host addSubview:glyph];
@@ -383,6 +390,7 @@ void SGRPlayerStyleFooterHost(UIView *host) {
 - (void)viewWillDisappear:(BOOL)animated {
     %orig;
     sg_playerIsVisible = NO;
+    SGRDJLyricsDismiss();
     updatePlayerIdleTimer();
 }
 %end
