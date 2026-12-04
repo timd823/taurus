@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.6 (2026-12-04)
+
+### Features
+
+* search for updates in Mod Settings: every Taurus build on GitHub, releases and pre-releases, handed to SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay
+
+### Fixes
+
+* show DJ lyrics on the DJ's blurred artwork between its header and title, with its title, slider, controls and footer still usable, and say when the DJ is talking
+* keep the play button's symbol in step with playback in both the regular and the DJ player
+
 ## 1.0.5 (2026-12-04)
 
 ### Features
