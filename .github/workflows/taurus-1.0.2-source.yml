@@ -77,7 +77,7 @@ jobs:
           L477lx+7J8Yqv1UNKjUpFaZqSgFv8MvOByQkSAo1fHNvE++8Nvdbjd35ACB7oqe575vXbJOiqnI4DCGdonHMaNKp4+E6NOIT+TKx
           Vvmf8AJe0w5uVdlrN4Uggg1cbK1czmdPRY5mX3oqCrt+yPp8whJzS/kTZrmleG7930kQJK0n8+ou5Ne7OwwisQ8/dyqR2IZXYdYe
           kU4CHATe0TTlm8ora/KF9ZV/AeetS1MoNgAA
-PATCH
+          PATCH
           base64 -d /tmp/taurus.patch.b64 | gzip -d > /tmp/taurus.patch
           git apply --check /tmp/taurus.patch
           git apply /tmp/taurus.patch
