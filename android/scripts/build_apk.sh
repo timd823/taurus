@@ -15,6 +15,7 @@ TOOLS="$SCRIPTS/../.tools"
 BT="$TOOLS/android-14"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$(dirname "$OUT")"
 
 apktool() { java -Xmx4g -jar "$TOOLS/apktool.jar" "$@"; }
 

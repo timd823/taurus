@@ -24,17 +24,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Fetch Android build tooling
+        run: android/scripts/fetch_tools.sh
+
+      # Shared/ uses Android APIs (android.media.audiofx), so it compiles against android.jar; the
+      # tests themselves only touch the pure-Java parts and run on a plain JVM.
       - name: Unit tests (JVM)
         run: |
           set -e
           cd android
+          ANDROID_JAR=.tools/platform36/android-36/android.jar
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
-          javac -d /tmp/t -cp /tmp/stub $(find Shared -name '*.java') tests/*.java
+          javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
           for t in LyricsTest EncoderTest EqMapperTest; do java -cp /tmp/t $t; done
-
-      - name: Fetch Android build tooling
-        run: android/scripts/fetch_tools.sh
 
       - name: Download stock Spotify APK
         run: |
