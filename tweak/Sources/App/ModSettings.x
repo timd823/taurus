@@ -209,15 +209,18 @@ static UIViewController *modSettingsPage(void) {
     SGModRow *signing = SGSigningWarningRow();
     if (signing) signing.visible = ^BOOL { return !SGFlag(SGKeyHideSigningWarning, NO); };
     NSMutableArray<SGModRow *> *topRows = [NSMutableArray array];
-    SGModRow *update = SGActionRow(@"Taurus update available", @"Tap to view the latest release", ^{
-        NSString *url = SGUpdateNewestRelease().url;
-        if (url.length) SGOpenURL(url);
+    SGModRow *update = SGActionRow(@"Taurus update available", @"Tap to choose a build and install it", ^{
+        SGSearchForUpdates();
     });
     update.symbol = @"arrow.down.circle.fill";
     update.color = SGGreen();
     update.visible = ^BOOL { return SGUpdateVersion() != nil; };
     update.refreshOn = SGUpdateCheckedNotification;
     [topRows addObject:update];
+    SGModRow *search = SGWithSymbol(SGActionRow(@"Search for updates",
+        @"Releases and pre-releases on GitHub; installs over this app and keeps your data", ^{ SGSearchForUpdates(); }),
+        @"arrow.triangle.2.circlepath");
+    [topRows addObject:search];
     SGModRow *discord = SGLinkRow(@"Join the Discord", @"Release pings, help and previews", SGDiscordURL);
     discord.image = SGDiscordIcon();
     discord.color = SGDiscordColor();

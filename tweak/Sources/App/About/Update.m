@@ -1,8 +1,10 @@
-// GitHub Releases for Taurus. The settings page checks quietly when it opens and caches the result.
+// GitHub Releases for Taurus. The settings page checks quietly when it opens and caches the result, and
+// "Search for updates" lists every build there, releases and pre-releases, to install one.
 #import "Core/SGCore.h"
+#import "Settings/SGPageStyle.h"
 #import "About.h"
 
-static NSString *const kGitHubURL = @"https://api.github.com/repos/samj-exe/taurus/releases?per_page=20";
+static NSString *const kGitHubURL = @"https://api.github.com/repos/timd823/taurus/releases?per_page=30";
 NSString *const SGUpdateCheckedNotification = @"spotifyglass.update.checked.notification";
 
 static NSString *const kLatestRelease = @"spotifyglass.update.taurus.latest";
@@ -102,4 +104,182 @@ void SGCheckForUpdate(void) {
     };
     SGLog(@"update check: asking Taurus GitHub Releases");
     ask(kGitHubURL, finish);
+}
+
+#pragma mark - search and install
+
+// An app cannot install apps on iOS, so the IPA goes to the sideloader that installed this one. It
+// installs it over this app, same bundle id, as an update: Spotify's data and the mod's settings stay.
+static NSString *const kInstallerKey = @"spotifyglass.update.installer";
+
+@interface SGUpdateBuild : NSObject
+@property (nonatomic, copy) NSString *version, *ipa, *page, *date;
+@property (nonatomic) BOOL prerelease;
+@end
+
+@implementation SGUpdateBuild
+@end
+
+// Every non-draft release with a Taurus IPA, newest first.
+static NSArray<SGUpdateBuild *> *buildsFrom(NSData *data) {
+    id json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    if (![json isKindOfClass:NSArray.class]) return nil;
+    NSMutableArray<SGUpdateBuild *> *builds = [NSMutableArray array];
+    for (id item in (NSArray *)json) {
+        if (![item isKindOfClass:NSDictionary.class] || [item[@"draft"] boolValue]) continue;
+        NSArray *assets = [item[@"assets"] isKindOfClass:NSArray.class] ? item[@"assets"] : @[];
+        NSString *ipa = nil;
+        for (id asset in assets) {
+            NSString *name = [asset isKindOfClass:NSDictionary.class] ? stringOr(asset[@"name"], nil) : nil;
+            if ([name hasPrefix:@"Taurus-"] && [name hasSuffix:@".ipa"]) {
+                ipa = stringOr(asset[@"browser_download_url"], nil);
+                break;
+            }
+        }
+        if (!ipa.length) continue;
+        NSString *tag = stringOr(item[@"tag_name"], @"");
+        // taurus-1.0.5-spotify-9.2.2, or v1.0.5
+        NSString *version = tag;
+        if ([tag hasPrefix:@"taurus-"] && [tag rangeOfString:@"-spotify"].location != NSNotFound) {
+            version = [tag substringWithRange:NSMakeRange(7, [tag rangeOfString:@"-spotify"].location - 7)];
+        } else if ([tag hasPrefix:@"v"]) {
+            version = [tag substringFromIndex:1];
+        }
+        SGUpdateBuild *build = [SGUpdateBuild new];
+        build.version = version;
+        build.ipa = ipa;
+        build.page = stringOr(item[@"html_url"], @"");
+        build.date = stringOr(item[@"published_at"], @"");
+        build.prerelease = [item[@"prerelease"] boolValue];
+        [builds addObject:build];
+    }
+    [builds sortUsingComparator:^NSComparisonResult(SGUpdateBuild *a, SGUpdateBuild *b) {
+        return [b.date compare:a.date];
+    }];
+    return builds;
+}
+
+static void present(UIAlertController *sheet) {
+    sheet.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    UIViewController *host = SGTopController();
+    UIPopoverPresentationController *popover = sheet.popoverPresentationController;
+    if (popover) {
+        popover.sourceView = host.view;
+        popover.sourceRect = (CGRect){CGPointMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds)), CGSizeZero};
+    }
+    [host presentViewController:sheet animated:YES completion:nil];
+}
+
+static void tell(NSString *title, NSString *message) {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+    present(alert);
+}
+
+// The sideloaders' own links for "install this IPA": name, then the link with %@ for the IPA's address.
+static NSArray<NSArray<NSString *> *> *installers(void) {
+    return @[@[@"SideStore", @"sidestore://install?url=%@"],
+             @[@"AltStore", @"altstore://install?url=%@"],
+             @[@"Feather", @"feather://install/%@"],
+             @[@"ESign", @"esign://install?url=%@"]];
+}
+
+static NSString *encoded(NSString *url) {
+    NSMutableCharacterSet *allowed = [NSCharacterSet.URLQueryAllowedCharacterSet mutableCopy];
+    [allowed removeCharactersInString:@"&=?+#"];
+    return [url stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: url;
+}
+
+static void installWith(NSArray<NSString *> *installer, SGUpdateBuild *build) {
+    BOOL inPath = [installer[1] rangeOfString:@"?url="].location == NSNotFound;
+    NSString *link = [installer[1] stringByReplacingOccurrencesOfString:@"%@" withString:inPath ? build.ipa : encoded(build.ipa)];
+    NSURL *url = [NSURL URLWithString:link];
+    SGLog(@"update: installing %@ with %@", build.version, installer[0]);
+    void (^failed)(void) = ^{
+        UIPasteboard.generalPasteboard.string = build.ipa;
+        tell([NSString stringWithFormat:@"%@ did not open", installer[0]],
+             @"It may not be on this phone, or not take install links. The IPA's link is copied: paste it into your sideloader.");
+    };
+    if (!url) { failed(); return; }
+    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
+        if (success) [NSUserDefaults.standardUserDefaults setObject:installer[0] forKey:kInstallerKey];
+        else failed();
+    }];
+}
+
+static void chooseInstaller(SGUpdateBuild *build) {
+    NSString *message = [NSString stringWithFormat:@"Taurus %@ goes to your sideloader, which installs it over this "
+                         "app as an update: your data and the mod's settings stay.", build.version];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Install with" message:message
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    NSString *last = [NSUserDefaults.standardUserDefaults stringForKey:kInstallerKey];
+    NSMutableArray<NSArray<NSString *> *> *ordered = [installers() mutableCopy];
+    for (NSArray<NSString *> *installer in installers()) {
+        if ([installer[0] isEqualToString:last]) {
+            [ordered removeObject:installer];
+            [ordered insertObject:installer atIndex:0];
+        }
+    }
+    for (NSArray<NSString *> *installer in ordered) {
+        NSString *title = [installer[0] isEqualToString:last] ? [installer[0] stringByAppendingString:@" (last used)"] : installer[0];
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            installWith(installer, build);
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Copy the IPA's link" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        UIPasteboard.generalPasteboard.string = build.ipa;
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Open the release page" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        SGOpenURL(build.page);
+    }]];
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    present(sheet);
+}
+
+static void chooseBuild(NSArray<SGUpdateBuild *> *builds) {
+    NSString *current = @(SG_VERSION);
+    SGUpdateBuild *newest = builds.firstObject;
+    BOOL upToDate = !isNewer(newest.version, current);
+    NSString *message = upToDate ? [NSString stringWithFormat:@"You have Taurus %@, the newest. Any build can still be installed.", current]
+                                 : [NSString stringWithFormat:@"You have Taurus %@.", current];
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Taurus on GitHub" message:message
+                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    NSUInteger shown = 0;
+    for (SGUpdateBuild *build in builds) {
+        if (shown++ == 10) break;
+        NSString *kind = build.prerelease ? @"Pre-release" : @"Release";
+        NSString *day = build.date.length >= 10 ? [build.date substringToIndex:10] : @"";
+        NSString *mark = [build.version isEqualToString:current] ? @" · installed" : (isNewer(build.version, current) ? @" · new" : @"");
+        NSString *title = [NSString stringWithFormat:@"%@ · %@ · %@%@", build.version, kind, day, mark];
+        [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            chooseInstaller(build);
+        }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    present(sheet);
+}
+
+void SGSearchForUpdates(void) {
+    NSURLSessionConfiguration *configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    configuration.timeoutIntervalForRequest = 15;
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kGitHubURL]
+                                                           cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                       timeoutInterval:15];
+    [request setValue:@"application/vnd.github+json" forHTTPHeaderField:@"Accept"];
+    SGLog(@"update: searching GitHub for builds");
+    [[[NSURLSession sessionWithConfiguration:configuration] dataTaskWithRequest:request
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        NSArray<SGUpdateBuild *> *builds = status == 200 ? buildsFrom(data) : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!builds) {
+                tell(@"Search for updates", [NSString stringWithFormat:@"GitHub could not be reached (%@).",
+                     error.localizedDescription ?: [NSString stringWithFormat:@"HTTP %ld", (long)status]]);
+            } else if (!builds.count) {
+                tell(@"Search for updates", @"There is no Taurus build on GitHub yet.");
+            } else {
+                chooseBuild(builds);
+            }
+        });
+    }] resume];
 }

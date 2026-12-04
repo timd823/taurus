@@ -13,6 +13,8 @@ extern NSString *const SGUpdateCheckedNotification;   // on the main thread, aft
 SGUpdateRelease *SGUpdateNewestRelease(void);
 NSString *SGUpdateVersion(void);  // nil unless GitHub has a release newer than this build
 void SGCheckForUpdate(void);
+// Lists Taurus's builds on GitHub, releases and pre-releases, and hands the one chosen to the sideloader.
+void SGSearchForUpdates(void);
 UIViewController *SGLicensesPage(void); // Licenses.m: the mod's license and the third-party ones it ships
 
 extern NSString *const SGSigningHelpURL;
