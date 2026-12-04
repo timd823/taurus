@@ -4,6 +4,23 @@ struct StatusMilestone: Codable {
     let title: String
     let done: Bool
     let note: String?
+    // "done", "todo" or "ios-only". Absent in older status files, where `done` alone decides.
+    let state: String?
+    // The part of the app the feature belongs to, shown above its title.
+    let area: String?
+
+    enum Kind {
+        case done
+        case todo
+        case unavailable
+    }
+
+    var kind: Kind {
+        if state == "ios-only" { return .unavailable }
+        if state == "todo" { return .todo }
+        if state == "done" { return .done }
+        return done ? .done : .todo
+    }
 }
 
 struct StatusLogEntry: Codable {

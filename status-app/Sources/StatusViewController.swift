@@ -8,7 +8,7 @@ final class StatusViewController: UIViewController {
     private let fetchStatusLabel = UILabel()
     private let progressView = UIProgressView(progressViewStyle: .default)
     private let percentLabel = UILabel()
-    private let milestonesHeader = UILabel()
+    private let countsLabel = UILabel()
     private let logHeader = UILabel()
 
     private let spinner = UIActivityIndicatorView(style: .medium)
@@ -19,8 +19,7 @@ final class StatusViewController: UIViewController {
         action: #selector(refreshTapped)
     )
 
-    // percentLabel, progressView, summaryLabel, updatedLabel, fetchStatusLabel, divider,
-    // milestonesHeader
+    // percentLabel, progressView, countsLabel, summaryLabel, updatedLabel, fetchStatusLabel, divider
     private let fixedHeaderRowCount = 7
 
     private var milestoneCount = 0
@@ -65,6 +64,10 @@ final class StatusViewController: UIViewController {
         progressView.progressTintColor = .systemGreen
         progressView.trackTintColor = .darkGray
 
+        countsLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        countsLabel.textColor = .white
+        countsLabel.numberOfLines = 0
+
         summaryLabel.font = .systemFont(ofSize: 16, weight: .regular)
         summaryLabel.textColor = .lightGray
         summaryLabel.numberOfLines = 0
@@ -80,21 +83,17 @@ final class StatusViewController: UIViewController {
         divider.backgroundColor = .darkGray
         divider.heightAnchor.constraint(equalToConstant: 1).isActive = true
 
-        milestonesHeader.text = "Meilensteine"
-        milestonesHeader.font = .systemFont(ofSize: 13, weight: .bold)
-        milestonesHeader.textColor = .systemGray
-
         logHeader.text = "Verlauf"
         logHeader.font = .systemFont(ofSize: 13, weight: .bold)
         logHeader.textColor = .systemGray
 
         stack.addArrangedSubview(percentLabel)
         stack.addArrangedSubview(progressView)
+        stack.addArrangedSubview(countsLabel)
         stack.addArrangedSubview(summaryLabel)
         stack.addArrangedSubview(updatedLabel)
         stack.addArrangedSubview(fetchStatusLabel)
         stack.addArrangedSubview(divider)
-        stack.addArrangedSubview(milestonesHeader)
 
         apply(StatusStore.loadBundled())
         fetchStatusLabel.text = "Lade aktuelle Daten …"
@@ -156,8 +155,21 @@ final class StatusViewController: UIViewController {
             $0.removeFromSuperview()
         }
 
-        for milestone in status.milestones {
-            stack.addArrangedSubview(makeMilestoneRow(milestone))
+        let done = status.milestones.filter { $0.kind == .done }
+        let todo = status.milestones.filter { $0.kind == .todo }
+        let unavailable = status.milestones.filter { $0.kind == .unavailable }
+        countsLabel.text = "\(done.count) fertig · \(todo.count) offen · \(unavailable.count) nicht auf Android"
+
+        let groups: [(String, UIColor, [StatusMilestone])] = [
+            ("Noch zu tun", .systemOrange, todo),
+            ("Fertig", .systemGreen, done),
+            ("Nicht auf Android möglich oder nicht geplant", .systemGray, unavailable),
+        ]
+        for (title, color, items) in groups where !items.isEmpty {
+            stack.addArrangedSubview(makeSectionHeader("\(title) (\(items.count))", color: color))
+            for milestone in items {
+                stack.addArrangedSubview(makeMilestoneRow(milestone))
+            }
         }
         milestoneCount = status.milestones.count
 
@@ -169,14 +181,40 @@ final class StatusViewController: UIViewController {
         }
     }
 
+    private func makeSectionHeader(_ text: String, color: UIColor) -> UIView {
+        let label = UILabel()
+        label.text = text.uppercased()
+        label.font = .systemFont(ofSize: 13, weight: .bold)
+        label.textColor = color
+        label.numberOfLines = 0
+        let wrapper = UIStackView(arrangedSubviews: [label])
+        wrapper.axis = .vertical
+        wrapper.isLayoutMarginsRelativeArrangement = true
+        wrapper.layoutMargins = UIEdgeInsets(top: 12, left: 0, bottom: 0, right: 0)
+        return wrapper
+    }
+
     private func makeMilestoneRow(_ milestone: StatusMilestone) -> UIView {
         let row = UIStackView()
         row.axis = .horizontal
         row.spacing = 10
         row.alignment = .top
 
-        let icon = UIImageView(image: UIImage(systemName: milestone.done ? "checkmark.circle.fill" : "circle"))
-        icon.tintColor = milestone.done ? .systemGreen : .systemGray
+        let symbol: String
+        let tint: UIColor
+        switch milestone.kind {
+        case .done:
+            symbol = "checkmark.circle.fill"
+            tint = .systemGreen
+        case .todo:
+            symbol = "circle"
+            tint = .systemOrange
+        case .unavailable:
+            symbol = "minus.circle"
+            tint = .systemGray
+        }
+        let icon = UIImageView(image: UIImage(systemName: symbol))
+        icon.tintColor = tint
         icon.setContentHuggingPriority(.required, for: .horizontal)
         icon.widthAnchor.constraint(equalToConstant: 22).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 22).isActive = true
@@ -185,10 +223,18 @@ final class StatusViewController: UIViewController {
         labels.axis = .vertical
         labels.spacing = 2
 
+        if let area = milestone.area, !area.isEmpty {
+            let areaLabel = UILabel()
+            areaLabel.text = area.uppercased()
+            areaLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+            areaLabel.textColor = .systemGray
+            labels.addArrangedSubview(areaLabel)
+        }
+
         let title = UILabel()
         title.text = milestone.title
         title.font = .systemFont(ofSize: 16, weight: .semibold)
-        title.textColor = .white
+        title.textColor = milestone.kind == .unavailable ? .lightGray : .white
         title.numberOfLines = 0
         labels.addArrangedSubview(title)
 

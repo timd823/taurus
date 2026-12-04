@@ -1,90 +1,364 @@
 {
-  "overallPercent": 88,
+  "overallPercent": 22,
   "updated": "2026-12-04",
-  "summary": "Gebaut: Ad Block, Privacy, Lyrics, Audio-Effekte, Mod-Settings, Pipeline mit Pre-Release — und neu der erste Teil des Glass-Designs (Tab-Bar und Mini-Player aus Glas, ab Android 12). Offen: Native-Tweaks und der Rest des Glass-Designs, beides braucht aufgezeichnete Screens. Noch nichts auf einem Geraet getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 9 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
-      "title": "Injection-Methode: APK direkt patchen, kein Root",
+      "title": "Spotify ohne Root patchen",
       "done": true,
-      "note": null
+      "note": "Spotify 9.2.2.2593 wird als APK direkt gepatcht, Neuinstallation statt Root oder Xposed.",
+      "state": "done",
+      "area": "Basis"
     },
     {
-      "title": "Scope v1: nur Native-äquivalent, kein Redesign",
+      "title": "Build-Pipeline, GitHub-Action, Pre-Release",
       "done": true,
-      "note": null
+      "note": "Jeder Push baut die signierte APK neu und legt sie als Pre-Release ab.",
+      "state": "done",
+      "area": "Basis"
     },
     {
-      "title": "Zielversionen festgelegt",
+      "title": "Mod Settings",
       "done": true,
-      "note": "Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5"
+      "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon \"Taurus Mod\".",
+      "state": "done",
+      "area": "Basis"
     },
     {
-      "title": "Build-Tooling installiert & verifiziert",
+      "title": "View-Tree-Recorder",
       "done": true,
-      "note": "apktool 2.9.3, aapt2, apksigner, zipalign, d8 (build-tools r34) laufen im Build-Container"
+      "note": "Nur auf Android: zeichnet Spotifys Screens auf, damit die Look-Tweaks gegen echte Screens gebaut werden können.",
+      "state": "done",
+      "area": "Basis"
     },
     {
-      "title": "Spotify-APK erhalten",
+      "title": "Ad Block: Werbe-Dienste",
       "done": true,
-      "note": "9.2.2.2593 via catbox.moe, versionCode 148653799 bestaetigt"
+      "note": "19 Ads-RPC-Methoden antworten sofort leer statt den Werbe-Server zu fragen.",
+      "state": "done",
+      "area": "Werbung & Privatsphäre"
     },
     {
-      "title": "Decompile & Mapping",
-      "done": true,
-      "note": "Application-Klasse ueber AndroidManifest gefunden: com.spotify.music.SpotifyApplication, stabil trotz R8-Verschleierung"
-    },
-    {
-      "title": "Pipeline an einem No-Op-Hook beweisen",
-      "done": true,
-      "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren"
-    },
-    {
-      "title": "Ad Block",
-      "done": true,
-      "note": "19 Ads-Esperanto-RPC-Methoden (GetAds, Slots, Preview, Targeting, Events, ...) geben sofort null zurueck statt den Server zu fragen. Noch nicht auf echtem Geraet getestet."
-    },
-    {
-      "title": "Privacy",
-      "done": true,
-      "note": "Firebase/Crashlytics/Facebook ueber Manifest-Flags, Comscore.start() und Googles Werbe-ID stillgelegt. Branch/Segment/legacy Google Analytics laufen in dieser APK gar nicht erst."
-    },
-    {
-      "title": "Lyrics (alternative Quellen)",
-      "done": true,
-      "note": "LRCLIB-Client + Protobuf-Encoder; Spotifys 'has_lyrics'-Pruefung und der Lyrics-Request (color-lyrics/v3/track) eingehaengt. Nicht auf Geraet getestet."
-    },
-    {
-      "title": "Audio-Effekte (Android-Systemeffekte)",
-      "done": true,
-      "note": "9 Presets von iOS (Hardtekk usw.) ueber Equalizer/BassBoost/Virtualizer/Reverb an Spotifys Audio-Session. Ohne NDK; Teilmenge der iOS-DSP-Kette. Nicht auf Geraet getestet."
-    },
-    {
-      "title": "Native-Screens tweaken",
+      "title": "Ad Block: Premium-Popups und Upsell",
       "done": false,
-      "note": "View-Tree-Recorder ist eingebaut (Settings > Record view trees). Die Tweaks selbst brauchen aufgezeichnete Trees von Home/Suche/Bibliothek/Player."
+      "note": "Spotifys In-App-Messages und Upsell-Dienste stummschalten wie auf iOS.",
+      "state": "todo",
+      "area": "Werbung & Privatsphäre"
     },
     {
-      "title": "Mod Settings App/Screen",
+      "title": "Privacy: Tracker abgeschaltet",
       "done": true,
-      "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon, zwei Schaltern (Ad Block, Privacy); Zustand in SharedPreferences, beim Start der App gelesen. Noch nicht auf echtem Geraet getestet."
+      "note": "Firebase, Crashlytics, Facebook, Comscore und die Werbe-ID.",
+      "state": "done",
+      "area": "Werbung & Privatsphäre"
     },
     {
-      "title": "Build-Pipeline + GitHub-Action",
-      "done": true,
-      "note": "build_apk.sh: stock APK rein, signierte APK raus (lokal ~4,5 min). Action baut sie als Artifact."
-    },
-    {
-      "title": "Glass-Design Teil 1: Tab-Bar + Mini-Player",
-      "done": true,
-      "note": "Eigener Look 'Redesigned UI' (ab Android 12): Tab-Bar als schwebende Glas-Pille, Mini-Player als Glas-Karte, schwarzer Verlauf weg. Nicht auf Geraet getestet."
-    },
-    {
-      "title": "Glass-Design Teil 2: Suche, Player, Lyrics, Seiten",
+      "title": "Privacy: Zähler",
       "done": false,
-      "note": "Braucht aufgezeichnete Trees dieser Screens."
+      "note": "Wie viele Tracker-Aufrufe geblockt wurden, in den Mod Settings.",
+      "state": "todo",
+      "area": "Werbung & Privatsphäre"
+    },
+    {
+      "title": "Lyrics von LRCLIB, wenn Spotify keine hat",
+      "done": true,
+      "note": "Als echte Spotify-Antwort eingehängt, Spotifys eigene Lyrics-Ansicht zeigt sie.",
+      "state": "done",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Weitere Quellen: Musixmatch und NetEase, Reihenfolge wählbar",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Wortgenaue Lyrics",
+      "done": false,
+      "note": "Silben-Timing aus Musixmatch-Richsync und NetEase-YRC.",
+      "state": "todo",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Lyrics-Übersetzung (Gemini, eigener Key)",
+      "done": false,
+      "note": "Nur der Lyrics-Text und die Sprache gehen an Google.",
+      "state": "todo",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Eigene .lrc-Dateien für lokale Songs",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Bedeutungen von Genius",
+      "done": false,
+      "note": "Braucht eine eigene Lyrics-Ansicht (Glass-Design: Lyrics).",
+      "state": "todo",
+      "area": "Lyrics"
+    },
+    {
+      "title": "Audio-Effekte: 9 Presets",
+      "done": true,
+      "note": "Equalizer, Bass-Boost, Virtualizer und Hall von Android an Spotifys Audio-Session.",
+      "state": "done",
+      "area": "Audio"
+    },
+    {
+      "title": "Audio-Effekte: 15-Band-EQ, Limiter, Kompressor",
+      "done": false,
+      "note": "Über Androids DynamicsProcessing (ab Android 9), näher an der iOS-Kette.",
+      "state": "todo",
+      "area": "Audio"
+    },
+    {
+      "title": "Speed und Pitch",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Audio"
+    },
+    {
+      "title": "Music Haptics (Vibration im Takt)",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Audio"
+    },
+    {
+      "title": "Vibration auf Player-Tasten",
+      "done": false,
+      "note": "Braucht aufgezeichnete Player-Screens.",
+      "state": "todo",
+      "area": "Audio"
+    },
+    {
+      "title": "AutoMix / Crossfade erzwingen",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Audio"
+    },
+    {
+      "title": "Künstler blockieren",
+      "done": false,
+      "note": "Songs blockierter Künstler werden beim Start übersprungen.",
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Hörstatistik",
+      "done": false,
+      "note": "Top-Songs, -Künstler und -Alben pro Woche, Monat, Jahr; bleibt auf dem Handy.",
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Konzerte eines Künstlers (Songkick)",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Doppeltipp-Gesten auf dem Player",
+      "done": false,
+      "note": "Braucht aufgezeichnete Player-Screens.",
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Alphabet-Index in langen Playlists",
+      "done": false,
+      "note": "Braucht aufgezeichnete Playlist-Screens.",
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Titel-Infos bearbeiten",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Spotify-Flags (alle Flags, Labs)",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "Schriftart für die ganze App",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "Player & Bibliothek"
+    },
+    {
+      "title": "AMOLED-Schwarz und Akzentfarbe",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Native"
+    },
+    {
+      "title": "Tab-Bar anpassen",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Native"
+    },
+    {
+      "title": "Home aufräumen und Verlauf",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Native"
+    },
+    {
+      "title": "Player und Lyrics aufräumen",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Native"
+    },
+    {
+      "title": "Playlist-, Album-, Künstlerseiten: Teile ausblenden",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Native"
+    },
+    {
+      "title": "Tab-Bar und Mini-Player aus Glas",
+      "done": true,
+      "note": "Ab Android 12 (Backdrop-Blur statt Liquid Glass).",
+      "state": "done",
+      "area": "Look: Glass"
+    },
+    {
+      "title": "Player und sein Menü",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Glass"
+    },
+    {
+      "title": "Lyrics im Apple-Music-Stil",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Glass"
+    },
+    {
+      "title": "Home, Suche, Bibliothek",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Glass"
+    },
+    {
+      "title": "Playlist-, Album-, Künstlerseiten",
+      "done": false,
+      "note": "Braucht aufgezeichnete Screens.",
+      "state": "todo",
+      "area": "Look: Glass"
+    },
+    {
+      "title": "Update-Check gegen GitHub-Releases",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "App"
+    },
+    {
+      "title": "Backup, Wiederherstellen, Zurücksetzen",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "App"
+    },
+    {
+      "title": "Willkommens-Tour beim ersten Start",
+      "done": false,
+      "note": null,
+      "state": "todo",
+      "area": "App"
+    },
+    {
+      "title": "Live Activity / Dynamic Island",
+      "done": false,
+      "note": "Gibt es nur auf iOS.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Sperrbildschirm: animiertes Cover und Lyrics-Clips",
+      "done": false,
+      "note": "Nutzt eine iOS-26-Schnittstelle des Sperrbildschirms.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "AirPods-Kopfgesten",
+      "done": false,
+      "note": "Die Kopfbewegung der AirPods liefert nur iOS.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Sing (Stimme entfernen)",
+      "done": false,
+      "note": "Core-ML-Modell für Apples Neural Engine.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Performance-Profile",
+      "done": false,
+      "note": "Auf iOS-Eigenheiten (ProMotion, Stromsparmodus) zugeschnitten; Android braucht sie nicht.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Connect-Geräte-Fix",
+      "done": false,
+      "note": "Behebt eine fehlende iOS-Berechtigung; auf Android findet Spotify die Geräte selbst.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Seitenübergang- und Link-Fix",
+      "done": false,
+      "note": "Behebt iOS-Fehler, die es auf Android nicht gibt.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Downloads freischalten",
+      "done": false,
+      "note": "Wird nicht gebaut: umgeht Spotifys Premium-Bezahlschranke für Offline-Musik.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
+    },
+    {
+      "title": "Lossless über Soulseek",
+      "done": false,
+      "note": "Wird nicht gebaut: lädt Musikdateien aus einer Tauschbörse.",
+      "state": "ios-only",
+      "area": "Nicht auf Android"
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Liste auf alle Features der iOS-Version umgestellt, sortiert nach Fertig, Noch zu tun und Nicht auf Android. Die Prozent zählen jetzt nur, was auf Android machbar ist; deshalb fallen sie erst einmal deutlich."
+    },
     {
       "date": "2026-12-04",
       "text": "Glass-Design gestartet: eigener Look 'Redesigned UI' wie auf iOS. Androids Gegenstueck zu Liquid Glass ist ein Backdrop-Blur per RenderEffect (Android 12+): Tab-Bar wird schwebende Glas-Pille, Mini-Player Glas-Karte, Spotifys schwarzer Verlauf faellt weg. Ohne Smali-Patch, ueber Ressourcen-Namen zur Laufzeit."
