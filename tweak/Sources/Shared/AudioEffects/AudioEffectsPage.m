@@ -3,6 +3,7 @@
 #import "Settings/SGPage.h"
 #import "Settings/SGPageStyle.h"
 #import "AudioEffectsPage.h"
+#import "AudioEffectsPresets.h"
 #import "SGDSPCurveView.h"
 
 typedef NS_ENUM(NSInteger, SGDSPRowKind) {
@@ -512,6 +513,7 @@ static UIView *valueAndChevron(NSString *text) {
 }
 
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {
+    if (section == 0) return 3;
     SGDSPEffect *e = [self effectIn:section];
     return e ? [self rowCountOf:e] : 1;
 }
@@ -569,6 +571,8 @@ static UIView *valueAndChevron(NSString *text) {
 
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     if (path.section == 0) {
+        if (path.row == 1) return [self valueCell:table title:@"Presets" value:@"Built-in and yours"];
+        if (path.row == 2) return [self valueCell:table title:@"Headphones" value:@"AutoEq correction"];
         UITableViewCell *cell = SGDequeueCell(table, @"master");
         [self fillHead:cell title:@"Effects" subtitle:SGDSPStatus() symbol:@"waveform"];
         cell.accessoryView = [self switchOn:SGDSPSwitch(SGKeyDSP) action:@selector(masterToggled:) tag:0];
@@ -650,6 +654,14 @@ static UIView *valueAndChevron(NSString *text) {
 
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
+    if (path.section == 0 && path.row == 1) {
+        [self.navigationController pushViewController:SGDSPPresetsPage() animated:YES];
+        return;
+    }
+    if (path.section == 0 && path.row == 2) {
+        [self.navigationController pushViewController:SGDSPHeadphonesPage() animated:YES];
+        return;
+    }
     if (path.section == (NSInteger)_effects.count + 1) {
         [self confirmReset];
         return;
@@ -661,6 +673,7 @@ static UIView *valueAndChevron(NSString *text) {
 }
 
 - (BOOL)tableView:(UITableView *)table shouldHighlightRowAtIndexPath:(NSIndexPath *)path {
+    if (path.section == 0) return path.row > 0;
     if (path.section == (NSInteger)_effects.count + 1) return YES;
     SGDSPRow *row = [self rowAt:path];
     return row && (row.kind == SGDSPRowChoice || row.kind == SGDSPRowPage);

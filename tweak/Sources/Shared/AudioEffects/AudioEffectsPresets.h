@@ -6,6 +6,7 @@
 //
 // Main thread, except where a function says otherwise.
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 
 // The user's presets, by name, each the spotifyglass.dsp.* keys as they were saved. Outside the dsp.
 // prefix, so a preset never holds the presets.
@@ -25,6 +26,10 @@ NSArray<NSString *> *SGDSPUserPresetNames(void);   // sorted
 void SGDSPSaveUserPreset(NSString *name);          // replaces one of the same name
 BOOL SGDSPLoadUserPreset(NSString *name);
 void SGDSPDeleteUserPreset(NSString *name);
+
+// The two pages linked directly below the master switch on Audio effects.
+UIViewController *SGDSPPresetsPage(void);
+UIViewController *SGDSPHeadphonesPage(void);
 
 // The text as one GraphicEQ line, trimmed and on one line, or nil when it is not one: what the Graphic EQ
 // editor saves and what a headphone's file is checked with.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 (2026-12-04)
+
+### Fixes
+
+* expose the built-in and saved audio presets from the Audio effects page, including Hardtekk punch
+* restore the missing Headphones shortcut for AutoEq corrections beside the presets
+
 ## 1.0.3 (2026-12-04)
 
 ### Fixes
