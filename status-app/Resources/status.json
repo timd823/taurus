@@ -1,7 +1,7 @@
 {
-  "overallPercent": 72,
+  "overallPercent": 75,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 29 von 40 auf Android machbaren Features fertig. 10 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 30 von 40 auf Android machbaren Features fertig. 10 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -201,9 +201,9 @@
     },
     {
       "title": "AMOLED-Schwarz und Akzentfarbe",
-      "done": false,
-      "note": "Braucht aufgezeichnete Screens.",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Look: AMOLED black (Spotifys dunkle Grautöne werden schwarz) und Accent colour (eine Farbe statt Spotifys Grün, Vorgaben oder eigener Hex-Wert). Wirkt in Spotifys Views über eine eigene Farbtabelle (ab Android 11) und in den Compose-Screens wie dem Player über Spotifys Farbkonstanten. Im Redesign ist alles schwarz, mit eigener Akzentfarbe. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Look: Native"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "AMOLED-Schwarz und Akzentfarbe fertig, ohne aufgezeichnete Screens: über Spotifys Farbressourcen und die Farbkonstanten der Compose-Screens."
+    },
     {
       "date": "2026-12-04",
       "text": "CI-Fehler behoben (die Tests liefen ohne android.jar, deshalb kam seit drei Commits keine neue APK). Vibration auf Player-Tasten greift jetzt auch im großen Player."
