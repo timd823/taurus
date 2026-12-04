@@ -9,6 +9,7 @@
 #import "Shared/Player/NowPlayingExtras.h"
 #import "Shared/Player/PlayerEvents.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Performance/Performance.h"
 #import "NowPlayingBar.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -27,6 +28,8 @@ static BOOL sg_docked;
 static CGRect sg_dockRow;   // window coordinates
 static __weak UIView *sg_dockHost;
 static NSTimer *sg_progressTimer;
+static NSString *sg_customCoverPath;
+static UIImage *sg_customCover;
 
 CGRect SGRNowPlayingCardFrameIn(UIView *host, CGFloat *radius) {
     UIVisualEffectView *glass = sg_cardGlass;
@@ -103,9 +106,13 @@ static CGFloat progressThickness(void) {
 }
 
 - (void)setProgress:(CGFloat)progress thickness:(CGFloat)thickness {
-    _progress = MIN(1, MAX(0, progress));
-    _thickness = MIN(5, MAX(0, thickness));
-    self.hidden = _thickness <= 0;
+    progress = MIN(1, MAX(0, progress));
+    thickness = MIN(5, MAX(0, thickness));
+    BOOL hidden = thickness <= 0;
+    if (fabs(_progress - progress) < 0.0005 && _thickness == thickness && self.hidden == hidden) return;
+    _progress = progress;
+    _thickness = thickness;
+    self.hidden = hidden;
     [self setNeedsLayout];
 }
 
@@ -175,8 +182,8 @@ static void ensureMiniProgress(UIView *card) {
     sg_miniProgressView = progress;
     updateMiniProgress();
     if (!sg_progressTimer) {
-        sg_progressTimer = [NSTimer timerWithTimeInterval:0.1 repeats:YES block:^(NSTimer *timer) {
-            updateMiniProgress();
+        sg_progressTimer = [NSTimer timerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
+            if (sg_miniProgressView.window) updateMiniProgress();
         }];
         [NSRunLoop.mainRunLoop addTimer:sg_progressTimer forMode:NSRunLoopCommonModes];
     }
@@ -189,7 +196,11 @@ static UIImage *customCardCover(void) {
     NSDictionary *metadata = [track respondsToSelector:@selector(metadata)] ? track.metadata : nil;
     NSString *albumURI = [metadata[@"album_uri"] isKindOfClass:NSString.class] ? metadata[@"album_uri"] : nil;
     NSString *path = SGTrackArtworkCoverPath(SGTrackEditFor(uri, albumURI));
-    return path.length ? [UIImage imageWithContentsOfFile:path] : nil;
+    if (![path isEqualToString:sg_customCoverPath]) {
+        sg_customCoverPath = [path copy];
+        sg_customCover = path.length ? [UIImage imageWithContentsOfFile:path] : nil;
+    }
+    return sg_customCover;
 }
 
 static void restyleCardContent(UIView *card) {
@@ -670,6 +681,8 @@ static void styleNowPlayingBar(UIViewController *container) {
     sg_miniWatcher = [SGRMiniPlayerWatcher new];
     SGAddPlayerStateObserver(sg_miniWatcher);
     [NSNotificationCenter.defaultCenter addObserverForName:SGLocalFileEditsDidChangeNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        sg_customCoverPath = nil;
+        sg_customCover = nil;
         refreshMini();
         dispatch_async(dispatch_get_main_queue(), ^{ refreshMini(); });
     }];
@@ -679,6 +692,10 @@ static void styleNowPlayingBar(UIViewController *container) {
                                                                       usingBlock:^(NSNotification *note) {
         NSString *trackURI = SGURIString(SGPlayerState().track.URI);
         if ([note.userInfo[@"trackURI"] isEqualToString:trackURI]) refreshMini();
+    }];
+    [NSNotificationCenter.defaultCenter addObserverForName:SGPerformanceTrimCachesNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        sg_customCoverPath = nil;
+        sg_customCover = nil;
     }];
     SGRequireClasses(@[
         @"_TtC18NowPlaying_BarImpl36NowPlayingBarContainerViewController",

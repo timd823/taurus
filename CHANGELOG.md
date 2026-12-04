@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 (2026-12-04)
+
+### Features
+
+* add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom
+
+### Performance
+
+* reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed
+* reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed
+
 ## 1.0.0 (2026-12-02)
 
 ### Features
