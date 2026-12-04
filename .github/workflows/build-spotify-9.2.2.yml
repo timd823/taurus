@@ -74,8 +74,21 @@ jobs:
           VERSION="$(cat version.txt)"
           TAG="taurus-${VERSION}-spotify-9.2.2"
           IPA="out/Taurus-${VERSION}.ipa"
+          NOTES="$(mktemp)"
+          python3 - "$VERSION" > "$NOTES" <<'PY'
+          import pathlib, sys
+          version = sys.argv[1]
+          changelog = pathlib.Path('CHANGELOG.md').read_text()
+          start = changelog.find('## ' + version + ' ')
+          if start < 0:
+              raise SystemExit('Missing changelog for ' + version)
+          end = changelog.find('\n## 1.0.0 ', start)
+          print(changelog[start:end if end >= 0 else None].strip())
+          print('\nUnsigned IPA for sideloading. Spotify 9.2.2 base.')
+          PY
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$IPA" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES"
           else
-            gh release create "$TAG" "$IPA" --target spotify-9.2.2 --title "Taurus ${VERSION} for Spotify 9.2.2" --notes 'Hardtekk punch audio preset and mini player performance fixes. Unsigned IPA for sideloading.' --prerelease
+            gh release create "$TAG" "$IPA" --target spotify-9.2.2 --title "Taurus ${VERSION} for Spotify 9.2.2" --notes-file "$NOTES" --prerelease
           fi
