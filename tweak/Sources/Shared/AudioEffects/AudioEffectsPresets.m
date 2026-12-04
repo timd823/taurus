@@ -50,6 +50,7 @@ static const SGDSPPresetName kBuiltIn[] = {
     {@"Headphone comfort", @"Crossfeed, a softer top"},
     {@"Wide stereo", @"Stereo widening"},
     {@"Hardtekk punch", @"Kick at 63–160 Hz, with headroom for AirPods"},
+    {@"Hardtekk Max", @"Stronger sub bass and kick attack, with limiter headroom"},
 };
 
 static NSArray<NSNumber *> *equalizer(NSString *preset) {
@@ -76,6 +77,10 @@ static NSDictionary<NSString *, id> *builtInValues(NSInteger index) {
                          SGKeyDSPEqualizer: @YES,
                          SGKeyDSPEqualizerGains: @[@0, @1, @3, @4, @3, @0, @-2, @-2, @-1, @0, @1, @1, @0, @0, @0],
                          SGKeyDSPPostGain: @-5, SGKeyDSPLimiterThreshold: @-1};
+        case 8: return @{SGKeyDSPBass: @YES, SGKeyDSPBassGain: @6,
+                         SGKeyDSPEqualizer: @YES,
+                         SGKeyDSPEqualizerGains: @[@0, @2, @5, @6, @5, @2, @-2, @-3, @-2, @0, @2, @3, @2, @1, @0],
+                         SGKeyDSPPostGain: @-7, SGKeyDSPLimiterThreshold: @-1};
     }
     return nil;
 }

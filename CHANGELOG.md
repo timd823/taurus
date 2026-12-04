@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5 (2026-12-04)
+
+### Features
+
+* add a separate Hardtekk Max audio preset with stronger sub-bass, kick attack and limiter headroom while keeping Hardtekk punch unchanged
+
 ## 1.0.4 (2026-12-04)
 
 ### Fixes
