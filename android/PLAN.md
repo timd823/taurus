@@ -83,8 +83,40 @@ They're not committed (`android/.tools/` is gitignored, same as `*.apk`) since t
 downloaded binaries, not project source; the exact download commands are simple enough to redo
 and will move into `android/scripts/` once there's a real pipeline script to put them in.
 
-**Still waiting on the actual Spotify `9.2.2.2593` APK** to go any further — decompiling, mapping
-and the no-op proof (milestones 2 and 3) all need it.
+## The real APK — decompiled, mapped, pipeline proven
+
+Got the actual Spotify `9.2.2.2593` APK (`com.spotify.music`, versionCode `148653799`, confirmed via
+`aapt dump badging`). apktool decompiled it: 18 `classes*.dex` files, arm64-v8a/armeabi-v7a/x86/
+x86_64 native libs, heavily R8-obfuscated (package `p.*`, single/double-letter class and method
+names throughout).
+
+**The stable hook point is the manifest-registered `Application` class**, not anything inside it.
+`AndroidManifest.xml` names `com.spotify.music.SpotifyApplication` as `android:name` on
+`<application>` — components referenced from the manifest keep their real name even under R8's
+default settings, because the manifest merger has to find them by that name at runtime. Everything
+*inside* that class and its superclasses is fair game for renaming on every release (confirmed:
+`SpotifyApplication extends p.hae1 extends p.q0q extends android.app.Application`, three
+differently-obfuscated names already, likely different again next version). So the plan is:
+walk up from the manifest's `Application` class, find the first superclass whose `onCreate()V`
+contains `invoke-super {p0}, L...;->onCreate()V` (the real override, however it's named that
+version) and patch our call in right after that — a **structural** fingerprint, not a name-based
+one, closer to how the iOS side proves hooks against recorded view trees than to a fragile
+hardcoded class/method name.
+
+**No-op hook proven end-to-end.** Added a trivial `com/taurus/mod/Boot.smali`
+(`Boot.init(Context)` → one `Log.i`), inserted one `invoke-static {p0}, Lcom/taurus/mod/Boot;
+->init(Landroid/content/Context;)V` right after that real `onCreate`'s `invoke-super` call, then
+ran the full cycle: `apktool b` → `zipalign -p 4` → `apksigner sign` (debug keystore) →
+`apksigner verify`. Produced a validly signed, v2/v3-scheme-verified APK. Not yet installed on a
+physical device (none attached to this session) — that's the one step of this milestone still
+open, otherwise done.
+
+One apktool quirk hit and worked around: adding the new class to the dex folder that already
+contained an unrelated giant generated enum (`Lp/zs40;`) made apktool's dex writer fail with
+`Unsigned short value out of range: 65536` while rebuilding that dex. Fix: put new classes in the
+*same* `smali_classesN` folder as whatever existing class is already being patched (here:
+alongside the patched `onCreate` class, in `smali_classes3`), not a dex apktool would otherwise
+leave untouched and byte-copy as-is.
 
 ## Open questions for later (not now)
 
