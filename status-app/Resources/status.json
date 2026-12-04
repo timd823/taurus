@@ -1,7 +1,7 @@
 {
-  "overallPercent": 37,
+  "overallPercent": 41,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 15 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 17 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -68,16 +68,16 @@
     },
     {
       "title": "Weitere Quellen: Musixmatch und NetEase, Reihenfolge wählbar",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Musixmatch (über Spotifys Track-ID), NetEase, LRCLIB; Reihenfolge und an/aus in Mod Settings > Lyrics sources. Geladen schon beim Songwechsel. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Lyrics"
     },
     {
       "title": "Wortgenaue Lyrics",
-      "done": false,
-      "note": "Silben-Timing aus Musixmatch-Richsync und NetEase-YRC.",
-      "state": "todo",
+      "done": true,
+      "note": "Musixmatch-Richsync und NetEase-YRC als Spotifys eigenes Silben-Format; ersetzt Spotifys zeilenweise Lyrics, wenn 'Word by word' an ist.",
+      "state": "done",
       "area": "Lyrics"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Lyrics-Quellen wie auf iOS: Musixmatch (mit Wort-Timing), NetEase (YRC) und LRCLIB, in wählbarer Reihenfolge; die erste Quelle mit getimten Lyrics gewinnt. Wortgenaue Lyrics gehen als Spotifys eigenes SYLLABLE_SYNCED-Format in Spotifys Lyrics-Ansicht. Die Suche startet schon, wenn Spotify fragt, ob ein Song Lyrics hat."
+    },
     {
       "date": "2026-12-04",
       "text": "Neu: Künstler blockieren, Hörstatistik (mit Import von Spotifys Datenexport), Speed und Pitch, Update-Check, Backup/Wiederherstellen/Zurücksetzen, Willkommensseite und 'Spotify neu starten'. Grundlage ist ein Player-Watcher über Spotifys unverschleierten PlayerState. Komplette APK lokal gebaut und signiert, noch nicht auf einem Gerät getestet."

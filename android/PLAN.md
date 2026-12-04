@@ -381,6 +381,21 @@ pre-release's notes end in `Commit: <sha>`, compared with `BuildInfo.COMMIT` wri
 `build_mod_dex.sh`), backup/restore/reset as one JSON file, Restart Spotify, and the welcome page on the
 first launch. Sub pages are the same SettingsActivity with a `page` extra, so the manifest is unchanged.
 
+## Lyrics sources — built, untested on a device
+
+Ported from iOS `Shared/LyricsSources`: Musixmatch (`macro.subtitles.get` by `track_spotify_id`, the
+anonymous app token kept in `files/taurus/musixmatch-token`; richsync → word timing, subtitles → lines,
+plain → untimed), NetEase (search by title and lead artist within 3 s of the length, `yrc` word timing)
+and LRCLIB. `LyricsSources` walks them in the user's order (`lyrics_sources`, e.g. `musixmatch,-netease,lrclib`),
+the first with timed lyrics answering, and starts the walk in `LyricsHook.noteTrack` (Spotify's
+has_lyrics check) so the answer is ready when the request comes. `LyricsHook.wrap` now does
+`map(Upgrade)` (word-timed lyrics over Spotify's own line-timed ones, Spotify's `syncType_` read by its
+proto field name) and `onErrorResumeNext(Fallback)`.
+
+Spotify 9.2.2 shows word timing from `SYLLABLE_SYNCED` (2) lines: each line's `syncData` are
+(startTimeMs, endTimeMs, numChars), and the app adds numChars up to find each syllable's end (p/wgh), so
+the syllables must tile the line's text, spaces included. Translation is field 5 (language, lines).
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

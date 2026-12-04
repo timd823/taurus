@@ -8,4 +8,5 @@ public class Single {
     public static Single just(Object item) { return null; }
     public static Single error(Throwable t) { return null; }
     public final Single onErrorResumeNext(Function fn) { return null; }
+    public final Single map(Function fn) { return null; }
 }

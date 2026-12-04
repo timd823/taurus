@@ -33,6 +33,7 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_ARTISTS = "artists";
     static final String PAGE_STATS = "stats";
     static final String PAGE_WELCOME = "welcome";
+    static final String PAGE_LYRICS = "lyrics";
 
     private SharedPreferences prefs;
     private TextView presetValue;
@@ -54,6 +55,8 @@ public final class SettingsActivity extends Activity {
         String page = getIntent().getStringExtra(EXTRA_PAGE);
         if (PAGE_ARTISTS.equals(page)) {
             new ArtistsPage(this).show();
+        } else if (PAGE_LYRICS.equals(page)) {
+            new LyricsPage(this).show();
         } else if (PAGE_WELCOME.equals(page)) {
             Welcome.show(this);
         } else if (PAGE_STATS.equals(page)) {
@@ -119,8 +122,9 @@ public final class SettingsActivity extends Activity {
                 prefs.getBoolean(Mod.KEY_AD_BLOCK, true), new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));
         root.addView(Ui.switchRow(this, "Privacy", "Disables Comscore and spoofs the advertising ID.",
                 prefs.getBoolean(Mod.KEY_PRIVACY, true), new PlainToggle(prefs, Mod.KEY_PRIVACY)));
-        root.addView(Ui.switchRow(this, "Lyrics", "Fetches synced lyrics from LRCLIB when Spotify has none.",
-                prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
+        root.addView(Ui.switchRow(this, "Lyrics", "Lyrics from Musixmatch, NetEase and LRCLIB where Spotify has none, "
+                + "word by word where they have it.", prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
+        root.addView(Ui.link(this, "Lyrics sources", "Order, sources on and off, word by word", new Open(this, PAGE_LYRICS)));
 
         root.addView(Ui.section(this, "Player"));
         addSpeedPitch(root);
