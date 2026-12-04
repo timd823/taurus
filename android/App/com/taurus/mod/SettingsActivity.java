@@ -19,6 +19,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
+import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -41,8 +42,20 @@ public final class SettingsActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
 
         root.addView(text("Taurus Mod", 26, Color.WHITE, 0, 0));
-        root.addView(text("Ad Block, Privacy and Lyrics apply at Spotify's next start. Audio effects and the "
+        root.addView(text("The look, Ad Block, Privacy and Lyrics apply at Spotify's next start. Audio effects and the "
                 + "view tree recorder apply immediately.", 14, Color.GRAY, dp(4), dp(20)));
+
+        root.addView(section("Look"));
+        LinearLayout look = switchRow("Redesigned UI",
+                Redesign.available() ? "Glass tab bar and now playing bar, the page showing through. Applies at Spotify's next start."
+                        : "Needs Android 12.",
+                Mod.KEY_REDESIGN, false, new PlainToggle(prefs, Mod.KEY_REDESIGN));
+        if (!Redesign.available()) {
+            View toggle = look.getChildAt(look.getChildCount() - 1);
+            ((Switch) toggle).setChecked(false);
+            toggle.setEnabled(false);
+        }
+        root.addView(look);
 
         root.addView(section("Behaviour"));
         root.addView(switchRow("Ad Block", "Blocks Spotify's ad-serving calls.", Mod.KEY_AD_BLOCK, true, new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));

@@ -1,7 +1,7 @@
 {
-  "overallPercent": 90,
+  "overallPercent": 88,
   "updated": "2026-12-04",
-  "summary": "Alles baubare ist fertig: Ad Block, Privacy, Lyrics (LRCLIB in Spotifys eigene Lyrics-Ansicht eingehaengt), Audio-Effekte (9 Presets ueber Android-Systemeffekte), Mod-Settings-Screen und eine komplette Build-Pipeline mit GitHub-Action. Offen: die Native-Screen-Tweaks selbst — dafuer braucht es aufgezeichnete Bildschirme (View-Tree-Recorder ist eingebaut). Nichts davon lief bisher auf einem Geraet; 100% kommt, sobald die Trees da sind und die Tweaks darauf gebaut sind.",
+  "summary": "Gebaut: Ad Block, Privacy, Lyrics, Audio-Effekte, Mod-Settings, Pipeline mit Pre-Release — und neu der erste Teil des Glass-Designs (Tab-Bar und Mini-Player aus Glas, ab Android 12). Offen: Native-Tweaks und der Rest des Glass-Designs, beides braucht aufgezeichnete Screens. Noch nichts auf einem Geraet getestet.",
   "milestones": [
     {
       "title": "Injection-Methode: APK direkt patchen, kein Root",
@@ -72,9 +72,23 @@
       "title": "Build-Pipeline + GitHub-Action",
       "done": true,
       "note": "build_apk.sh: stock APK rein, signierte APK raus (lokal ~4,5 min). Action baut sie als Artifact."
+    },
+    {
+      "title": "Glass-Design Teil 1: Tab-Bar + Mini-Player",
+      "done": true,
+      "note": "Eigener Look 'Redesigned UI' (ab Android 12): Tab-Bar als schwebende Glas-Pille, Mini-Player als Glas-Karte, schwarzer Verlauf weg. Nicht auf Geraet getestet."
+    },
+    {
+      "title": "Glass-Design Teil 2: Suche, Player, Lyrics, Seiten",
+      "done": false,
+      "note": "Braucht aufgezeichnete Trees dieser Screens."
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Glass-Design gestartet: eigener Look 'Redesigned UI' wie auf iOS. Androids Gegenstueck zu Liquid Glass ist ein Backdrop-Blur per RenderEffect (Android 12+): Tab-Bar wird schwebende Glas-Pille, Mini-Player Glas-Karte, Spotifys schwarzer Verlauf faellt weg. Ohne Smali-Patch, ueber Ressourcen-Namen zur Laufzeit."
+    },
     {
       "date": "2026-12-04",
       "text": "Lyrics eingehaengt (has_lyrics-Check + Request-Fallback auf LRCLIB, als echtes Spotify-Protobuf), Audio-Effekte ueber Spotifys AudioEffectsListener, View-Tree-Recorder, Settings-Screen erweitert. Ursache der Apktool-Fehler gefunden: R8 hat Spotifys Dex-Dateien auf exakt 65536 Methoden gefuellt — Patches nutzen deshalb statische Felder statt neuer Methoden-Referenzen. Komplette Pipeline laeuft durch bis zur signierten APK."

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.lyrics.LyricsHook;
+import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
 
 public final class Mod {
@@ -14,6 +15,7 @@ public final class Mod {
     public static final String KEY_AUDIO = "audio_effects";
     public static final String KEY_AUDIO_PRESET = "audio_preset";
     public static final String KEY_TREES = "record_trees";
+    public static final String KEY_REDESIGN = "redesigned_ui";
 
     private static Context appContext;
     // Public fields: smali patches read these with sget-boolean, which adds no method reference to
@@ -21,6 +23,8 @@ public final class Mod {
     public static boolean adBlock = true;
     public static boolean privacy = true;
     public static boolean lyrics = true;
+    // Read once at launch, like the iOS look switch: the redesign needs Android 12 (RenderEffect).
+    public static boolean redesigned = false;
 
     private Mod() {}
 
@@ -33,7 +37,12 @@ public final class Mod {
         LyricsHook.enabled = lyrics;
         Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7));
         TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false);
-        if (appContext instanceof android.app.Application) TreeRecorder.install((android.app.Application) appContext);
+        redesigned = prefs.getBoolean(KEY_REDESIGN, false) && Redesign.available();
+        if (appContext instanceof android.app.Application) {
+            android.app.Application app = (android.app.Application) appContext;
+            TreeRecorder.install(app);
+            if (redesigned) Redesign.install(app);
+        }
     }
 
     public static Context getContext() {

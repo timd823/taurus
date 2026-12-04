@@ -41,9 +41,8 @@ rewrite yet. If that happens later it gets its own layer and its own look, exact
 | `Core/` | infrastructure: logging, prefs storage, the hook/patch registry | no Android equivalent of Logos — hooks are smali edits at build time, not a runtime hook framework, so "Core" here is mostly shared utilities and the prefs store |
 | `Shared/` | behaviour that doesn't touch Spotify's UI: ad block, privacy, lyrics sources, audio effects | closest 1:1 port target — least UI-coupled, so first real feature candidates |
 | `Native/` | Spotify's own Activities/Fragments/Views, patched | needs the APK to map Spotify's Android view hierarchy (equivalent of `trees/clean/` from `make session`) before any hook is written |
+| `Redesigned/` | the glass look (Android's stand-in for Liquid Glass) | only runs when "Redesigned UI" was on at launch and the device has Android 12; never imported by `Native/` |
 | `App/` | the mod's own settings screen | a plain Activity added wholesale, not a patch — simplest to scaffold once a hook exists to launch it from somewhere in Spotify's UI |
-
-No `Redesigned/` yet, per the scope decision above.
 
 ## Target versions — decided
 
@@ -324,6 +323,40 @@ tree). Next step is recording Home, Search, Library, Now Playing, and building t
 ads, privacy, lyrics, audio, manifest, make_room, `apktool b`, mod dex, zipalign, sign, verify) and
 ran end to end here (~4.5 min). `.github/workflows/build-android-apk.yml` runs the JVM tests and the
 pipeline on a runner and uploads the APK as a workflow artifact (not a public release).
+
+## Redesigned UI (glass) — first part built, untested on a device
+
+Same rule as iOS: two looks, one switch ("Redesigned UI" in Taurus Mod, read at launch), and the
+redesign needs the OS that can draw it. Liquid Glass doesn't exist on Android; the closest thing is a
+backdrop blur, which needs `RenderEffect` (Android 12, API 31), so `Redesign.available()` holds it
+there and the switch reads "Needs Android 12" below.
+
+**How the glass works** (`Redesigned/.../GlassDrawable`): set as the background of a Spotify view, it
+re-records the page behind it (`fragment_container`, the scrolling content in
+`res/layout/vertical_main.xml`) into a `RenderNode`, blurs and saturates it with a `RenderEffect`,
+clips it to a rounded shape (its own outline, so `clipToOutline` hosts keep their corners) and lays
+a dark tint and a hairline highlight on top. `setTint` is ignored on purpose: Spotify tints the now
+playing bar's background with the album colour (`getBackground().setTint(...)` in `p.xbr0`).
+No smali patch: `Redesign` finds the views by resource name at runtime (resource names are not
+obfuscated in this APK), from an `ActivityLifecycleCallbacks`.
+
+What it changes, all proven against the APK's layouts:
+- `navigation_bar` (the tab bar's container, `MainLayoutContentContainerView`): a floating glass
+  pill (12 dp side, 4 dp vertical inset). Plain colour fills of its first two child levels are
+  cleared. The tab items themselves are built in code (no layout XML; possibly Compose), so if they
+  paint their own opaque surface the pill won't show — the view-tree recorder will tell.
+- `now_playing_bar_layout` (the floating `MotionLayout`, `@drawable/floating_layout_bg`): glass card
+  with the bar's own corner radius (`floating_now_playing_bar_corner_radius`).
+- `bottom_gradient`, `bottom_gradient_window_insets`, `bottom_gradient_black_fade`: alpha 0 (not
+  visibility: other views are constrained to them), re-applied each frame since Spotify animates them.
+
+Redraw: the glass refreshes on every scroll and on every frame something else changed; the one frame
+its own invalidation causes is skipped, otherwise it would redraw forever and drain the battery. If
+the blur ever throws, it switches itself off and keeps the tint (never takes Spotify down).
+
+Not yet (the iOS redesign has more): glass search field, the redesigned player and lyrics page,
+decluttered Home, Library with one large title, Music-app style playlist/album/artist pages, accent
+colour. Those need recorded trees of those screens first.
 
 ## Open questions for later (not now)
 

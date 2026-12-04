@@ -25,7 +25,7 @@ mkdir -p "$WORK/stubs"
 javac --release 8 -d "$WORK/stubs" $(find "$ROOT/android/stubs" -name '*.java')
 
 javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR:$WORK/stubs" \
-  "$APP_SRC"/com/taurus/mod/*.java $(find "$ROOT/android/Shared" "$ROOT/android/Native" -name "*.java")
+  "$APP_SRC"/com/taurus/mod/*.java $(find "$ROOT/android/Shared" "$ROOT/android/Native" "$ROOT/android/Redesigned" -name "*.java")
 
 D8="$ROOT/android/.tools/build-tools/d8"
 if [ ! -x "$D8" ]; then

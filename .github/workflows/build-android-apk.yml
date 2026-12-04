@@ -72,13 +72,14 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           A second icon, **Taurus Mod**, opens the mod's settings:
+          - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through.
           - Ad Block: Spotify's ad requests are answered empty.
           - Privacy: Firebase, Crashlytics, Facebook, Comscore off; advertising ID zeroed.
           - Lyrics: synced lyrics from LRCLIB when Spotify has none.
           - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) through Android's system equalizer, bass boost, virtualizer and reverb.
           - Record view trees: records Spotify's screens for the native tweaks still to come.
 
-          Ad Block, Privacy and Lyrics apply at Spotify's next start; audio effects immediately.
+          The look, Ad Block, Privacy and Lyrics apply at Spotify's next start; audio effects immediately.
 
           Built automatically from \`android/\` on branch Taurus-AndroidApp. Commit: ${GITHUB_SHA}
           NOTES
