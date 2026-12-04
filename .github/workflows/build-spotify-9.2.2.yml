@@ -1,4 +1,4 @@
-name: Taurus 1.0.0 Spotify 9.2.2 IPA
+name: Taurus Spotify 9.2.2 IPA
 
 on:
   push:
@@ -45,7 +45,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, plistlib, zipfile
-          output = pathlib.Path('out/Taurus-1.0.0.ipa')
+          version = pathlib.Path('version.txt').read_text().strip()
+          output = pathlib.Path('out/Taurus-' + version + '.ipa')
           assert output.is_file(), output
           with zipfile.ZipFile(output) as archive:
               info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
@@ -53,22 +54,24 @@ jobs:
               assert info['CFBundleShortVersionString'] == '9.2.2'
               assert any(path.endswith('/spotifyglass.dylib') for path in archive.namelist())
           PY
-          shasum -a 256 out/Taurus-1.0.0.ipa > out/Taurus-1.0.0.sha256
+          shasum -a 256 out/Taurus-*.ipa > out/Taurus-$(cat version.txt).sha256
       - uses: actions/upload-artifact@v5
         with:
-          name: Taurus-1.0.0-Spotify-9.2.2
+          name: Taurus-Spotify-9.2.2
           path: |
-            out/Taurus-1.0.0.ipa
-            out/Taurus-1.0.0.sha256
+            out/Taurus-*.ipa
+            out/Taurus-*.sha256
           if-no-files-found: error
           retention-days: 7
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=taurus-1.0.0-spotify-9.2.2
+          VERSION="$(cat version.txt)"
+          TAG="taurus-${VERSION}-spotify-9.2.2"
+          IPA="out/Taurus-${VERSION}.ipa"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/Taurus-1.0.0.ipa --clobber
+            gh release upload "$TAG" "$IPA" --clobber
           else
-            gh release create "$TAG" out/Taurus-1.0.0.ipa --target spotify-9.2.2 --title 'Taurus 1.0.0 for Spotify 9.2.2' --notes 'Taurus 1.0.0 with performance improvements, player fixes, and compact bar artist layout. Unsigned IPA for sideloading.' --prerelease
+            gh release create "$TAG" "$IPA" --target spotify-9.2.2 --title "Taurus ${VERSION} for Spotify 9.2.2" --notes 'Hardtekk punch audio preset and mini player performance fixes. Unsigned IPA for sideloading.' --prerelease
           fi
