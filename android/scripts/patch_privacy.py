@@ -7,8 +7,12 @@ whatever bundled libraries lack consumer keep-rules are). So this patches them b
 than by structural search; re-check these paths still exist whenever the Spotify version
 changes, same as you'd check any hardcoded reference.
 
+Both patches are gated on com.taurus.mod.Mod.isPrivacyEnabled() (the settings screen's Privacy
+toggle), so run this after whatever step adds that class, not before.
+
 Manifest-only opt-outs (Firebase Analytics/Crashlytics, Facebook) are applied separately by
-editing AndroidManifest.xml directly — see PLAN.md's Privacy section — not by this script.
+editing AndroidManifest.xml directly — see PLAN.md's Privacy section — not by this script, and
+aren't gated by the toggle (changing them needs a full rebuild, not a runtime check anyway).
 
 Usage: patch_privacy.py <decompiled-apktool-dir> [--apply]
 """
@@ -23,7 +27,15 @@ COMSCORE_OLD = """.method public static start(Landroid/content/Context;)V
 COMSCORE_NEW = """.method public static start(Landroid/content/Context;)V
     .locals 2
 
+    invoke-static {}, Lcom/taurus/mod/Mod;->isPrivacyEnabled()Z
+
+    move-result v0
+
+    if-eqz v0, :taurus_privacy_skip_comscore
+
     return-void
+
+    :taurus_privacy_skip_comscore
 
     .line 1"""
 
@@ -35,6 +47,12 @@ AD_ID_OLD = """.method public static getAdvertisingIdInfo(Landroid/content/Conte
 AD_ID_NEW = """.method public static getAdvertisingIdInfo(Landroid/content/Context;)Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
     .locals 9
 
+    invoke-static {}, Lcom/taurus/mod/Mod;->isPrivacyEnabled()Z
+
+    move-result v0
+
+    if-eqz v0, :taurus_privacy_skip_adid
+
     new-instance v0, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
 
     const-string v1, "00000000-0000-0000-0000-000000000000"
@@ -44,6 +62,8 @@ AD_ID_NEW = """.method public static getAdvertisingIdInfo(Landroid/content/Conte
     invoke-direct {v0, v1, v2}, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;-><init>(Ljava/lang/String;Z)V
 
     return-object v0
+
+    :taurus_privacy_skip_adid
 
     .line 1"""
 

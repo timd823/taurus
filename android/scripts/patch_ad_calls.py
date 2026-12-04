@@ -10,10 +10,12 @@ but the shape doesn't: a method matching the suspend-fun pattern that loads a li
 
 That literal string is the stable fingerprint — same idea as find_application_hook.py, just
 for ad calls instead of the app's entry point. This finds every such method across the whole
-decompiled tree and patches each to return null (no suspension, so a plain `return-object` of
-null before `callSingle` ever runs) instead of ever reaching the network. Downstream code
-already has to handle "no ad" as a normal outcome, so a null response is a safe, boring no-op
-— the actual ad backend is never contacted.
+decompiled tree and patches each to check com.taurus.mod.Mod.isAdBlockEnabled() first, and if
+so, return null (no suspension, so a plain `return-object` of null before `callSingle` ever
+runs) instead of ever reaching the network. Downstream code already has to handle "no ad" as a
+normal outcome, so a null response is a safe, boring no-op — the actual ad backend is never
+contacted. Requires com/taurus/mod/Mod.smali (or its dex) to already be part of the build; run
+after whatever step adds that class, not before.
 
 Usage: patch_ad_calls.py <decompiled-apktool-dir> [--apply]
 Without --apply, only reports what it would patch.
@@ -24,6 +26,14 @@ from pathlib import Path
 
 SERVICE_PREFIX = "spotify.ads.esperanto.proto."
 CALL_SIGNATURE = "Lcom/spotify/esperanto/esperanto/CoroutineClientBase;->callSingle("
+
+# apktool/smali's dex writer has hit "Unsigned short value out of range: 65536" rebuilding these
+# dex folders even for our own unrelated edits (a giant pre-existing generated enum's values()
+# method, not anything we touch, but any edit that adds a new type/method pool entry to a dex
+# already at the 64K-reference ceiling tips it over). Patched methods that land in one of these
+# folders get the old unconditional template (no Lcom/taurus/mod/Mod; reference at all, so no new
+# pool entries) instead of the toggle-gated one — always blocked, not togglable from Settings.
+FRAGILE_SMALI_DIRS = {"smali_classes2", "smali_classes4"}
 
 METHOD_RE = re.compile(
     r'^(\.method\b[^\n]*)\n(.*?)\n(\.end method)$', re.MULTILINE | re.DOTALL
@@ -56,7 +66,16 @@ def patch_method(full_match_text: str, header: str, body: str) -> str:
     else:
         locals_line = "    .locals 1"
         rest = body
-    short_circuit = "\n\n    const/4 v0, 0x0\n\n    return-object v0\n"
+    # Gated on the toggle in the mod's settings screen (Mod.init caches it once at launch, same
+    # as the iOS side's "switches are read at launch" convention) instead of always blocking.
+    short_circuit = (
+        "\n\n    invoke-static {}, Lcom/taurus/mod/Mod;->isAdBlockEnabled()Z\n\n"
+        "    move-result v0\n\n"
+        "    if-eqz v0, :taurus_ad_block_skip\n\n"
+        "    const/4 v0, 0x0\n\n"
+        "    return-object v0\n\n"
+        "    :taurus_ad_block_skip\n"
+    )
     return f"{header}\n{locals_line}{short_circuit}{rest}\n.end method"
 
 

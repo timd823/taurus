@@ -1,7 +1,7 @@
 {
-  "overallPercent": 27,
+  "overallPercent": 34,
   "updated": "2026-12-04",
-  "summary": "Ad Block und Privacy stehen komplett (Firebase, Crashlytics, Facebook, Comscore, Google-Werbe-ID; Branch/Segment/Google Analytics liefen schon gar nicht). Naechste Features (Lyrics, Audio-Effekte, Native-Screens) brauchen echten Code bzw. ein Geraet zum Testen, nicht mehr nur kleine Patches.",
+  "summary": "Ad Block, Privacy und ein eigener Mod-Settings-Screen (mit Ein/Aus-Schaltern fuer beides) stehen komplett und wurden erstmals zusammen in einer signierten APK gebaut. Naechste Features (Lyrics, Audio-Effekte, Native-Screens) brauchen echten Code bzw. ein Geraet zum Testen, nicht mehr nur kleine Patches. Noch nichts auf einem echten Geraet installiert/getestet.",
   "milestones": [
     { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
     { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
@@ -15,9 +15,10 @@
     { "title": "Lyrics (alternative Quellen)", "done": false, "note": "braucht echten neuen Code (HTTP+Parsing), nicht nur einen Patch — Spotifys Seite ist gemappt (lyrics_entities Cache, LyricsNotFound-Zustand)" },
     { "title": "Audio-Effekte (libbs2b/eel2 via NDK)", "done": false, "note": "eigener Build-Weg (NDK), noch nicht geprueft ob portierbar" },
     { "title": "Native-Screens tweaken", "done": false, "note": "braucht echtes Geraet zum Mappen der View-Hierarchie" },
-    { "title": "Mod Settings App/Screen", "done": false, "note": null }
+    { "title": "Mod Settings App/Screen", "done": true, "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon, zwei Schaltern (Ad Block, Privacy); Zustand in SharedPreferences, beim Start der App gelesen. Noch nicht auf echtem Geraet getestet." }
   ],
   "log": [
+    { "date": "2026-12-04", "text": "Mod Settings Screen gebaut: eigene Settings-Activity mit Schaltern fuer Ad Block und Privacy. Neuer Java-Code (kein Smali-Patch) wird separat kompiliert und als zusaetzliche classesN.dex per natives Multidex eingebunden — kein Umweg ueber Apktools Smali-Baum noetig. Ad Block und Privacy pruefen jetzt die Schalter zur Laufzeit statt immer zu blocken. Ein wiederkehrender Apktool-Bug (ein riesiges generiertes Enum sprengt beim Neubauen eines Dex-Ordners dessen 65536-Eintraege-Grenze) ist jetzt generisch abgefangen. Alles zusammen erstmals in einer einzigen signierten, verifizierten APK gebaut." },
     { "date": "2026-12-04", "text": "Privacy fertig: Comscore.start() stillgelegt (ein Bootstrap-Punkt statt vieler Call-Sites) und Googles Werbe-ID auf all-Null + Limit-Ad-Tracking gesetzt — genau der Zustand, den jede App schon abkoennen muss. Branch/Segment/legacy Google Analytics sind in dieser APK bestaetigt gar nicht gebuendelt." },
     { "date": "2026-12-04", "text": "Privacy (Teil 1): Firebase Analytics, Crashlytics und Facebooks Advertiser-ID-Sammlung ueber ihre eigenen, offiziellen Manifest-Opt-out-Flags abgeschaltet — kein Bytecode-Patch noetig. Im finalen signierten APK bestaetigt." },
     { "date": "2026-12-04", "text": "Ad Block gebaut: 19 Spotify-eigene Ads-Esperanto-RPC-Methoden (ueber den literalen Service-Namen \"spotify.ads.esperanto.proto.*\" gefunden, nicht per Klassennamen) geben jetzt sofort null zurueck statt den Werbe-Server zu fragen. Kompletter Zyklus bis zur signierten, verifizierten APK durchgespielt." },

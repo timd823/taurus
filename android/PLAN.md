@@ -217,6 +217,55 @@ what actually happens. Ad Block and Privacy were chosen first precisely because 
 by static reasoning alone (does this literal string exist, does this method's contract allow
 returning early); the next ones aren't.
 
+## Mod Settings screen — done, needs device verification
+
+A standalone, toggleable settings screen for the mod, launched from its own home-screen icon
+(no need to find a hook point inside Spotify's own UI for v1 — that's still open, see "Open
+questions" below). `android/App/com/taurus/mod/`:
+
+- **`Mod.java`** — the mod's shared state: reads `SharedPreferences` once (`init(Context)`,
+  called from the boot hook, same "switches read at launch, need a restart" convention
+  `AGENTS.md` documents for the iOS side) and exposes `isAdBlockEnabled()` /
+  `isPrivacyEnabled()`. Both smali patch scripts now call into these instead of always blocking —
+  the mod is toggleable, not just a forced-on patch.
+- **`SettingsActivity.java`** — a plain black-themed `Activity`, two switch rows (Ad Block,
+  Privacy), writes straight to `SharedPreferences` on toggle. Registered in the manifest as its
+  own launcher (`android:label="Taurus Mod"`, own entry on the home screen).
+
+New compiled Java (not a smali edit) gets into the APK without ever touching apktool's smali
+tree: `android/scripts/build_mod_dex.sh` compiles `android/App`'s sources with `javac` against a
+downloaded `android.jar`, dexes with `d8 --min-api 24`, and zips the result into the already-built
+APK as the next free `classesN.dex` — Android's native multidex (API 21+) loads any bundled
+`classesN.dex` automatically, no manifest wiring needed for that part. One toolchain trap: this
+container's `d8` crashes with an internal NPE on **anonymous inner classes** compiled by a modern
+javac — `SettingsActivity`'s switch listener had to be a named static nested class
+(`PrefToggleListener`) instead. Keep all new mod Java free of anonymous classes.
+
+The manifest edits for this (the `SettingsActivity` entry, alongside the earlier privacy
+meta-data flags) are now scripted too: `android/scripts/patch_manifest.py`, run on the fresh
+decompile before `apktool b`.
+
+Ran the full combined cycle for the first time — boot hook, 19 toggle-gated Ad Block patches, 2
+toggle-gated Privacy patches, manifest privacy flags, `SettingsActivity` manifest entry,
+`apktool b`, `build_mod_dex.sh` merge, `zipalign`, `apksigner sign`, `apksigner verify` — all in
+one APK. Valid, v2/v3-verified signed APK produced. **Not yet installed on a physical device.**
+
+Hit a second instance of the giant-enum apktool bug while combining everything: rebuilding
+`smali_classes4` (which genuinely needs to change — the AdOpportunity ad-call patch,
+`jv0.smali`, lives there) hit the same `Unsigned short value out of range: 65536` writing a
+*different* dex's giant generated enum (`Lp/zh70;->values()`, this time), not `Lp/zs40;` from
+before. Unlike the first occurrence, there's no file to move elsewhere here — `jv0.smali` has to
+be edited, and it has to live in `smali_classes4`. Root cause: a dex file's type/method/string
+pool is capped at 65536 entries total, and this one is sitting right at that ceiling already —
+even the two or three *new* pool entries our toggle-gated template adds (a reference to
+`Lcom/taurus/mod/Mod;` and its `isAdBlockEnabled()` method) are enough to tip it over, while the
+plain unconditional template (just `const/4` + `return-object`, no new symbol at all) fits.
+Fixed generically in `patch_ad_calls.py`: a `FRAGILE_SMALI_DIRS` set (currently
+`smali_classes2`, `smali_classes4` — both proven to sit at this ceiling) makes any patch
+landing in one of those folders fall back to the old unconditional template. The one practical
+cost: the AdOpportunity call can't be toggled off independently from Settings — it's always
+blocked, same as before toggles existed. The other 18 ad calls keep the toggle.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android
