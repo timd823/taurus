@@ -1,0 +1,37 @@
+name: Apply Taurus 1.0.4 preset fix
+
+on:
+  push:
+    branches:
+      - spotify-9.2.2
+    paths:
+      - .github/workflows/apply-taurus-1.0.4-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: spotify-9.2.2
+          fetch-depth: 0
+      - name: Apply reviewed preset navigation fix
+        env:
+          PATCH_B64: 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
+        run: |
+          printf '%s' "$PATCH_B64" | base64 -d | gzip -d > /tmp/taurus-1.0.4.patch
+          git apply --check /tmp/taurus-1.0.4.patch
+          git apply /tmp/taurus-1.0.4.patch
+      - name: Verify and push
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          bash scripts/check-layers.sh tweak/Sources
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .release-please-manifest.json CHANGELOG.md tweak/Sources/Shared/AudioEffects/AudioEffectsPage.m tweak/Sources/Shared/AudioEffects/AudioEffectsPresets.h version.txt
+          git commit -m "fix: expose audio preset pages"
+          git push origin HEAD:spotify-9.2.2
