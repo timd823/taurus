@@ -166,16 +166,56 @@ of breaking an unrelated code path, just flipping flags the SDKs themselves alre
 Rebuilt, aligned, signed, verified, and confirmed with `aapt dump xmltree` on the *final signed
 APK* that all four flags compiled through correctly.
 
-**Branch (`io.branch.referral`) has no equivalent manifest-only killswitch** — its SDK needs an
-explicit `Branch.disableTracking(true)` code call, and its entry class wasn't found at the
-expected smali path in this build (worth re-checking whether Spotify's Android app actually calls
-into it at all, or it's a vestigial dependency), so it's left alone for now rather than guessed at
-without a device to verify against.
+**Branch (`io.branch.referral`) is dead code in this build, confirmed, not just assumed.** Checked:
+no `io.branch.sdk.BranchKey` manifest meta-data (Branch cannot do anything without one), and only 3
+tiny leftover classes remain (two UI dialog-row classes, one exception type) — no `Branch.smali`
+entry class at all. Nothing to block because there's nothing running. Segment and the legacy
+`com.google.android.gms.analytics` SDK aren't bundled either (checked the same way) — only a false
+positive on an unrelated Spotify UI class named `changesegmentbutton`.
 
-Comscore, Segment and Google Analytics/Ads/Doubleclick (also covered by iOS's `Privacy.x`) don't
-have manifest-level opt-outs the way Firebase/Facebook do — if they turn out to be live in this
-build at all, blocking them needs the same request-fingerprinting approach as the ad calls, not
-this one. Not attempted yet.
+**Comscore is bundled and real** — `com.comscore.Analytics.start(Context)` is its one bootstrap
+entry point (every other call — `notifyViewEvent`, `notifyUxActive`, etc. — is a no-op if the SDK
+never started). Patched `start()` to `return-void` immediately, so Comscore stays permanently
+dormant; nothing downstream calls into a half-started SDK since nothing ever starts it. Far lower
+risk than patching scattered call sites.
+
+**Google's resettable advertising ID is bundled too** (`com.google.android.gms.ads.identifier.
+AdvertisingIdClient`, matches the `AD_ID` permission in the manifest) — used independently of
+Comscore/Firebase for cross-app ad tracking. Patched `getAdvertisingIdInfo(Context)` to always
+return `all-zeros ID + limitAdTrackingEnabled=true`: exactly what a real device looks like when the
+user has "Limit Ad Tracking" on in Android settings, so every caller already has to handle this
+outcome correctly — nothing new for Spotify's code to choke on.
+
+Google Analytics' *modern* successor, bundled as part of `google_analytics_adid_collection` inside
+Firebase Analytics itself, is already covered by the `firebase_analytics_collection_deactivated`
+flag above. Doubleclick/Google Ads network requests go through Spotify's own ad RPC layer, already
+blocked. Nothing else from iOS's `Privacy.x` list turned out to be present in this APK.
+
+## Why the next features are a different shape of work
+
+Ad Block and Privacy were both small, surgical edits to *existing* obfuscated methods — find a
+stable fingerprint, make one method return early. The remaining `Shared/` features aren't that
+shape:
+
+- **Lyrics** (alternate sources for tracks Spotify has none for) needs real new application logic
+  — an HTTP client, response parsing, a cache — not a one-method patch. That's new Java/Kotlin
+  source compiled to its own dex and merged in, closer to how `Boot.smali` was added than how the
+  ad calls were patched. (No Kotlin compiler in this container, only `javac` — new mod code needs
+  to be plain Java, or a Kotlin toolchain needs adding first.) Spotify's own side is mapped enough
+  to start: a Room-cached `lyrics_entities` table and known failure states (`LyricsNotFound`,
+  `LyricsRetrievalFailed`) are the hook target, mirroring the iOS side's "offer lyrics Spotify
+  itself has none for."
+- **Audio effects** needs `vendor/audio` (libbs2b, wdl/eel2) cross-compiled for Android via the
+  NDK and loaded through JNI — a different build system from anything done so far, unconfirmed
+  whether it's a straightforward port or not.
+- **Native screen tweaks** need Spotify's actual Android view hierarchy mapped — the equivalent of
+  this repo's `trees/clean/` — which realistically needs a running device to inspect, not static
+  decompilation.
+
+All three are much harder to get right blind, with no device to install any of this on and see
+what actually happens. Ad Block and Privacy were chosen first precisely because they were checkable
+by static reasoning alone (does this literal string exist, does this method's contract allow
+returning early); the next ones aren't.
 
 ## Open questions for later (not now)
 
