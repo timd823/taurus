@@ -1,7 +1,7 @@
 name: Build Taurus Android APK
 
-# Patches a stock Spotify Android APK with the Taurus mod (android/) and uploads the signed result as a
-# workflow artifact (not a public release: it contains Spotify's code).
+# Patches a stock Spotify Android APK with the Taurus mod (android/), uploads the signed result as a
+# workflow artifact and publishes it as a rolling pre-release, the same way the iOS IPAs ship.
 on:
   workflow_dispatch:
     inputs:
@@ -11,6 +11,9 @@ on:
   push:
     branches: [Taurus-AndroidApp]
     paths: ["android/**", ".github/workflows/build-android-apk.yml"]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -54,3 +57,39 @@ jobs:
           path: ${{ runner.temp }}/Taurus-Spotify-9.2.2.2593.apk
           retention-days: 14
           compression-level: 0
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="taurus-android-spotify-9.2.2.2593"
+          APK="$RUNNER_TEMP/Taurus-Spotify-9.2.2.2593.apk"
+          ( cd "$RUNNER_TEMP" && sha256sum Taurus-Spotify-9.2.2.2593.apk > Taurus-Spotify-9.2.2.2593.apk.sha256 )
+          NOTES="$(cat <<NOTES
+          Taurus for Android, built on Spotify 9.2.2.2593. **Pre-release: not yet tested on a device.**
+
+          Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
+
+          A second icon, **Taurus Mod**, opens the mod's settings:
+          - Ad Block: Spotify's ad requests are answered empty.
+          - Privacy: Firebase, Crashlytics, Facebook, Comscore off; advertising ID zeroed.
+          - Lyrics: synced lyrics from LRCLIB when Spotify has none.
+          - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) through Android's system equalizer, bass boost, virtualizer and reverb.
+          - Record view trees: records Spotify's screens for the native tweaks still to come.
+
+          Ad Block, Privacy and Lyrics apply at Spotify's next start; audio effects immediately.
+
+          Built automatically from \`android/\` on branch Taurus-AndroidApp. Commit: ${GITHUB_SHA}
+          NOTES
+          )"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
+            gh release edit "$TAG" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" "$APK" "$APK.sha256" \
+              --target Taurus-AndroidApp \
+              --title "Taurus for Android (Spotify 9.2.2.2593) - Pre-release" \
+              --notes "$NOTES" \
+              --prerelease
+          fi
