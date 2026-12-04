@@ -6,17 +6,29 @@ struct StatusMilestone: Codable {
     let note: String?
 }
 
+struct StatusLogEntry: Codable {
+    let date: String
+    let text: String
+}
+
 struct AppStatus: Codable {
     let overallPercent: Int
     let updated: String
     let summary: String
     let milestones: [StatusMilestone]
+    let log: [StatusLogEntry]?
+}
+
+enum StatusFetchResult {
+    case bundled
+    case live(fetchedAt: Date)
+    case failed(Error)
 }
 
 enum StatusStore {
-    // Always points at this branch's copy, so a pull-to-refresh picks up progress
-    // pushed after the app was last installed, without needing a reinstall.
-    static let remoteURL = URL(
+    // Always points at this branch's copy, so a refresh picks up progress pushed after the
+    // app was last installed, without needing a reinstall.
+    private static let baseRemoteURL = URL(
         string: "https://raw.githubusercontent.com/timd823/taurus/Taurus-AndroidApp/status-app/Resources/status.json"
     )!
 
@@ -26,13 +38,21 @@ enum StatusStore {
         return try? JSONDecoder().decode(AppStatus.self, from: data)
     }
 
-    static func fetchRemote(completion: @escaping (AppStatus?) -> Void) {
-        let task = URLSession.shared.dataTask(with: remoteURL) { data, _, _ in
+    // Cache-busted and told to ignore every cache layer (device URLCache, GitHub's raw-content
+    // CDN) so a refresh always reflects the latest push, not a stale copy from either side.
+    static func fetchRemote(completion: @escaping (AppStatus?, StatusFetchResult) -> Void) {
+        var components = URLComponents(url: baseRemoteURL, resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "cachebust", value: String(Date().timeIntervalSince1970))]
+        var request = URLRequest(url: components.url!)
+        request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+
+        let task = URLSession.shared.dataTask(with: request) { data, _, error in
             guard let data, let status = try? JSONDecoder().decode(AppStatus.self, from: data) else {
-                DispatchQueue.main.async { completion(nil) }
+                DispatchQueue.main.async { completion(nil, .failed(error ?? URLError(.badServerResponse))) }
                 return
             }
-            DispatchQueue.main.async { completion(status) }
+            DispatchQueue.main.async { completion(status, .live(fetchedAt: Date())) }
         }
         task.resume()
     }

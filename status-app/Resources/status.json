@@ -1,7 +1,7 @@
 {
   "overallPercent": 2,
   "updated": "2026-12-04",
-  "summary": "Architektur-Entscheidungen getroffen: APK direkt patchen (kein Root), v1 nur Native-Äquivalent. Ziel Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5. Wartet auf die APK.",
+  "summary": "Architektur-Entscheidungen getroffen: APK direkt patchen (kein Root), v1 nur Native-äquivalent. Ziel Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5. Wartet auf die APK.",
   "milestones": [
     { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
     { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
@@ -13,5 +13,11 @@
     { "title": "Weitere Shared-Features (Lyrics, Audio-Effekte)", "done": false, "note": null },
     { "title": "Native-Screens tweaken", "done": false, "note": null },
     { "title": "Mod Settings App/Screen", "done": false, "note": null }
+  ],
+  "log": [
+    { "date": "2026-12-04", "text": "Status-App um Live-Refresh-Button, Fehleranzeige und diesen Verlauf erweitert." },
+    { "date": "2026-12-04", "text": "Zielversionen festgelegt: Spotify Android 9.2.2.2593, Feature-Basis iOS Taurus 1.0.5." },
+    { "date": "2026-12-04", "text": "Architektur entschieden: APK direkt patchen statt Xposed, v1 nur Native-Aequivalent." },
+    { "date": "2026-12-04", "text": "Branch Taurus-AndroidApp angelegt, Status-App Grundgeruest gebaut." }
   ]
 }
