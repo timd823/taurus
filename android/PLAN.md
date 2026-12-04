@@ -72,6 +72,20 @@ No `Redesigned/` yet, per the scope decision above.
 5. Everything else in `Shared/` (lyrics, audio effects, ...), then `Native/` screen tweaks, in
    whatever order the Spotify Android app's structure makes easiest once mapped.
 
+## Toolchain — verified working in this container
+
+`apktool` (2.9.3), `aapt2`, `apksigner`, `zipalign` and `d8` (Android build-tools r34) are confirmed
+to run here on Linux, no macOS needed for this side. Note: `dl.google.com` wasn't on this
+environment's network allowlist and had to be added (see the "Default" environment's network
+settings) before the build-tools download worked — a one-time environment change, already done.
+
+They're not committed (`android/.tools/` is gitignored, same as `*.apk`) since they're large
+downloaded binaries, not project source; the exact download commands are simple enough to redo
+and will move into `android/scripts/` once there's a real pipeline script to put them in.
+
+**Still waiting on the actual Spotify `9.2.2.2593` APK** to go any further — decompiling, mapping
+and the no-op proof (milestones 2 and 3) all need it.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

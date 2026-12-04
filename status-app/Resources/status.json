@@ -1,12 +1,13 @@
 {
-  "overallPercent": 2,
+  "overallPercent": 4,
   "updated": "2026-12-04",
-  "summary": "Architektur-Entscheidungen getroffen: APK direkt patchen (kein Root), v1 nur Native-äquivalent. Ziel Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5. Wartet auf die APK.",
+  "summary": "Tooling steht (apktool, apksigner, zipalign, aapt2) und laeuft verifiziert in der Build-Umgebung. Wartet jetzt nur noch auf die Spotify-APK (9.2.2.2593), um mit Decompile & Mapping zu starten.",
   "milestones": [
     { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
     { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
     { "title": "Zielversionen festgelegt", "done": true, "note": "Spotify 9.2.2.2593, Feature-Basis Taurus iOS 1.0.5" },
-    { "title": "Spotify-APK erhalten", "done": false, "note": "9.2.2.2593, moeglichst eine einzelne universelle arm64-v8a APK" },
+    { "title": "Build-Tooling installiert & verifiziert", "done": true, "note": "apktool 2.9.3, aapt2, apksigner, zipalign, d8 (build-tools r34) laufen im Build-Container" },
+    { "title": "Spotify-APK erhalten", "done": false, "note": "9.2.2.2593, moeglichst eine einzelne universelle arm64-v8a APK — noch nicht angekommen" },
     { "title": "Decompile & Mapping (apktool, jadx)", "done": false, "note": "Application-Klasse, Analytics-Init, Ad- und Lyrics-Pfade finden" },
     { "title": "Pipeline an einem No-Op-Hook beweisen", "done": false, "note": "decompile -> patch -> rebuild -> sign -> install, einmal end-to-end" },
     { "title": "Erstes echtes Feature: Ad Block / Privacy", "done": false, "note": null },
@@ -15,6 +16,7 @@
     { "title": "Mod Settings App/Screen", "done": false, "note": null }
   ],
   "log": [
+    { "date": "2026-12-04", "text": "Android-Build-Tooling (apktool, apksigner, zipalign, aapt2, d8) installiert und verifiziert — laeuft direkt im Build-Container, kein Mac noetig." },
     { "date": "2026-12-04", "text": "Status-App um Live-Refresh-Button, Fehleranzeige und diesen Verlauf erweitert." },
     { "date": "2026-12-04", "text": "Zielversionen festgelegt: Spotify Android 9.2.2.2593, Feature-Basis iOS Taurus 1.0.5." },
     { "date": "2026-12-04", "text": "Architektur entschieden: APK direkt patchen statt Xposed, v1 nur Native-Aequivalent." },
