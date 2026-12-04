@@ -1,0 +1,38 @@
+name: Apply Taurus 1.0.3 launch fix
+
+on:
+  push:
+    branches:
+      - spotify-9.2.2
+    paths:
+      - .github/workflows/apply-taurus-1.0.3-fix.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: spotify-9.2.2
+          fetch-depth: 0
+      - name: Apply reviewed source patch
+        env:
+          PATCH_B64: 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
+        run: |
+          printf '%s' "$PATCH_B64" | base64 -d | gzip -d > /tmp/taurus-1.0.3.patch
+          git apply --check /tmp/taurus-1.0.3.patch
+          git apply /tmp/taurus-1.0.3.patch
+      - name: Verify and push
+        run: |
+          python3 -m unittest tests/test_strip_injected_dylibs.py
+          bash scripts/check-layers.sh tweak/Sources
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .release-please-manifest.json CHANGELOG.md scripts/pipeline.sh scripts/strip-injected-dylibs.py tests/test_strip_injected_dylibs.py version.txt
+          git commit -m "fix: prevent duplicate Taurus injection at launch"
+          git push origin HEAD:spotify-9.2.2
