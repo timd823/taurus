@@ -7,7 +7,7 @@ whatever bundled libraries lack consumer keep-rules are). So this patches them b
 than by structural search; re-check these paths still exist whenever the Spotify version
 changes, same as you'd check any hardcoded reference.
 
-Both patches are gated on com.taurus.mod.Mod.isPrivacyEnabled() (the settings screen's Privacy
+Both patches are gated on com.taurus.mod.Mod.privacy (the settings screen's Privacy
 toggle), so run this after whatever step adds that class, not before.
 
 Manifest-only opt-outs (Firebase Analytics/Crashlytics, Facebook) are applied separately by
@@ -27,9 +27,7 @@ COMSCORE_OLD = """.method public static start(Landroid/content/Context;)V
 COMSCORE_NEW = """.method public static start(Landroid/content/Context;)V
     .locals 2
 
-    invoke-static {}, Lcom/taurus/mod/Mod;->isPrivacyEnabled()Z
-
-    move-result v0
+    sget-boolean v0, Lcom/taurus/mod/Mod;->privacy:Z
 
     if-eqz v0, :taurus_privacy_skip_comscore
 
@@ -47,9 +45,7 @@ AD_ID_OLD = """.method public static getAdvertisingIdInfo(Landroid/content/Conte
 AD_ID_NEW = """.method public static getAdvertisingIdInfo(Landroid/content/Context;)Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
     .locals 9
 
-    invoke-static {}, Lcom/taurus/mod/Mod;->isPrivacyEnabled()Z
-
-    move-result v0
+    sget-boolean v0, Lcom/taurus/mod/Mod;->privacy:Z
 
     if-eqz v0, :taurus_privacy_skip_adid
 

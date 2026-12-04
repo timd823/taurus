@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Full pipeline: a stock Spotify Android APK in, a signed Taurus-patched APK out.
+#
+#   decompile -> boot hook -> ad block -> privacy -> lyrics -> audio effects -> manifest
+#   -> rebuild -> add the mod's compiled classes as an extra dex -> zipalign -> sign -> verify
+#
+# Usage: build_apk.sh <stock-spotify.apk> <output.apk>
+# Needs android/.tools (run fetch_tools.sh first), java 17+, python3, javac.
+set -euo pipefail
+
+IN="$(realpath "${1:?usage: build_apk.sh <stock.apk> <out.apk>}")"
+OUT="$(realpath -m "${2:?usage: build_apk.sh <stock.apk> <out.apk>}")"
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLS="$SCRIPTS/../.tools"
+BT="$TOOLS/android-14"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+apktool() { java -Xmx4g -jar "$TOOLS/apktool.jar" "$@"; }
+
+echo "== decompile"
+apktool d -o "$WORK/dec" "$IN" >/dev/null
+
+echo "== patches"
+python3 "$SCRIPTS/patch_boot.py"     "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_ad_calls.py" "$WORK/dec" --apply | tail -1
+python3 "$SCRIPTS/patch_privacy.py"  "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_lyrics.py"   "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_audio.py"    "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_manifest.py" "$WORK/dec" --apply | tail -1
+# classes7.dex is exactly full; the lyrics hook needs a new method reference there.
+python3 "$SCRIPTS/make_room.py" "$WORK/dec" smali_classes7 smali_classes13 3 --apply
+
+echo "== rebuild"
+apktool b "$WORK/dec" -o "$WORK/built.apk" >/dev/null
+
+echo "== mod classes"
+"$SCRIPTS/build_mod_dex.sh" "$WORK/built.apk"
+
+echo "== align + sign"
+KS="$TOOLS/debug.keystore"
+if [ ! -f "$KS" ]; then
+  keytool -genkeypair -keystore "$KS" -alias taurus -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass taurus123 -keypass taurus123 -dname "CN=Taurus,O=Taurus,C=US" >/dev/null 2>&1
+fi
+"$BT/zipalign" -f -p 4 "$WORK/built.apk" "$WORK/aligned.apk"
+"$BT/apksigner" sign --ks "$KS" --ks-pass pass:taurus123 --key-pass pass:taurus123 \
+  --ks-key-alias taurus --out "$OUT" "$WORK/aligned.apk"
+"$BT/apksigner" verify "$OUT" && echo "== done: $OUT"

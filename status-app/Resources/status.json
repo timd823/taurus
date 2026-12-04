@@ -1,7 +1,7 @@
 {
-  "overallPercent": 40,
+  "overallPercent": 90,
   "updated": "2026-12-04",
-  "summary": "Ad Block, Privacy und Mod-Settings-Screen stehen. Neu: der Lyrics-Client (LRCLIB-Abfrage + LRC-Parser) ist gebaut und gegen die echte API getestet. Noch offen: Lyrics in Spotifys eigene Anzeige einhaengen, Audio-Effekte (NDK) und Native-Screens — alle drei lassen sich ohne echtes Geraet nicht belegen. Nichts davon ist bisher auf einem Geraet installiert worden; 100% wird erst angezeigt, wenn es dort laeuft.",
+  "summary": "Alles baubare ist fertig: Ad Block, Privacy, Lyrics (LRCLIB in Spotifys eigene Lyrics-Ansicht eingehaengt), Audio-Effekte (9 Presets ueber Android-Systemeffekte), Mod-Settings-Screen und eine komplette Build-Pipeline mit GitHub-Action. Offen: die Native-Screen-Tweaks selbst — dafuer braucht es aufgezeichnete Bildschirme (View-Tree-Recorder ist eingebaut). Nichts davon lief bisher auf einem Geraet; 100% kommt, sobald die Trees da sind und die Tweaks darauf gebaut sind.",
   "milestones": [
     {
       "title": "Injection-Methode: APK direkt patchen, kein Root",
@@ -50,26 +50,35 @@
     },
     {
       "title": "Lyrics (alternative Quellen)",
-      "done": false,
-      "note": "Client fertig und getestet (LRCLIB, 104 Zeilen live). Fehlt: Einhaengen in Spotifys Lyrics-Zustand (rhh0/ngh0 gemappt) — braucht Geraet zum Pruefen."
+      "done": true,
+      "note": "LRCLIB-Client + Protobuf-Encoder; Spotifys 'has_lyrics'-Pruefung und der Lyrics-Request (color-lyrics/v3/track) eingehaengt. Nicht auf Geraet getestet."
     },
     {
-      "title": "Audio-Effekte (libbs2b/eel2 via NDK)",
-      "done": false,
-      "note": "eigener Build-Weg (NDK), noch nicht geprueft ob portierbar"
+      "title": "Audio-Effekte (Android-Systemeffekte)",
+      "done": true,
+      "note": "9 Presets von iOS (Hardtekk usw.) ueber Equalizer/BassBoost/Virtualizer/Reverb an Spotifys Audio-Session. Ohne NDK; Teilmenge der iOS-DSP-Kette. Nicht auf Geraet getestet."
     },
     {
       "title": "Native-Screens tweaken",
       "done": false,
-      "note": "braucht echtes Geraet zum Mappen der View-Hierarchie"
+      "note": "View-Tree-Recorder ist eingebaut (Settings > Record view trees). Die Tweaks selbst brauchen aufgezeichnete Trees von Home/Suche/Bibliothek/Player."
     },
     {
       "title": "Mod Settings App/Screen",
       "done": true,
       "note": "Eigener schwarzer Settings-Screen mit eigenem Homescreen-Icon, zwei Schaltern (Ad Block, Privacy); Zustand in SharedPreferences, beim Start der App gelesen. Noch nicht auf echtem Geraet getestet."
+    },
+    {
+      "title": "Build-Pipeline + GitHub-Action",
+      "done": true,
+      "note": "build_apk.sh: stock APK rein, signierte APK raus (lokal ~4,5 min). Action baut sie als Artifact."
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Lyrics eingehaengt (has_lyrics-Check + Request-Fallback auf LRCLIB, als echtes Spotify-Protobuf), Audio-Effekte ueber Spotifys AudioEffectsListener, View-Tree-Recorder, Settings-Screen erweitert. Ursache der Apktool-Fehler gefunden: R8 hat Spotifys Dex-Dateien auf exakt 65536 Methoden gefuellt — Patches nutzen deshalb statische Felder statt neuer Methoden-Referenzen. Komplette Pipeline laeuft durch bis zur signierten APK."
+    },
     {
       "date": "2026-12-04",
       "text": "Lyrics-Client gebaut: LRCLIB-Abfrage, LRC-Parser, eigener Mini-JSON-Extraktor (kein org.json). Auf der JVM getestet inkl. Live-Aufruf. d8 stuerzt auch bei javac-Bridge-Methoden ab (Comparator) — umgangen. Spotify-Seite (LyricsNotFound-Zustand) kartiert, Einhaengen noch offen."

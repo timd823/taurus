@@ -20,8 +20,12 @@ APP_SRC="$ROOT/android/App"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR" \
-  "$APP_SRC"/com/taurus/mod/*.java "$ROOT"/android/Shared/com/taurus/mod/lyrics/*.java
+# Stubs of RxJava types that ship inside Spotify: compile-time only, never packaged.
+mkdir -p "$WORK/stubs"
+javac --release 8 -d "$WORK/stubs" $(find "$ROOT/android/stubs" -name '*.java')
+
+javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR:$WORK/stubs" \
+  "$APP_SRC"/com/taurus/mod/*.java $(find "$ROOT/android/Shared" "$ROOT/android/Native" -name "*.java")
 
 D8="$ROOT/android/.tools/build-tools/d8"
 if [ ! -x "$D8" ]; then

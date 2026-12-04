@@ -275,12 +275,55 @@ tags), `MiniJson` (one-field extractor so there is no org.json dependency). Pure
 for a known track, empty list for an unknown one. `build_mod_dex.sh` now compiles `Shared/` too;
 verified that d8 accepts it and the merged APK gains the classes.
 
-**Not done, and not checkable here:** feeding these lines into Spotify's own lyrics UI. Mapped so
-far: `Lp/rhh0;` is the `LyricsNotFound` state object (a `Lp/thh0;` implementation, sibling
+**Hooked into Spotify** (see "Lyrics hook" below). Earlier mapping notes: `Lp/rhh0;` is the `LyricsNotFound` state object (a `Lp/thh0;` implementation, sibling
 `Lp/shh0;`), produced by the state mapper `Lp/ngh0;` (and `Lp/jms1;`) when the backend response
 is `Lp/bnh0;`. Replacing that state with a "lyrics loaded" state means building Spotify's
 obfuscated line/timing model objects by hand and getting the view to render them; wrong guesses
 here fail at runtime on a device, not at build time. Needs a device (or at least a logcat).
+
+## Lyrics hook, audio effects, view-tree recorder — built, untested on a device
+
+**Why patches use static fields, not methods.** R8 packed Spotify's dex files to the limit:
+`classes.dex`/`classes2.dex` hold 65535, `classes4.dex`/`classes7.dex` exactly 65536 method
+references (header counters, checked). A patch that adds even one new method reference to such a dex
+makes apktool's dex writer fail with `Unsigned short value out of range: 65536` (the earlier
+"giant enum" errors were this, not the enum). So patched code in Spotify's dex files reads the
+toggles with `sget-boolean Mod.adBlock/privacy/lyrics` (fields have lots of room), the two audio
+hooks share one method, and `make_room.py` moves the three biggest uninvolved classes from the full
+`smali_classes7` to the nearly empty `smali_classes13` before the lyrics hook needs a method there.
+This replaced the earlier fragile-folder fallback; every ad call is toggleable again.
+
+**Lyrics hook** (`patch_lyrics.py`, structural): Spotify decides "has lyrics" in the one method that
+takes a `ContextTrack`, returns boolean and reads the metadata key `has_lyrics` (`p.odh0.a`): it now
+remembers the track (`LyricsHook.noteTrack`) and answers true so the request is always tried. The
+request itself is the Retrofit method annotated `color-lyrics/v3/track/{trackId}`; its call site's
+`Single` gets `.onErrorResumeNext`, and when Spotify has no lyrics (error) we ask LRCLIB, encode the
+lines as a real `LyricsWrapperResponse` protobuf (`SpotifyLyricsEncoder`, field numbers from the
+decompiled classes, sync type LINE_SYNCED) and let Spotify's own generated parser build the object,
+so its normal lyrics UI renders them. Metadata keys read from `ContextTrack.metadata()`: `title`,
+`artist_name`, `album_title`, `duration` (`artist_name` confirmed in the APK, the others by
+convention — if a track never matches, check these first). RxJava is compiled against non-generic
+stubs in `android/stubs` (never packaged).
+
+**Audio effects** (`patch_audio.py`): Spotify's unobfuscated `AudioEffectsListener` already
+announces its real AudioTrack session to system equalizers; `enableEqualizer(I)V` /
+`disableEqualizer(I)V` now also call `Effects.onSession(id, open)`. `Effects` attaches Android's
+`Equalizer`, `BassBoost`, `Virtualizer` and `PresetReverb` per session and applies one of nine
+presets ported from iOS `AudioEffectsPresets.m` (the 15-band curves are interpolated onto the
+device's bands by `EqMapper`, tested). Subset of the iOS DSP: no compander, tube, crossfeed,
+limiter or convolver; `post gain` is applied as an offset on the EQ bands. No NDK was needed.
+
+**View-tree recorder** (`Native/.../TreeRecorder`): the counterpart of `make session`. With
+"Record view trees" on, every screen's hierarchy (class, resource id, bounds, visibility, text) is
+written to `Android/data/com.spotify.music/files/trees/`, and the settings screen has a "Share
+latest recorded tree" button. **Native tweaks themselves are not built**: without recorded trees
+there is nothing to prove a hook against (AGENTS.md rule: prove every class against a recorded
+tree). Next step is recording Home, Search, Library, Now Playing, and building tweaks from those.
+
+**One pipeline.** `scripts/build_apk.sh stock.apk out.apk` does everything (decompile, boot hook,
+ads, privacy, lyrics, audio, manifest, make_room, `apktool b`, mod dex, zipalign, sign, verify) and
+ran end to end here (~4.5 min). `.github/workflows/build-android-apk.yml` runs the JVM tests and the
+pipeline on a runner and uploads the APK as a workflow artifact (not a public release).
 
 ## Open questions for later (not now)
 
