@@ -1,0 +1,37 @@
+name: Apply Taurus 1.0.4 DJ lyrics fix
+
+on:
+  push:
+    branches:
+      - spotify-9.2.2
+    paths:
+      - .github/workflows/apply-taurus-1.0.4-dj-fix.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply-fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: spotify-9.2.2
+          fetch-depth: 0
+      - name: Apply reviewed DJ lyrics dismissal fix
+        env:
+          PATCH_B64: H4sIAAAAAAACA61WbVMbNxD+7l+xTb749bANOME0HVNeHFIamBjKdBiGke90Z8Vn6SrJNg7Nf++upKPGpO3Q9j7Yd9K+affZZ5WINIVWKxMW2Nbh+4OPw+Oz82E0S2D85LMiZMLvYSdN4t5bFkXbSXfc3m5Dp93u7exUWq3Whn6l0Whs2hgMoNVr9qDRa76BwaACFagDvy+U4WAnHMZzkduWkMBkAoYteAJsnggFheaGWwOpVjMneeCWeZryGJcLlvEmCBnnuCwzeM90Yvl0CsVcxhNygvpWae9lJoxxUpwlxURJbsBMlLbx3EKqNNq26vg3iJXWaF0oaWDMjUi8dgil0qhDzi0cfYB8pUVsIM7pGI8RKi0yIVmOJpXlGs9mrcKTZUzIppOwqoB4whda4QKDRC3lEgMHsxQF6cMvSsT8fIHK3MSs4JSv16+hE7Wjbah2291eq9NttXdquJGs19EuOZtujdRcx9xsfeIJhp9Jnmxd5GzFdfg7+nDmIo9mWKeXqgQ8dLZ3e3s7SRTxvd3ddjt9iocXG/WYebEa4Wqv2dmBBv72HLIGQmLWUxZzGA0/lbIXTPIc+nB1+ovgS/h+NPS2RpZZfj42XGO2f0DtQquCa7uCqlSSWTUTcROMxVJlNTL4E9NMTbmzUs8FYmj/n7SuTs/YGL3XDTqbo3zj2/J0+FoZYd2jh4xzmRAASFvEcHdHcs/PVjfZXfJ5bWWflAZiVuR8xiUpIwo31VAGC1YVEq3LmNtVwWtCCnst7OREsxnvVw+Hn7Abail9wUOl8RJxf4h+tTxULfTEQwXoESlUv6sanqfwDm7MHHMCT805M7e1GvaxnWsJUuC5GqR7F0y9g8dM0UPGIjannjfiC3b7z8xMUchHcLC2cZLzezHO+bVI7AR+/xuJ91xkE7vuQCFaNBLDFQLntMTbyK5y7lw9Xz5ierpuYMziaabVXCaHKld0ipurU/8a0y9l4HoiLO+3geXFhPXb0d7O7b5DfHePqHS70+y0EfL/Bhj0ONqKLMvQ+ZtOWLxxxWBJMpqPF5iOvpO6JSy5rF+djoikhsiqc82x0iqT4guWoU4sRse4+UsRlucqvn0s8CXTGbd979DRbX+AHwgepavOrY+5dhsqTh6iRARudon+tqejUuYINYLy48GeSffJLvnwGXjs1glOCZoWrjR+TfLlbUhU2I0sv7coMnjlg321sZ0qab2FE3ozK2P5jF7P0xE673feYtsTuvpe4tp9jPhMjFWehHrvdqjeu2+a3e5/qHfoIMoDrnylim5twSVNNqeXijw3bj7haCscOzZpeIHAQbs51DSf4TgzsBCGOgQQyFxLzuwkgjOcjnbCbJB1brAgXCxo9M1x8uHcVWBZUVB+yaMhsvAhQ5aviolHpw/HhdeEz3ODI85gOIgE3KKJzUAqPcOwDDJt5LjpkWqwey6x1sRIFwqHQq2gX1gi9I4XSIjESu4FZbn7fygxvs7AWD3XsSXLNEri8gvREuehWsK7IOY/a6Utejwjhmw4WnNsR3iMlUQmsbTfD/bGRAr+wkNhhOWyB0rn3uYhIobK4M5XXXPQBHfYb/HmV/8X1gPplrnaTJHLC/lGLZfdH8/Pz2osxvGMdRe5sKsLZDmswbG7qJTHDqf7s4nL+IPbX49HwSig0YUSSQ0Bp+Y20I4pJ0SI7+lm2YOHw5NcIc7oPhXSb1jKDzRnp5LuahHu+Bbae4sXz0an23b3TyCP651zqbIs59Wnla+tj6k14fOCyyqm9mHdwpEwdL2s1vbDGfepxTycrj1E6iVU4Al09tdmYYmeYKLSop3nHe4blsj22d4Gyfop6s0GaJWl+J/NlrP+Ea9+2G1wEVov1jjpJqRkbeC47VL942hkNZFE3WqcmKg9GoYbGN3fcOeS1jHrlT8AYmgSwNAMAAA=
+        run: |
+          printf '%s' "$PATCH_B64" | base64 -d | gzip -d > /tmp/taurus-1.0.4-dj.patch
+          git apply --check /tmp/taurus-1.0.4-dj.patch
+          git apply /tmp/taurus-1.0.4-dj.patch
+      - name: Verify and push
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          bash scripts/check-layers.sh tweak/Sources
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md tweak/Sources/Redesigned/Player/PlayerDJLyrics.m
+          git commit -m "fix: restore DJ lyrics dismissal"
+          git push origin HEAD:spotify-9.2.2
