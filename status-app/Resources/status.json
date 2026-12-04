@@ -1,7 +1,7 @@
 {
-  "overallPercent": 56,
+  "overallPercent": 63,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 23 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 26 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -89,9 +89,9 @@
     },
     {
       "title": "Eigene .lrc-Dateien für lokale Songs",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Lyrics for local songs: .lrc-Datei mit einem lokalen Song verknüpfen und mitlesen.",
+      "state": "done",
       "area": "Lyrics"
     },
     {
@@ -159,9 +159,9 @@
     },
     {
       "title": "Konzerte eines Künstlers (Songkick)",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Concerts: kommende Konzerte der Künstler des laufenden Songs, von Songkick (Bandsintown als Ersatz), mit Ticket-Link. Auf der Künstlerseite selbst erst mit aufgezeichneten Screens.",
+      "state": "done",
       "area": "Player & Bibliothek"
     },
     {
@@ -194,9 +194,9 @@
     },
     {
       "title": "Schriftart für die ganze App",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Roboto, Serif, Monospace, Condensed, Casual oder eine eigene .ttf/.otf, auf allen Texten von Spotifys Views (Compose-Text bleibt Spotifys Schrift).",
+      "state": "done",
       "area": "Player & Bibliothek"
     },
     {
@@ -355,6 +355,18 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Eine Schriftart für die ganze App, auch eine eigene Datei."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Eigene .lrc-Dateien für lokale Songs, mitlaufend."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Konzerte von Songkick für die Künstler des laufenden Songs."
+    },
     {
       "date": "2026-12-04",
       "text": "Spotify-Flags: alle An/Aus-Flags durchsuchen und erzwingen, Labs-Seite; Werbe- und Upsell-Flags werden mit Ad Block / Hide upsells abgeschaltet."

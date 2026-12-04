@@ -7,6 +7,7 @@ import com.taurus.mod.adblock.RetrofitGate;
 import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.flags.Flags;
+import com.taurus.mod.fonts.AppFont;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.player.PlayerWatch;
@@ -68,6 +69,7 @@ public final class Mod {
             android.app.Application app = (android.app.Application) appContext;
             TreeRecorder.install(app);
             Counters.install(app);
+            AppFont.install(app, prefs.getInt(AppFont.KEY, AppFont.SPOTIFY));
             Welcome.install(app);
             if (redesigned) Redesign.install(app);
         }

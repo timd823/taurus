@@ -16,6 +16,7 @@ import android.widget.Toast;
 import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
+import com.taurus.mod.fonts.AppFont;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
 import com.taurus.mod.redesign.Redesign;
@@ -37,6 +38,9 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_LYRICS = "lyrics";
     static final String PAGE_BLOCKED = "blocked";
     static final String PAGE_FLAGS = "flags";
+    static final String PAGE_CONCERTS = "concerts";
+    static final String PAGE_LOCAL_LYRICS = "local_lyrics";
+    static final int REQUEST_FONT = 65;
 
     private SharedPreferences prefs;
     private TextView presetValue;
@@ -45,6 +49,7 @@ public final class SettingsActivity extends Activity {
     private SeekBar speedBar;
     private SeekBar pitchBar;
     private StatsPage statsPage;
+    private LocalLyricsPage localLyricsPage;
     private TextView hapticsValue;
     private SeekBar hapticsBar;
     private static final int REQUEST_MIC = 61;
@@ -63,6 +68,11 @@ public final class SettingsActivity extends Activity {
             new ArtistsPage(this).show();
         } else if (PAGE_LYRICS.equals(page)) {
             new LyricsPage(this).show();
+        } else if (PAGE_CONCERTS.equals(page)) {
+            new ConcertsPage(this).show();
+        } else if (PAGE_LOCAL_LYRICS.equals(page)) {
+            localLyricsPage = new LocalLyricsPage(this);
+            localLyricsPage.show();
         } else if (PAGE_FLAGS.equals(page)) {
             new FlagsPage(this).show();
         } else if (PAGE_BLOCKED.equals(page)) {
@@ -80,7 +90,11 @@ public final class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == StatsPage.REQUEST_IMPORT && resultCode == RESULT_OK && data != null) {
+        if (requestCode == LocalLyricsPage.REQUEST_PICK && resultCode == RESULT_OK && data != null) {
+            if (localLyricsPage != null) localLyricsPage.onPicked(data);
+        } else if (requestCode == REQUEST_FONT && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            importFont(data.getData());
+        } else if (requestCode == StatsPage.REQUEST_IMPORT && resultCode == RESULT_OK && data != null) {
             if (statsPage == null) statsPage = new StatsPage(this);
             statsPage.onPicked(data);
         } else if ((requestCode == Backup.REQUEST_SAVE || requestCode == Backup.REQUEST_OPEN)
@@ -126,6 +140,8 @@ public final class SettingsActivity extends Activity {
             Ui.switchOf(look).setEnabled(false);
         }
         root.addView(look);
+        root.addView(Ui.link(this, "Font", AppFont.NAMES[fontChoice()] + " · applies at the next start",
+                new FontClick(this)));
 
         root.addView(Ui.section(this, "Behaviour"));
         root.addView(Ui.switchRow(this, "Ad Block", "Blocks Spotify's ad-serving calls.",
@@ -138,6 +154,8 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.switchRow(this, "Lyrics", "Lyrics from Musixmatch, NetEase and LRCLIB where Spotify has none, "
                 + "word by word where they have it.", prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
         root.addView(Ui.link(this, "Lyrics sources", "Order, sources on and off, word by word", new Open(this, PAGE_LYRICS)));
+        root.addView(Ui.link(this, "Lyrics for local songs", "Link an .lrc file to a local song and read along",
+                new Open(this, PAGE_LOCAL_LYRICS)));
 
         root.addView(Ui.section(this, "Player"));
         addSpeedPitch(root);
@@ -145,6 +163,7 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.link(this, "Blocked artists", blocked == 0 ? "None" : blocked + (blocked == 1 ? " artist" : " artists"),
                 new Open(this, PAGE_ARTISTS)));
         root.addView(Ui.link(this, "Listening stats", "Your top songs, artists and albums", new Open(this, PAGE_STATS)));
+        root.addView(Ui.link(this, "Concerts", "Upcoming concerts of the artists playing now", new Open(this, PAGE_CONCERTS)));
 
         root.addView(Ui.section(this, "Audio effects"));
         root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output: 15 bands, compressor "
@@ -279,6 +298,92 @@ public final class SettingsActivity extends Activity {
         prefs.edit().putBoolean(MusicHaptics.KEY, granted).apply();
         if (!granted) Toast.makeText(this, "Music haptics need the microphone permission.", Toast.LENGTH_LONG).show();
         showRoot();
+    }
+
+    // --- font ---------------------------------------------------------------------------------
+
+    private int fontChoice() {
+        int i = prefs.getInt(AppFont.KEY, AppFont.SPOTIFY);
+        return i < 0 || i >= AppFont.NAMES.length ? AppFont.SPOTIFY : i;
+    }
+
+    void pickFont() {
+        new AlertDialog.Builder(this).setTitle("Font").setItems(AppFont.NAMES, new FontChosen(this)).show();
+    }
+
+    void setFont(int index) {
+        if (index == AppFont.OWN) {
+            // A file is picked first; the choice is stored once it reads as a font.
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("*/*");
+            try {
+                startActivityForResult(pick, REQUEST_FONT);
+            } catch (Exception e) {
+                Toast.makeText(this, "No file picker on this phone.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        prefs.edit().putInt(AppFont.KEY, index).apply();
+        Toast.makeText(this, "Restart Spotify for the font to apply.", Toast.LENGTH_SHORT).show();
+        showRoot();
+    }
+
+    private void importFont(android.net.Uri uri) {
+        File target = AppFont.ownFile(getFilesDir());
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory()) parent.mkdirs();
+        File temp = new File(target.getPath() + ".new");
+        try {
+            java.io.InputStream in = getContentResolver().openInputStream(uri);
+            java.io.FileOutputStream out = new java.io.FileOutputStream(temp);
+            try {
+                byte[] b = new byte[16384];
+                int n;
+                while (in != null && (n = in.read(b)) > 0) out.write(b, 0, n);
+            } finally {
+                out.close();
+                if (in != null) in.close();
+            }
+            if (!AppFont.readable(temp)) {
+                temp.delete();
+                Toast.makeText(this, "That file is not a font Android can read (.ttf or .otf).", Toast.LENGTH_LONG).show();
+                return;
+            }
+            if (target.exists()) target.delete();
+            if (!temp.renameTo(target)) throw new IOException("can't keep the file");
+            prefs.edit().putInt(AppFont.KEY, AppFont.OWN).apply();
+            Toast.makeText(this, "Font imported. Restart Spotify for it to apply.", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            temp.delete();
+            Toast.makeText(this, "Could not import that font: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static final class FontClick implements View.OnClickListener {
+        private final SettingsActivity owner;
+
+        FontClick(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(View v) {
+            owner.pickFont();
+        }
+    }
+
+    private static final class FontChosen implements DialogInterface.OnClickListener {
+        private final SettingsActivity owner;
+
+        FontChosen(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            owner.setFont(which);
+        }
     }
 
     // --- audio effects and developer -----------------------------------------------------------

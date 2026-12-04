@@ -431,6 +431,18 @@ Boolean.booleanValue are already referenced in those dex files) and keeps the pa
 and the user's overrides (`flag.<key>` in the mod's preferences), and reads a live value by calling the
 parser itself with both defaults. Mod Settings > Spotify flags: Labs, the forced ones, search.
 
+## Concerts, lyrics for local songs, font — built, untested on a device
+
+- `concerts/Concerts.java` ports the iOS fetch: Songkick's public search page (the slug must be the
+  artist's very name), the calendar page's JSON-LD events, Bandsintown if Songkick doesn't answer; kept 6
+  hours, 10 minutes of quiet after a 429. Mod Settings > Concerts shows them for the artists playing now
+  (Android has no artist-page hook yet, so no card on the artist page).
+- `lyrics/LocalLyrics.java`: an .lrc file linked to a `spotify:local:` URI (files/taurus/local-lyrics),
+  read along on Mod Settings > Lyrics for local songs, since Spotify shows no lyrics for local files.
+- `fonts/AppFont.java`: a system family or an imported .ttf/.otf, put on every TextView of each activity
+  window on global layout at the weight and slant it had; private-use glyphs (icon fonts) are left alone.
+  Compose text keeps Spotify's font.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android
