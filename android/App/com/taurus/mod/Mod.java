@@ -6,6 +6,7 @@ import com.taurus.mod.adblock.Counters;
 import com.taurus.mod.adblock.RetrofitGate;
 import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.Effects;
+import com.taurus.mod.flags.Flags;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.player.PlayerWatch;
@@ -30,6 +31,7 @@ public final class Mod {
     // Spotify's dex files (their method tables are already full).
     public static boolean adBlock = true;
     public static boolean privacy = true;
+    public static boolean hideUpsells = true;
     public static boolean lyrics = true;
     // Read once at launch, like the iOS look switch: the redesign needs Android 12 (RenderEffect).
     public static boolean redesigned = false;
@@ -41,7 +43,9 @@ public final class Mod {
         SharedPreferences prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         adBlock = prefs.getBoolean(KEY_AD_BLOCK, true);
         privacy = prefs.getBoolean(KEY_PRIVACY, true);
-        RetrofitGate.install(prefs.getBoolean(KEY_HIDE_UPSELLS, true));
+        hideUpsells = prefs.getBoolean(KEY_HIDE_UPSELLS, true);
+        RetrofitGate.install(hideUpsells);
+        Flags.install(prefs, adBlock, hideUpsells);
         lyrics = prefs.getBoolean(KEY_LYRICS, true);
         LyricsHook.enabled = lyrics;
         LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);

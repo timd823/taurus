@@ -36,6 +36,7 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_WELCOME = "welcome";
     static final String PAGE_LYRICS = "lyrics";
     static final String PAGE_BLOCKED = "blocked";
+    static final String PAGE_FLAGS = "flags";
 
     private SharedPreferences prefs;
     private TextView presetValue;
@@ -62,6 +63,8 @@ public final class SettingsActivity extends Activity {
             new ArtistsPage(this).show();
         } else if (PAGE_LYRICS.equals(page)) {
             new LyricsPage(this).show();
+        } else if (PAGE_FLAGS.equals(page)) {
+            new FlagsPage(this).show();
         } else if (PAGE_BLOCKED.equals(page)) {
             new BlockedPage(this).show();
         } else if (PAGE_WELCOME.equals(page)) {
@@ -166,6 +169,11 @@ public final class SettingsActivity extends Activity {
         hapticsBar.setOnSeekBarChangeListener(new HapticsStrength(this));
         root.addView(hapticsBar);
         refreshHaptics();
+
+        root.addView(Ui.section(this, "Spotify"));
+        int forced = com.taurus.mod.flags.Flags.chosen(prefs).size();
+        root.addView(Ui.link(this, "Spotify flags", "Labs, and every on/off flag Spotify reads"
+                + (forced == 0 ? "" : " · " + forced + " forced"), new Open(this, PAGE_FLAGS)));
 
         root.addView(Ui.section(this, "Mod"));
         root.addView(Ui.button(this, "Restart Spotify", new Welcome.Restart(this)));

@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
           javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest; do java -cp /tmp/t $t; done
+          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest; do java -cp /tmp/t $t; done
 
       - name: Download stock Spotify APK
         run: |
@@ -77,6 +77,7 @@ jobs:
           - Hide upsells: Premium prompts, in-app messages and upsell offers answered empty.
           - Privacy: Firebase, Crashlytics, Facebook, Comscore off; advertising ID zeroed.
           - Blocked so far: how many ad calls, upsells and tracker calls were stopped.
+          - Spotify flags: Labs (unreleased features) and every on/off flag Spotify reads, forced on or off.
           - Lyrics: from Musixmatch, NetEase and LRCLIB in an order you choose, word by word where they have it, translated with your own Gemini key.
           - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) as a 15-band equalizer with compressor and limiter (Android 9+), widening and reverb.
           - Music haptics: the phone taps along with the kicks and the bass.

@@ -420,6 +420,17 @@ through `just()` for Rx types. Anything it can't answer that way passes. The ad 
 `adblock/Counters` fields (sget/add-int/sput); the counts reach preferences when an activity pauses, and
 Mod Settings > Blocked so far shows them.
 
+## Spotify flags — built, untested on a device
+
+Every remote-config boolean goes through one obfuscated interface (`a(String, Enum)`, `b(int, int, int,
+String)`, `c(String, boolean)`), with an implementation per configuration snapshot (`p/hw61`, `p/qau` in
+9.2.2). `patch_flags.py` finds the interface by those three signatures and puts, at the top of each
+implementation's boolean method, a `Flags.gate.put(key, inCodeDefault)` (Map.put and
+Boolean.booleanValue are already referenced in those dex files) and keeps the parser in `Flags.parser`.
+`flags/Flags.java` records every key with its default, answers Ad Block's and Hide upsells' forced flags
+and the user's overrides (`flag.<key>` in the mod's preferences), and reads a live value by calling the
+parser itself with both defaults. Mod Settings > Spotify flags: Labs, the forced ones, search.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android
