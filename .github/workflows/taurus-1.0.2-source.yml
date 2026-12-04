@@ -81,8 +81,9 @@ jobs:
           base64 -d /tmp/taurus.patch.b64 | gzip -d > /tmp/taurus.patch
           git apply --check /tmp/taurus.patch
           git apply /tmp/taurus.patch
+          git restore -- .github/workflows/build-spotify-9.2.2.yml
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- '.github/workflows/build-spotify-9.2.2.yml' '.release-please-manifest.json' 'CHANGELOG.md' 'tweak/Sources/Redesigned/NowPlayingBar/NowPlayingBar.x' 'tweak/Sources/Redesigned/Player/Player.h' 'tweak/Sources/Redesigned/Player/PlayerDJLyrics.m' 'tweak/Sources/Redesigned/Player/PlayerFooter.x' 'version.txt'
+          git add -- '.release-please-manifest.json' 'CHANGELOG.md' 'tweak/Sources/Redesigned/NowPlayingBar/NowPlayingBar.x' 'tweak/Sources/Redesigned/Player/Player.h' 'tweak/Sources/Redesigned/Player/PlayerDJLyrics.m' 'tweak/Sources/Redesigned/Player/PlayerFooter.x' 'version.txt'
           git commit -m 'fix: restore DJ lyrics and compact artist labels in Taurus 1.0.2'
           git push origin HEAD:spotify-9.2.2
