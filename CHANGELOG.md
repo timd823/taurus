@@ -6,6 +6,7 @@
 
 * expose the built-in and saved audio presets from the Audio effects page, including Hardtekk punch
 * restore the missing Headphones shortcut for AutoEq corrections beside the presets
+* let DJ lyrics close from the original footer button again, the top chevron, a downward swipe or VoiceOver escape
 
 ## 1.0.3 (2026-12-04)
 

@@ -9,14 +9,16 @@
 @interface SGRDJLyricsPanel : UIView <SGPlayerStateObserver>
 @property (nonatomic, strong) SGRKaraokeView *lines;
 @property (nonatomic, strong) UILabel *status;
+@property (nonatomic, weak) UIView *footer;
 @end
 
 static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
 
 @implementation SGRDJLyricsPanel
 
-- (instancetype)initWithFrame:(CGRect)frame {
+- (instancetype)initWithFrame:(CGRect)frame footer:(UIView *)footer {
     if (!(self = [super initWithFrame:frame])) return nil;
+    _footer = footer;
     self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.backgroundColor = [UIColor colorWithWhite:0 alpha:0.94];
@@ -28,6 +30,10 @@ static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
     [close addTarget:self action:@selector(closeLyrics) forControlEvents:UIControlEventTouchUpInside];
     close.tag = 71;
     [self addSubview:close];
+
+    UISwipeGestureRecognizer *down = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(closeLyrics)];
+    down.direction = UISwipeGestureRecognizerDirectionDown;
+    [self addGestureRecognizer:down];
 
     UILabel *heading = [UILabel new];
     heading.text = @"Lyrics";
@@ -49,6 +55,22 @@ static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
     SGAddPlayerStateObserver(self);
     [self updateStatus];
     return self;
+}
+
+// The panel fills the DJ player, but its original footer remains visible underneath. Let that footer
+// receive touches so tapping the same Lyrics glyph closes the panel, just as it does for a normal song.
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *footer = self.footer;
+    if (footer.window == self.window) {
+        CGRect footerFrame = [self convertRect:footer.bounds fromView:footer];
+        if (CGRectContainsPoint(footerFrame, point)) return nil;
+    }
+    return [super hitTest:point withEvent:event];
+}
+
+- (BOOL)accessibilityPerformEscape {
+    [self closeLyrics];
+    return YES;
 }
 
 - (void)layoutSubviews {
@@ -98,7 +120,7 @@ void SGRDJLyricsToggle(UIView *footer) {
     if (SGRDJLyricsOpen()) { SGRDJLyricsDismiss(); return; }
     UIWindow *window = footer.window;
     if (!window) return;
-    SGRDJLyricsPanel *panel = [[SGRDJLyricsPanel alloc] initWithFrame:window.bounds];
+    SGRDJLyricsPanel *panel = [[SGRDJLyricsPanel alloc] initWithFrame:window.bounds footer:footer];
     sg_djLyricsPanel = panel;
     [window addSubview:panel];
     NSString *track = SGKaraokePlayingTrack();
