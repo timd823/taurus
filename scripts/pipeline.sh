@@ -89,6 +89,15 @@ if [ "$WITH_DOWNLOADS" = 1 ]; then
   esac
 fi
 
+# Release builds may deliberately use an earlier Taurus IPA as their verified Spotify base. Remove
+# that build's dylibs and every matching Mach-O load command before cyan adds the current ones. Leaving
+# both generations in the executable makes dyld load Taurus twice and can terminate Spotify at launch.
+echo "==> removing an earlier Taurus injection from the base"
+CLEAN_BASE="$ROOT/out/.clean-base.ipa"
+python3 "$ROOT/scripts/strip-injected-dylibs.py" "$IN" "$CLEAN_BASE"
+[ "$IN" != "$SPOTIFY_IN" ] && rm -f "$IN"
+IN="$CLEAN_BASE"
+
 echo "==> building tweak"
 export THEOS
 # Theos resolves its toolchain through `xcrun -sdk iphoneos`, which needs full Xcode. With only the
@@ -170,7 +179,7 @@ if [ -n "${EXT_DIR:-}" ]; then
   python3 "$ROOT/scripts/merge-appintents.py" "$OUT" "$APP_DIR" "$EXT_DIR/app/Metadata.appintents"
 fi
 
-[ "$IN" != "$SPOTIFY_IN" ] && rm -f "$IN" "$ROOT/out/.downloads.json"
+rm -f "$CLEAN_BASE" "$ROOT/out/.downloads.json"
 
 if [ -n "$DOWNLOADS_DYLIB" ]; then
   echo "==> verifying Downloads in the finished IPA"

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (2026-12-04)
+
+### Fixes
+
+* prevent an immediate launch crash by removing earlier Taurus dylibs and duplicate Mach-O load commands before injecting the current build
+* verify that release IPAs contain exactly one Taurus and one App Group load command
+
 ## 1.0.2 (2026-12-04)
 
 ### Fixes
