@@ -48,7 +48,7 @@ jobs:
       - name: Verify IPA
         run: |
           python3 - <<'PY'
-          import pathlib, plistlib, zipfile
+          import pathlib, plistlib, struct, zipfile
           version = pathlib.Path('version.txt').read_text().strip()
           output = pathlib.Path('out/Taurus-' + version + '.ipa')
           assert output.is_file(), output
@@ -57,6 +57,18 @@ jobs:
               assert info['CFBundleIdentifier'] == 'com.spotify.client'
               assert info['CFBundleShortVersionString'] == '9.2.2'
               assert any(path.endswith('/spotifyglass.dylib') for path in archive.namelist())
+              binary = archive.read('Payload/Spotify.app/' + info['CFBundleExecutable'])
+          ncmds = struct.unpack_from('<I', binary, 16)[0]
+          offset = 32
+          loads = []
+          for _ in range(ncmds):
+              command, size = struct.unpack_from('<II', binary, offset)
+              if command & 0x7fffffff in {0xc, 0x18, 0x1f, 0x20, 0x23}:
+                  name_offset = struct.unpack_from('<I', binary, offset + 8)[0]
+                  loads.append(binary[offset + name_offset:offset + size].split(b'\0', 1)[0].decode())
+              offset += size
+          assert loads.count('@rpath/spotifyglass.dylib') == 1, loads
+          assert loads.count('@rpath/SpotifyGlassAppGroups.dylib') == 1, loads
           PY
           shasum -a 256 out/Taurus-*.ipa > out/Taurus-$(cat version.txt).sha256
       - uses: actions/upload-artifact@v5
