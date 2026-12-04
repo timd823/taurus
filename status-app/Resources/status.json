@@ -1,7 +1,7 @@
 {
-  "overallPercent": 18,
+  "overallPercent": 23,
   "updated": "2026-12-04",
-  "summary": "Erstes echtes Feature steht: Ad Block fuer 19 Ads-Esperanto-RPC-Aufrufe, komplett durch die Pipeline gebaut und signiert. Fehlt nur noch: auf einem echten Geraet bestaetigen, dass es Werbung wirklich stoppt ohne was kaputtzumachen.",
+  "summary": "Ad Block und ein Teil von Privacy (Firebase, Crashlytics, Facebook) stehen, komplett durch die Pipeline gebaut und signiert. Fehlt: auf einem echten Geraet bestaetigen.",
   "milestones": [
     { "title": "Injection-Methode: APK direkt patchen, kein Root", "done": true, "note": null },
     { "title": "Scope v1: nur Native-äquivalent, kein Redesign", "done": true, "note": null },
@@ -11,12 +11,14 @@
     { "title": "Decompile & Mapping", "done": true, "note": "Application-Klasse ueber AndroidManifest gefunden: com.spotify.music.SpotifyApplication, stabil trotz R8-Verschleierung" },
     { "title": "Pipeline an einem No-Op-Hook beweisen", "done": true, "note": "patch -> apktool b -> zipalign -> apksigner sign+verify: valide signierte APK erzeugt. Fehlt nur noch: auf echtem Geraet installieren" },
     { "title": "Ad Block", "done": true, "note": "19 Ads-Esperanto-RPC-Methoden (GetAds, Slots, Preview, Targeting, Events, ...) geben sofort null zurueck statt den Server zu fragen. Noch nicht auf echtem Geraet getestet." },
-    { "title": "Privacy (Firebase, Crashlytics, Facebook, Branch, ...)", "done": false, "note": null },
+    { "title": "Privacy: Firebase, Crashlytics, Facebook", "done": true, "note": "ueber offizielle Manifest-Opt-out-Flags deaktiviert, kein Bytecode-Patch noetig" },
+    { "title": "Privacy: Branch, Comscore, Segment, Google Analytics", "done": false, "note": "kein Manifest-Killswitch verfuegbar, braucht denselben RPC-Fingerprint-Ansatz wie Ad Block" },
     { "title": "Weitere Shared-Features (Lyrics, Audio-Effekte)", "done": false, "note": null },
     { "title": "Native-Screens tweaken", "done": false, "note": null },
     { "title": "Mod Settings App/Screen", "done": false, "note": null }
   ],
   "log": [
+    { "date": "2026-12-04", "text": "Privacy (Teil 1): Firebase Analytics, Crashlytics und Facebooks Advertiser-ID-Sammlung ueber ihre eigenen, offiziellen Manifest-Opt-out-Flags abgeschaltet — kein Bytecode-Patch noetig. Im finalen signierten APK bestaetigt. Branch/Comscore/Segment/Google Analytics noch offen." },
     { "date": "2026-12-04", "text": "Ad Block gebaut: 19 Spotify-eigene Ads-Esperanto-RPC-Methoden (ueber den literalen Service-Namen \"spotify.ads.esperanto.proto.*\" gefunden, nicht per Klassennamen) geben jetzt sofort null zurueck statt den Werbe-Server zu fragen. Kompletter Zyklus bis zur signierten, verifizierten APK durchgespielt." },
     { "date": "2026-12-04", "text": "No-Op-Hook end-zu-end bewiesen: Spotifys SpotifyApplication.onCreate ueber die Oberklasse p.hae1 erreicht, eine Log-Zeile eingehaengt, APK neu gebaut, aligned, mit Debug-Key signiert und verifiziert." },
     { "date": "2026-12-04", "text": "Spotify 9.2.2.2593 decompiliert: 18 dex-Dateien, 4 Architekturen, stark R8-verschleiert. Stabiler Hook-Punkt gefunden: die in AndroidManifest.xml benannte Application-Klasse behaelt ihren Namen, alles darunter wird jede Version neu verschleiert." },

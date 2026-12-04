@@ -150,6 +150,33 @@ so that produced invalid smali. Fixed in `patch_ad_calls.py` to insert right aft
 instead — worth remembering for any script that edits inside an existing method body, not just
 appending a call after one (like the boot hook does).
 
+## Privacy — done for Firebase/Crashlytics/Facebook, Branch still open
+
+Much lower-risk than the ad-block patch: Firebase Analytics, Crashlytics and the Facebook SDK each
+ship an **official, documented manifest meta-data opt-out** — no bytecode patching needed, no risk
+of breaking an unrelated code path, just flipping flags the SDKs themselves already read:
+
+- `firebase_crashlytics_collection_enabled` was `true` → set to `false`.
+- `firebase_analytics_collection_deactivated` (absent, defaults to collecting) → added, `true`.
+- `firebase_performance_collection_enabled` (absent) → added, `false`.
+- `com.facebook.sdk.AdvertiserIDCollectionEnabled` (absent, defaults to collecting) → added,
+  `false`. (`AutoInitEnabled` and `AutoLogAppEventsEnabled` were already `false` out of the box —
+  Spotify ships Facebook Login/Share only, not Facebook analytics.)
+
+Rebuilt, aligned, signed, verified, and confirmed with `aapt dump xmltree` on the *final signed
+APK* that all four flags compiled through correctly.
+
+**Branch (`io.branch.referral`) has no equivalent manifest-only killswitch** — its SDK needs an
+explicit `Branch.disableTracking(true)` code call, and its entry class wasn't found at the
+expected smali path in this build (worth re-checking whether Spotify's Android app actually calls
+into it at all, or it's a vestigial dependency), so it's left alone for now rather than guessed at
+without a device to verify against.
+
+Comscore, Segment and Google Analytics/Ads/Doubleclick (also covered by iOS's `Privacy.x`) don't
+have manifest-level opt-outs the way Firebase/Facebook do — if they turn out to be live in this
+build at all, blocking them needs the same request-fingerprinting approach as the ad calls, not
+this one. Not attempted yet.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android
