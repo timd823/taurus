@@ -32,11 +32,13 @@ static const NSTimeInterval kSpinnerCheck = 0.6;
 static const NSTimeInterval kTapTrust = 1.2;
 
 static char kPreviousKey, kNextKey, kPlayKey, kGlyphKey, kTakeKey, kRemainingKey;
-static __weak UIView *sg_playView;
-static __weak UIButton *sg_playButton;
+// Every play glyph the player has, the regular player's and the DJ's, which can both be alive at once:
+// each follows the state. With one glyph remembered, the last laid out, the other kept the symbol it
+// had and showed play while the song played.
+static NSHashTable<SGRGlyphView *> *sg_playGlyphs;
 static CFTimeInterval sg_tappedUntil;
 static BOOL sg_tappedPaused;
-static __weak SGRGlyphView *sg_playGlyph;
+static __weak SGRGlyphView *sg_tappedGlyph;
 static __weak UIView *sg_controlsHost;
 
 void SGRPlayerVanish(UIView *view) {
@@ -129,33 +131,50 @@ static NSString *symbolFor(BOOL paused) {
     return paused ? @"play.fill" : @"pause.fill";
 }
 
-static void refreshPlayGlyph(BOOL animated) {
-    SGRGlyphView *glyph = sg_playGlyph;
-    SPTPlayerState *state = SGPlayerState();
-    if (!glyph || !state) return;
-    glyph.alpha = spinnerShowing(sg_playButton) ? 0 : 1;
-    CFTimeInterval now = CACurrentMediaTime();
-    if (now < sg_tappedUntil) {
+static void refreshGlyph(SGRGlyphView *glyph, SPTPlayerState *state, BOOL animated) {
+    // The glyph lives inside the play button's UIButton, next to its spinner.
+    UIView *button = glyph.superview;
+    glyph.alpha = [button isKindOfClass:UIButton.class] && spinnerShowing((UIButton *)button) ? 0 : 1;
+    if (glyph == sg_tappedGlyph && CACurrentMediaTime() < sg_tappedUntil) {
         if (state.isPaused != sg_tappedPaused) return;
         sg_tappedUntil = 0;
     }
-    [glyph setSymbol:symbolFor(state.isPaused) animated:animated];
+    [glyph setSymbol:symbolFor(state.isPaused) animated:animated && glyph.window != nil];
+}
+
+static void refreshPlayGlyph(BOOL animated) {
+    SPTPlayerState *state = SGPlayerState();
+    if (!state) return;
+    for (SGRGlyphView *glyph in sg_playGlyphs.allObjects) refreshGlyph(glyph, state, animated);
 }
 
 // The player's state reaches the glyph a beat after the tap (the request goes through the player core
 // and comes back as a state), which read as a slow button; Spotify's own disc turns at the touch. So the
 // glyph turns at the touch too, to the opposite of what it shows, and the state settles it after.
-static void playTapped(void) {
-    SGRGlyphView *glyph = sg_playGlyph;
+static void playTapped(SGRGlyphView *glyph) {
     if (!glyph || glyph.alpha == 0) return;
+    sg_tappedGlyph = glyph;
     sg_tappedPaused = ![glyph.symbol isEqualToString:@"play.fill"];
     sg_tappedUntil = CACurrentMediaTime() + kTapTrust;
     [glyph setSymbol:symbolFor(sg_tappedPaused) animated:YES];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapTrust * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ refreshPlayGlyph(YES); });
 }
 
+// The play button itself: by its identifier, or in the DJ's units, which drop it, by its class. Its
+// accessible name is no guide there: "play" is in "Playlist" and "Display", and it is localised.
+static UIView *playControlIn(UIView *host) {
+    UIView *play = SGRFindByIdentifier(host, @"SPTNowPlayingPlayButton", &kPlayKey);
+    if (play) return play;
+    __block UIView *found = nil;
+    SGForEachView(host, ^(UIView *view) {
+        if (found || view.hidden || view.alpha < 0.01) return;
+        if ([NSStringFromClass(view.class) hasSuffix:@"PlayButtonView"]) found = view;
+    });
+    return found;
+}
+
 static void playGlyph(UIView *host) {
-    UIView *play = controlIn(host, @"SPTNowPlayingPlayButton", &kPlayKey, @[@"play", @"pause"]);
+    UIView *play = playControlIn(host);
     if (!play) {
         logMissing(@"SPTNowPlayingPlayButton");
         return;
@@ -190,10 +209,9 @@ static void playGlyph(UIView *host) {
     // Inside the button, over the disc it replaces, so it follows the button's own press.
     SGRGlyphView *glyph = glyphFor(play, symbolFor(state.isPaused), kPlayGlyphSize);
     keepOnTop(glyph, button);
-    sg_playView = play;
-    sg_playButton = button;
-    sg_playGlyph = glyph;
-    refreshPlayGlyph(NO);
+    if (!sg_playGlyphs) sg_playGlyphs = [NSHashTable weakObjectsHashTable];
+    [sg_playGlyphs addObject:glyph];
+    refreshGlyph(glyph, state, NO);
 
     static dispatch_once_t once;
     dispatch_once(&once, ^{ SGLog(@"redesign player: play glyph over %@ (disc %@), spinner %@", NSStringFromClass(play.class), disc ? @"suppressed" : @"replaced by fallback", spinnerShowing(button) ? @"showing" : @"hidden"); });
@@ -222,6 +240,7 @@ void SGRPlayerStyleControlsHost(UIView *host) {
 - (void)viewDidLayoutSubviews {
     %orig;
     SGRPlayerStyleControlsHost(((UIViewController *)self).viewIfLoaded);
+    SGRDJLyricsNoteUnit((UIViewController *)self);
 }
 %end
 
@@ -229,6 +248,7 @@ void SGRPlayerStyleControlsHost(UIView *host) {
 - (void)viewDidLayoutSubviews {
     %orig;
     SGRPlayerStyleControlsHost(((UIViewController *)self).viewIfLoaded);
+    SGRDJLyricsNoteUnit((UIViewController *)self);
 }
 %end
 
@@ -242,7 +262,7 @@ void SGRPlayerStyleControlsHost(UIView *host) {
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
     // The first state can land after the controls laid out, which left the disc for want of one.
-    if (!sg_playGlyph) [sg_controlsHost setNeedsLayout];
+    if (!sg_playGlyphs.count) [sg_controlsHost setNeedsLayout];
     refreshPlayGlyph(YES);
     // Spotify raises its spinner a moment after loading changes. Do not schedule another main-thread
     // pass for play/pause, shuffle, Canvas and context updates that cannot change the spinner.
@@ -275,8 +295,9 @@ static UILabel *monospaced(UIView *host, NSString *identifier, const void *findK
 %hook _TtC28EncoreConsumerMobile_BaseKit14PlayButtonView
 - (void)uiButtonTapped {
     %orig;
-    if ((UIView *)self != sg_playView) return;
-    playTapped();
+    SGRGlyphView *glyph = objc_getAssociatedObject(self, &kGlyphKey);
+    if (!glyph || ![sg_playGlyphs containsObject:glyph]) return;
+    playTapped(glyph);
     static dispatch_once_t once;
     dispatch_once(&once, ^{ SGLog(@"redesign player: play glyph turned at the tap"); });
 }

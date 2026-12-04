@@ -59,6 +59,9 @@ BOOL SGRPlayerLyricsOpen(void);
 BOOL SGRDJLyricsOpen(void);
 void SGRDJLyricsToggle(UIView *footer);
 void SGRDJLyricsDismiss(void);
+// Each DJ unit's layout pass hands itself over, so the DJ's lyrics sit between its header and title.
+void SGRDJLyricsNoteUnit(UIViewController *unit);
+void SGRDJLyricsLayout(void);
 // Shows them, or puts the cover back; does nothing when there are none to show.
 void SGRPlayerToggleLyrics(void);
 void SGRPlayerLyricsChanged(void);

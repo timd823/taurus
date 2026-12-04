@@ -118,6 +118,7 @@ void SGRPlayerStyleHeaderUnit(UIViewController *unit) {
 - (void)viewDidLayoutSubviews {
     %orig;
     SGRPlayerStyleHeaderUnit((UIViewController *)self);
+    SGRDJLyricsNoteUnit((UIViewController *)self);
 }
 %end
 
