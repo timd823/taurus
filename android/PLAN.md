@@ -396,6 +396,17 @@ Spotify 9.2.2 shows word timing from `SYLLABLE_SYNCED` (2) lines: each line's `s
 (startTimeMs, endTimeMs, numChars), and the app adds numChars up to find each syllable's end (p/wgh), so
 the syllables must tile the line's text, spaces included. Translation is field 5 (language, lines).
 
+## Audio chain and music haptics — built, untested on a device
+
+From Android 9 the presets run through `DynamicsProcessing` on Spotify's session (`audio/DynamicsChain.java`):
+15 pre-EQ bands at the iOS centres (edges at the geometric middles), the bass boost folded in as a shelf,
+a one-band compressor for Late night, a limiter always, the headroom as input gain. Below 9, or if the
+device refuses it, the system Equalizer and BassBoost as before. Music haptics (`haptics/`) put a
+`Visualizer` on the same session (RECORD_AUDIO, which Spotify declares, asked for from Mod Settings) and
+`BeatDetector` finds kicks in 40–150 Hz against a running average; a hit is a one-shot vibration scaled by
+the strength. Sessions come from Spotify's AudioEffectsListener and, as a fallback, from the AudioTrack
+handed to SpeedPitch (`Effects.adopt`, newest two kept).
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

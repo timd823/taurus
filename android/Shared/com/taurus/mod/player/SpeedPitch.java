@@ -37,6 +37,11 @@ public final class SpeedPitch {
         if (audioTrack == null) return;
         track = new WeakReference<AudioTrack>(audioTrack);
         apply(audioTrack);
+        try {
+            com.taurus.mod.audio.Effects.adopt(audioTrack.getAudioSessionId());
+        } catch (Throwable ignored) {
+            // the announced session still reaches the effects
+        }
     }
 
     public static void configure(int speedPercent, int pitchPercent, boolean pitchFollowsSpeed) {

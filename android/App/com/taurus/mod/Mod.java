@@ -45,6 +45,9 @@ public final class Mod {
                 new java.io.File(appContext.getFilesDir(), "taurus"));
         LyricsPage.applyTranslation(appContext);
         Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7));
+        com.taurus.mod.haptics.MusicHaptics.install(appContext,
+                prefs.getBoolean(com.taurus.mod.haptics.MusicHaptics.KEY, false),
+                prefs.getInt(com.taurus.mod.haptics.MusicHaptics.KEY_STRENGTH, 70));
         TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false);
         redesigned = prefs.getBoolean(KEY_REDESIGN, false) && Redesign.available();
         SpeedPitch.configure(prefs.getInt(SpeedPitch.KEY_SPEED, 100), prefs.getInt(SpeedPitch.KEY_PITCH, 100),

@@ -1,7 +1,7 @@
 {
-  "overallPercent": 44,
+  "overallPercent": 49,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 18 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 20 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -110,9 +110,9 @@
     },
     {
       "title": "Audio-Effekte: 15-Band-EQ, Limiter, Kompressor",
-      "done": false,
-      "note": "Über Androids DynamicsProcessing (ab Android 9), näher an der iOS-Kette.",
-      "state": "todo",
+      "done": true,
+      "note": "Ab Android 9 über DynamicsProcessing: 15 Bänder an den iOS-Frequenzen, Bass als Shelf, Limiter immer, Kompressor für Late night. Darunter der System-Equalizer. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Audio"
     },
     {
@@ -124,9 +124,9 @@
     },
     {
       "title": "Music Haptics (Vibration im Takt)",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Androids Visualizer auf Spotifys Audio-Session erkennt Kicks und Bass, der Vibrationsmotor tippt mit; Stärke einstellbar. Braucht die Mikrofon-Berechtigung (so schützt Android den Visualizer), nichts wird aufgenommen.",
+      "state": "done",
       "area": "Audio"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Audio: volle 15-Band-Kette mit Limiter und Kompressor über Androids DynamicsProcessing (ab Android 9), Music Haptics über Androids Visualizer. Die Audio-Session kommt jetzt zusätzlich vom AudioTrack, falls Spotify sie nicht ankündigt."
+    },
     {
       "date": "2026-12-04",
       "text": "Lyrics-Übersetzung mit Gemini auf eigenem API-Key wie auf iOS. Spotify Android hat ein eigenes Übersetzungsfeld in seiner Lyrics-Antwort und zeigt es an; die Mod füllt es, auch für Spotifys eigene Lyrics."

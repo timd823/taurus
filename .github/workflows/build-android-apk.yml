@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
           javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest; do java -cp /tmp/t $t; done
+          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest; do java -cp /tmp/t $t; done
 
       - name: Download stock Spotify APK
         run: |

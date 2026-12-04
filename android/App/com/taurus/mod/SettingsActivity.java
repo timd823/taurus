@@ -16,6 +16,7 @@ import android.widget.Toast;
 import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
+import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
 import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
@@ -42,6 +43,9 @@ public final class SettingsActivity extends Activity {
     private SeekBar speedBar;
     private SeekBar pitchBar;
     private StatsPage statsPage;
+    private TextView hapticsValue;
+    private SeekBar hapticsBar;
+    private static final int REQUEST_MIC = 61;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -134,8 +138,8 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.link(this, "Listening stats", "Your top songs, artists and albums", new Open(this, PAGE_STATS)));
 
         root.addView(Ui.section(this, "Audio effects"));
-        root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output through Android's "
-                + "system equalizer, bass boost, virtualizer and reverb.", prefs.getBoolean(Mod.KEY_AUDIO, false),
+        root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output: 15 bands, compressor "
+                + "and limiter from Android 9 (DynamicsProcessing), the system equalizer below; widening and reverb.", prefs.getBoolean(Mod.KEY_AUDIO, false),
                 new AudioToggle(this)));
         presetValue = Ui.text(this, presetLabel(), 13, Ui.ACCENT, 0, Ui.dp(this, 6));
         LinearLayout presetRow = new LinearLayout(this);
@@ -145,6 +149,17 @@ public final class SettingsActivity extends Activity {
         presetRow.addView(presetValue);
         presetRow.setOnClickListener(new PresetClick(this));
         root.addView(presetRow);
+        root.addView(Ui.switchRow(this, "Music haptics", "The phone taps along with the kicks and the bass. Android guards "
+                + "listening to the music behind the microphone permission; nothing is recorded.",
+                prefs.getBoolean(MusicHaptics.KEY, false) && MusicHaptics.permitted(this), new HapticsToggle(this)));
+        hapticsValue = Ui.text(this, "", 15, Color.WHITE, Ui.dp(this, 4), 0);
+        root.addView(hapticsValue);
+        hapticsBar = new SeekBar(this);
+        hapticsBar.setMax(9);
+        hapticsBar.setProgress(Math.max(0, Math.min(9, prefs.getInt(MusicHaptics.KEY_STRENGTH, 70) / 10 - 1)));
+        hapticsBar.setOnSeekBarChangeListener(new HapticsStrength(this));
+        root.addView(hapticsBar);
+        refreshHaptics();
 
         root.addView(Ui.section(this, "Mod"));
         root.addView(Ui.button(this, "Restart Spotify", new Welcome.Restart(this)));
@@ -222,6 +237,34 @@ public final class SettingsActivity extends Activity {
         speedBar.setProgress(10);
         pitchBar.setProgress(10);
         speedChanged();
+    }
+
+    // --- music haptics -------------------------------------------------------------------------
+
+    void setHaptics(boolean on) {
+        if (on && !MusicHaptics.permitted(this) && android.os.Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[] {android.Manifest.permission.RECORD_AUDIO}, REQUEST_MIC);
+            return;
+        }
+        prefs.edit().putBoolean(MusicHaptics.KEY, on).apply();
+        refreshHaptics();
+    }
+
+    void refreshHaptics() {
+        int strength = (hapticsBar.getProgress() + 1) * 10;
+        prefs.edit().putInt(MusicHaptics.KEY_STRENGTH, strength).apply();
+        hapticsValue.setText("Strength  " + strength + " %");
+        MusicHaptics.configure(prefs.getBoolean(MusicHaptics.KEY, false) && MusicHaptics.permitted(this), strength);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != REQUEST_MIC) return;
+        boolean granted = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        prefs.edit().putBoolean(MusicHaptics.KEY, granted).apply();
+        if (!granted) Toast.makeText(this, "Music haptics need the microphone permission.", Toast.LENGTH_LONG).show();
+        showRoot();
     }
 
     // --- audio effects and developer -----------------------------------------------------------
@@ -420,6 +463,38 @@ public final class SettingsActivity extends Activity {
         @Override
         public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
             if (fromUser) owner.speedChanged();
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar bar) {}
+
+        @Override
+        public void onStopTrackingTouch(SeekBar bar) {}
+    }
+
+    private static final class HapticsToggle implements CompoundButton.OnCheckedChangeListener {
+        private final SettingsActivity owner;
+
+        HapticsToggle(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean isChecked) {
+            owner.setHaptics(isChecked);
+        }
+    }
+
+    private static final class HapticsStrength implements SeekBar.OnSeekBarChangeListener {
+        private final SettingsActivity owner;
+
+        HapticsStrength(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            if (fromUser) owner.refreshHaptics();
         }
 
         @Override
