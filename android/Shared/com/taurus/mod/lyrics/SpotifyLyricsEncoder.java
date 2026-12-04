@@ -58,13 +58,24 @@ public final class SpotifyLyricsEncoder {
         provider.string(3, l.sourceName);
         lyrics.message(4, provider);
         if (translation != null && translation.size() == l.lines.size() && translationLanguage != null) {
-            ProtoWriter t = new ProtoWriter();
-            ProtoWriter lang = new ProtoWriter();
-            lang.string(1, translationLanguage);
-            t.message(1, lang);
-            for (String s : translation) t.string(2, s == null ? "" : s);
-            lyrics.message(5, t);
+            lyrics.message(5, translation(translation, translationLanguage));
         }
         return new ProtoWriter().message(1, lyrics).toByteArray();
+    }
+
+    /** A response whose lyrics hold only a translation: the carrier LyricsHook takes the message out of. */
+    public static byte[] translationOnly(List<String> translation, String language) {
+        ProtoWriter lyrics = new ProtoWriter();
+        lyrics.message(5, translation(translation, language));
+        return new ProtoWriter().message(1, lyrics).toByteArray();
+    }
+
+    private static ProtoWriter translation(List<String> lines, String language) {
+        ProtoWriter t = new ProtoWriter();
+        ProtoWriter lang = new ProtoWriter();
+        lang.string(1, language);
+        t.message(1, lang);
+        for (String s : lines) t.string(2, s == null ? "" : s);
+        return t;
     }
 }

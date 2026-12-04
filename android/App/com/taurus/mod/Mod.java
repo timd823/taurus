@@ -43,6 +43,7 @@ public final class Mod {
         LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
         LyricsSources.configure(prefs.getString(LyricsSources.KEY_ORDER, null),
                 new java.io.File(appContext.getFilesDir(), "taurus"));
+        LyricsPage.applyTranslation(appContext);
         Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7));
         TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false);
         redesigned = prefs.getBoolean(KEY_REDESIGN, false) && Redesign.available();

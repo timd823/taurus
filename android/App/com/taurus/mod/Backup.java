@@ -15,7 +15,8 @@ import java.util.TreeMap;
 /**
  * Backup, restore and reset of Mod Settings. Everything the mod stores in its settings goes into one
  * JSON file the user saves where they like (it survives the uninstall a new signing key forces). The
- * listening stats' play log is a file of its own and stays out, as on iOS.
+ * listening stats' play log is a file of its own and stays out, as on iOS, and so does the Gemini key
+ * (LyricsPage.SECRET_PREFS), as iOS keeps it in the Keychain.
  */
 final class Backup {
     static final int REQUEST_SAVE = 51;

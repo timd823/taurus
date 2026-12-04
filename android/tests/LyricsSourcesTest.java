@@ -116,6 +116,25 @@ public final class LyricsSourcesTest {
                 "order: kept, switched off, unknown dropped, missing added");
         check(LyricsSources.format(order).equals("lrclib,-musixmatch,netease"), "order round trip");
 
+        // Gemini: request body is JSON, the reply's array is read only when its length fits
+        Method body = Class.forName("com.taurus.mod.lyrics.Translator").getDeclaredMethod("body", List.class, String.class, boolean.class);
+        body.setAccessible(true);
+        String req = (String) body.invoke(null, Arrays.asList("Hello \"world\"", ""), "de", true);
+        Object parsedReq = Json.parse(req);
+        String prompt = Json.str(parsedReq, "contents", "0", "parts", "0", "text");
+        check(prompt != null && prompt.contains("into German") && prompt.contains("exactly 2 strings"), "gemini prompt names the language and count");
+        check("low".equals(Json.str(parsedReq, "generationConfig", "thinkingConfig", "thinkingLevel")), "gemini thinking low");
+        Method read = Class.forName("com.taurus.mod.lyrics.Translator").getDeclaredMethod("read", String.class, int.class);
+        read.setAccessible(true);
+        String reply = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"[\\\"Hallo\\\",\\\"\\\"]\"}]},\"finishReason\":\"STOP\"}]}";
+        Object two = read.invoke(null, reply, 2);
+        check(two instanceof List && ((List<?>) two).get(0).equals("Hallo"), "gemini reply read");
+        check(read.invoke(null, reply, 3) == null, "gemini reply with the wrong count refused");
+
+        // translation carrier
+        java.util.Map<Integer, List<Object>> carrier = fields((byte[]) fields(SpotifyLyricsEncoder.translationOnly(Arrays.asList("a", "b"), "de")).get(1).get(0));
+        check(carrier.size() == 1 && carrier.containsKey(5), "translation carrier holds only field 5");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

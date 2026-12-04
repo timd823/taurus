@@ -37,6 +37,41 @@ public final class Http {
         }
     }
 
+    /** POST of a body; answers {status, body} (body may be null), or null when nothing came back at all. */
+    public static Object[] post(String url, Map<String, String> headers, String body, int timeoutMs) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(timeoutMs);
+            c.setReadTimeout(timeoutMs);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("User-Agent", "Taurus-Android");
+            if (headers != null) {
+                for (Map.Entry<String, String> h : headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
+            }
+            java.io.OutputStream out = c.getOutputStream();
+            out.write(body.getBytes("UTF-8"));
+            out.close();
+            int code = c.getResponseCode();
+            InputStream in = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+            String text = null;
+            if (in != null) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] b = new byte[16384];
+                int n;
+                while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                in.close();
+                text = new String(buf.toByteArray(), "UTF-8");
+            }
+            return new Object[] {code, text};
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     /** name=value&... with both sides form-encoded, in the map's order. */
     public static String query(Map<String, String> params) {
         StringBuilder sb = new StringBuilder();

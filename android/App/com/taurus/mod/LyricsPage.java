@@ -7,11 +7,16 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.Editable;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
+import com.taurus.mod.lyrics.Translator;
 import java.util.List;
 
 /**
@@ -20,6 +25,11 @@ import java.util.List;
  */
 final class LyricsPage {
     static final String KEY_WORD_BY_WORD = "lyrics_word_by_word";
+    static final String KEY_TRANSLATE = "lyrics_translate";
+    static final String KEY_TRANSLATE_LANGUAGE = "lyrics_translate_language";
+    /** The Gemini key lives in a settings file of its own, so a settings backup never carries it. */
+    static final String SECRET_PREFS = "taurus_mod_secret";
+    static final String KEY_GEMINI = "gemini_api_key";
 
     private final Activity activity;
     private final SharedPreferences prefs;
@@ -88,6 +98,39 @@ final class LyricsPage {
             row.addView(toggle);
             root.addView(row);
         }
+
+        root.addView(Ui.section(a, "Translation"));
+        root.addView(Ui.note(a, "Gemini translates each song's lines on your own API key (free at aistudio.google.com). "
+                + "Only the lyrics' text and the language go to Google. Spotify shows the translation under its lyrics."));
+        root.addView(Ui.switchRow(a, "Translate lyrics", null, prefs.getBoolean(KEY_TRANSLATE, false), new TranslateToggle(this)));
+        SharedPreferences secret = a.getSharedPreferences(SECRET_PREFS, Activity.MODE_PRIVATE);
+        root.addView(Ui.text(a, "Gemini API key", 15, Color.WHITE, Ui.dp(a, 8), 0));
+        EditText keyField = field(secret.getString(KEY_GEMINI, ""), "AIza…");
+        keyField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        keyField.addTextChangedListener(new Saver(this, secret, KEY_GEMINI));
+        root.addView(keyField);
+        root.addView(Ui.text(a, "Into language (code, e.g. de, en, es, ja)", 15, Color.WHITE, Ui.dp(a, 8), 0));
+        EditText lang = field(prefs.getString(KEY_TRANSLATE_LANGUAGE, java.util.Locale.getDefault().getLanguage()), "de");
+        lang.addTextChangedListener(new Saver(this, prefs, KEY_TRANSLATE_LANGUAGE));
+        root.addView(lang);
+    }
+
+    private EditText field(String value, String hint) {
+        EditText e = new EditText(activity);
+        e.setText(value);
+        e.setHint(hint);
+        e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.DKGRAY);
+        e.setSingleLine(true);
+        return e;
+    }
+
+    /** Hands the stored translation settings to the translator; also called at launch by Mod. */
+    static void applyTranslation(android.content.Context c) {
+        SharedPreferences p = c.getSharedPreferences(Mod.PREFS, Activity.MODE_PRIVATE);
+        SharedPreferences secret = c.getSharedPreferences(SECRET_PREFS, Activity.MODE_PRIVATE);
+        Translator.configure(p.getBoolean(KEY_TRANSLATE, false), secret.getString(KEY_GEMINI, null),
+                p.getString(KEY_TRANSLATE_LANGUAGE, null));
     }
 
     void move(int index, int by) {
@@ -134,6 +177,44 @@ final class LyricsPage {
         @Override
         public void onCheckedChanged(CompoundButton button, boolean isChecked) {
             page.toggle(index, isChecked);
+        }
+    }
+
+    private static final class TranslateToggle implements CompoundButton.OnCheckedChangeListener {
+        private final LyricsPage page;
+
+        TranslateToggle(LyricsPage page) {
+            this.page = page;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean isChecked) {
+            page.prefs.edit().putBoolean(KEY_TRANSLATE, isChecked).apply();
+            applyTranslation(page.activity);
+        }
+    }
+
+    private static final class Saver implements TextWatcher {
+        private final LyricsPage page;
+        private final SharedPreferences target;
+        private final String key;
+
+        Saver(LyricsPage page, SharedPreferences target, String key) {
+            this.page = page;
+            this.target = target;
+            this.key = key;
+        }
+
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            target.edit().putString(key, s.toString().trim()).apply();
+            applyTranslation(page.activity);
         }
     }
 

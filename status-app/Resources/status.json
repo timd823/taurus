@@ -1,7 +1,7 @@
 {
-  "overallPercent": 41,
+  "overallPercent": 44,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 17 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 18 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -82,9 +82,9 @@
     },
     {
       "title": "Lyrics-Übersetzung (Gemini, eigener Key)",
-      "done": false,
-      "note": "Nur der Lyrics-Text und die Sprache gehen an Google.",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Lyrics sources > Translation: eigener Gemini-Key, Zielsprache. Die Übersetzung erscheint in Spotifys eigener Lyrics-Ansicht. Key bleibt aus dem Backup. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Lyrics"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Lyrics-Übersetzung mit Gemini auf eigenem API-Key wie auf iOS. Spotify Android hat ein eigenes Übersetzungsfeld in seiner Lyrics-Antwort und zeigt es an; die Mod füllt es, auch für Spotifys eigene Lyrics."
+    },
     {
       "date": "2026-12-04",
       "text": "Lyrics-Quellen wie auf iOS: Musixmatch (mit Wort-Timing), NetEase (YRC) und LRCLIB, in wählbarer Reihenfolge; die erste Quelle mit getimten Lyrics gewinnt. Wortgenaue Lyrics gehen als Spotifys eigenes SYLLABLE_SYNCED-Format in Spotifys Lyrics-Ansicht. Die Suche startet schon, wenn Spotify fragt, ob ein Song Lyrics hat."
