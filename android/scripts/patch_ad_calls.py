@@ -64,6 +64,10 @@ def patch_method(full_match_text: str, header: str, body: str) -> str:
     short_circuit = (
         "\n\n    sget-boolean v0, Lcom/taurus/mod/Mod;->adBlock:Z\n\n"
         "    if-eqz v0, :taurus_ad_block_skip\n\n"
+        # Counted for the "Blocked so far" page: a field increment, no new method reference.
+        "    sget v0, Lcom/taurus/mod/adblock/Counters;->ads:I\n\n"
+        "    add-int/lit8 v0, v0, 0x1\n\n"
+        "    sput v0, Lcom/taurus/mod/adblock/Counters;->ads:I\n\n"
         "    const/4 v0, 0x0\n\n"
         "    return-object v0\n\n"
         "    :taurus_ad_block_skip\n"

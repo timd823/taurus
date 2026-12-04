@@ -26,6 +26,7 @@ echo "== patches"
 python3 "$SCRIPTS/patch_boot.py"     "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_ad_calls.py" "$WORK/dec" --apply | tail -1
 python3 "$SCRIPTS/patch_privacy.py"  "$WORK/dec" --apply
+python3 "$SCRIPTS/patch_upsell.py"   "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_lyrics.py"   "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_audio.py"    "$WORK/dec" --apply
 python3 "$SCRIPTS/patch_player.py"   "$WORK/dec" --apply

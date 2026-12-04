@@ -407,6 +407,19 @@ device refuses it, the system Equalizer and BassBoost as before. Music haptics (
 the strength. Sessions come from Spotify's AudioEffectsListener and, as a fallback, from the AudioTrack
 handed to SpeedPitch (`Effects.adopt`, newest two kept).
 
+## Hide upsells and the blocked counters — built, untested on a device
+
+Premium prompts come over Retrofit, not Esperanto: the client messaging platform (Pendragon
+`ClientMessageService/FetchMessage*`), `upsell/v1/{should,batch-should,contextual}-upsell`,
+`sellout/v2/upsell/` and `PremiumMarketingUpsellService`. `patch_upsell.py` finds Retrofit by its
+"API declarations must be interfaces." string and its proxy InvocationHandler by the field of that type,
+and puts a `RetrofitGate.gate` lookup (a Map, since classes2's method table is full and Map.get is already
+referenced there) at the top of `invoke`. `adblock/RetrofitGate.java` reads the path from the method's
+annotation toString and answers the response proto's `DEFAULT_INSTANCE`: directly for suspend funs,
+through `just()` for Rx types. Anything it can't answer that way passes. The ad and privacy gates bump
+`adblock/Counters` fields (sget/add-int/sput); the counts reach preferences when an activity pauses, and
+Mod Settings > Blocked so far shows them.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

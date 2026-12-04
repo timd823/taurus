@@ -35,6 +35,7 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_STATS = "stats";
     static final String PAGE_WELCOME = "welcome";
     static final String PAGE_LYRICS = "lyrics";
+    static final String PAGE_BLOCKED = "blocked";
 
     private SharedPreferences prefs;
     private TextView presetValue;
@@ -61,6 +62,8 @@ public final class SettingsActivity extends Activity {
             new ArtistsPage(this).show();
         } else if (PAGE_LYRICS.equals(page)) {
             new LyricsPage(this).show();
+        } else if (PAGE_BLOCKED.equals(page)) {
+            new BlockedPage(this).show();
         } else if (PAGE_WELCOME.equals(page)) {
             Welcome.show(this);
         } else if (PAGE_STATS.equals(page)) {
@@ -101,7 +104,7 @@ public final class SettingsActivity extends Activity {
     private void showRoot() {
         LinearLayout root = Ui.column(this);
         root.addView(Ui.title(this, "Taurus Mod"));
-        root.addView(Ui.note(this, "The look, Ad Block, Privacy and Lyrics apply at Spotify's next start. Everything "
+        root.addView(Ui.note(this, "The look, Ad Block, Hide upsells, Privacy and Lyrics apply at Spotify's next start. Everything "
                 + "else applies at once."));
         String newer = UpdateCheck.newerBuild(this);
         if (newer != null) {
@@ -124,8 +127,11 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.section(this, "Behaviour"));
         root.addView(Ui.switchRow(this, "Ad Block", "Blocks Spotify's ad-serving calls.",
                 prefs.getBoolean(Mod.KEY_AD_BLOCK, true), new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));
+        root.addView(Ui.switchRow(this, "Hide upsells", "Premium prompts, in-app messages and upsell offers answered "
+                + "empty.", prefs.getBoolean(Mod.KEY_HIDE_UPSELLS, true), new PlainToggle(prefs, Mod.KEY_HIDE_UPSELLS)));
         root.addView(Ui.switchRow(this, "Privacy", "Disables Comscore and spoofs the advertising ID.",
                 prefs.getBoolean(Mod.KEY_PRIVACY, true), new PlainToggle(prefs, Mod.KEY_PRIVACY)));
+        root.addView(Ui.link(this, "Blocked so far", "Ad calls, upsells and tracker calls stopped", new Open(this, PAGE_BLOCKED)));
         root.addView(Ui.switchRow(this, "Lyrics", "Lyrics from Musixmatch, NetEase and LRCLIB where Spotify has none, "
                 + "word by word where they have it.", prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
         root.addView(Ui.link(this, "Lyrics sources", "Order, sources on and off, word by word", new Open(this, PAGE_LYRICS)));

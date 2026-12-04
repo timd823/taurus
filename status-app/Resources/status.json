@@ -1,7 +1,7 @@
 {
-  "overallPercent": 49,
+  "overallPercent": 54,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 20 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 22 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -40,9 +40,9 @@
     },
     {
       "title": "Ad Block: Premium-Popups und Upsell",
-      "done": false,
-      "note": "Spotifys In-App-Messages und Upsell-Dienste stummschalten wie auf iOS.",
-      "state": "todo",
+      "done": true,
+      "note": "Spotifys In-App-Nachrichten (Pendragon), Upsell-Prüfungen und -Angebote bekommen eine leere Antwort; eigener Schalter Hide upsells.",
+      "state": "done",
       "area": "Werbung & Privatsphäre"
     },
     {
@@ -54,9 +54,9 @@
     },
     {
       "title": "Privacy: Zähler",
-      "done": false,
-      "note": "Wie viele Tracker-Aufrufe geblockt wurden, in den Mod Settings.",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Blocked so far: geblockte Werbe-, Upsell- und Tracker-Aufrufe, mit Zurücksetzen.",
+      "state": "done",
       "area": "Werbung & Privatsphäre"
     },
     {
@@ -355,6 +355,14 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Zähler für geblockte Werbe-, Upsell- und Tracker-Aufrufe."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Hide upsells: Premium-Popups, In-App-Nachrichten und Upsell-Angebote werden leer beantwortet."
+    },
     {
       "date": "2026-12-04",
       "text": "Audio: volle 15-Band-Kette mit Limiter und Kompressor über Androids DynamicsProcessing (ab Android 9), Music Haptics über Androids Visualizer. Die Audio-Session kommt jetzt zusätzlich vom AudioTrack, falls Spotify sie nicht ankündigt."

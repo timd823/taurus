@@ -8,7 +8,8 @@ than by structural search; re-check these paths still exist whenever the Spotify
 changes, same as you'd check any hardcoded reference.
 
 Both patches are gated on com.taurus.mod.Mod.privacy (the settings screen's Privacy
-toggle), so run this after whatever step adds that class, not before.
+toggle), and count what they stop in com.taurus.mod.adblock.Counters.trackers (a field
+increment: no new method reference).
 
 Manifest-only opt-outs (Firebase Analytics/Crashlytics, Facebook) are applied separately by
 editing AndroidManifest.xml directly — see PLAN.md's Privacy section — not by this script, and
@@ -31,6 +32,12 @@ COMSCORE_NEW = """.method public static start(Landroid/content/Context;)V
 
     if-eqz v0, :taurus_privacy_skip_comscore
 
+    sget v0, Lcom/taurus/mod/adblock/Counters;->trackers:I
+
+    add-int/lit8 v0, v0, 0x1
+
+    sput v0, Lcom/taurus/mod/adblock/Counters;->trackers:I
+
     return-void
 
     :taurus_privacy_skip_comscore
@@ -48,6 +55,12 @@ AD_ID_NEW = """.method public static getAdvertisingIdInfo(Landroid/content/Conte
     sget-boolean v0, Lcom/taurus/mod/Mod;->privacy:Z
 
     if-eqz v0, :taurus_privacy_skip_adid
+
+    sget v0, Lcom/taurus/mod/adblock/Counters;->trackers:I
+
+    add-int/lit8 v0, v0, 0x1
+
+    sput v0, Lcom/taurus/mod/adblock/Counters;->trackers:I
 
     new-instance v0, Lcom/google/android/gms/ads/identifier/AdvertisingIdClient$Info;
 

@@ -40,7 +40,7 @@ jobs:
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
           javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest; do java -cp /tmp/t $t; done
+          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest; do java -cp /tmp/t $t; done
 
       - name: Download stock Spotify APK
         run: |
@@ -74,16 +74,19 @@ jobs:
           A second icon, **Taurus Mod**, opens the mod's settings:
           - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through.
           - Ad Block: Spotify's ad requests are answered empty.
+          - Hide upsells: Premium prompts, in-app messages and upsell offers answered empty.
           - Privacy: Firebase, Crashlytics, Facebook, Comscore off; advertising ID zeroed.
-          - Lyrics: synced lyrics from LRCLIB when Spotify has none.
-          - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) through Android's system equalizer, bass boost, virtualizer and reverb.
+          - Blocked so far: how many ad calls, upsells and tracker calls were stopped.
+          - Lyrics: from Musixmatch, NetEase and LRCLIB in an order you choose, word by word where they have it, translated with your own Gemini key.
+          - Audio effects: the iOS presets (Hardtekk punch, Hardtekk Max, ...) as a 15-band equalizer with compressor and limiter (Android 9+), widening and reverb.
+          - Music haptics: the phone taps along with the kicks and the bass.
           - Speed and pitch: 0.5x to 2x, the pitch following the speed or on its own slider.
           - Blocked artists: their songs are skipped as they start.
           - Listening stats: top songs, artists and albums, counted on the phone; Spotify's data export can be imported.
           - Back up, restore and reset the settings; the update check shows when a newer build is out.
           - Record view trees: records Spotify's screens for the native tweaks still to come.
 
-          The look, Ad Block, Privacy and Lyrics apply at Spotify's next start; everything else immediately. Back up the settings before installing a newer build, since the uninstall clears them.
+          The look, Ad Block, Hide upsells, Privacy and Lyrics apply at Spotify's next start; everything else immediately. Back up the settings before installing a newer build, since the uninstall clears them.
 
           Built automatically from \`android/\` on branch Taurus-AndroidApp. Commit: ${GITHUB_SHA}
           NOTES

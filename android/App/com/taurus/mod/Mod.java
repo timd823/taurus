@@ -2,6 +2,8 @@ package com.taurus.mod;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.taurus.mod.adblock.Counters;
+import com.taurus.mod.adblock.RetrofitGate;
 import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.lyrics.LyricsHook;
@@ -15,6 +17,7 @@ import com.taurus.mod.tree.TreeRecorder;
 public final class Mod {
     public static final String PREFS = "taurus_mod_prefs";
     public static final String KEY_AD_BLOCK = "ad_block";
+    public static final String KEY_HIDE_UPSELLS = "hide_upsells";
     public static final String KEY_PRIVACY = "privacy";
     public static final String KEY_LYRICS = "lyrics";
     public static final String KEY_AUDIO = "audio_effects";
@@ -38,6 +41,7 @@ public final class Mod {
         SharedPreferences prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         adBlock = prefs.getBoolean(KEY_AD_BLOCK, true);
         privacy = prefs.getBoolean(KEY_PRIVACY, true);
+        RetrofitGate.install(prefs.getBoolean(KEY_HIDE_UPSELLS, true));
         lyrics = prefs.getBoolean(KEY_LYRICS, true);
         LyricsHook.enabled = lyrics;
         LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
@@ -59,6 +63,7 @@ public final class Mod {
         if (appContext instanceof android.app.Application) {
             android.app.Application app = (android.app.Application) appContext;
             TreeRecorder.install(app);
+            Counters.install(app);
             Welcome.install(app);
             if (redesigned) Redesign.install(app);
         }
