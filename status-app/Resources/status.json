@@ -132,7 +132,7 @@
     {
       "title": "Vibration auf Player-Tasten",
       "done": true,
-      "note": "Mod Settings > Vibration on controls: kurzer Tick bei Play, Pause, Skip, Shuffle, Repeat und Herz. Erkennt die Tasten an Spotifys Ressourcen-Namen, daher ohne aufgezeichnete Screens. Nicht auf Gerät getestet.",
+      "note": "Mod Settings > Vibration on controls: kurzer Tick, wenn du Play, Pause, Skip, Shuffle oder Repeat tippst, auch im großen Player (der mit Compose gezeichnet ist: der Mod hört dort auf Spotifys Player-Befehle). Skips über Bluetooth, Benachrichtigung oder Auto bleiben still. Das Herz im großen Player vibriert noch nicht. Nicht auf Gerät getestet.",
       "state": "done",
       "area": "Audio"
     },
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "CI-Fehler behoben (die Tests liefen ohne android.jar, deshalb kam seit drei Commits keine neue APK). Vibration auf Player-Tasten greift jetzt auch im großen Player."
+    },
     {
       "date": "2026-12-04",
       "text": "Titel-Infos bearbeiten (Sperrbildschirm, Benachrichtigung, Auto), Bedeutungen von Genius und Vibration auf Player-Tasten fertig. AutoMix/Crossfade als nicht machbar markiert (native Kern-Flags)."

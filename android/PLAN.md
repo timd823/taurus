@@ -456,7 +456,14 @@ parser itself with both defaults. Mod Settings > Spotify flags: Labs, the forced
 - Vibration on controls: `haptics/ControlHaptics.java` wraps each activity's Window.Callback and, after
   the touch is handled, ticks when the lifted finger is on a control named play_pause_button,
   next_button, previous_button, shuffle_button, repeat_button, heart_button, seek_*_button and the like
-  (resource names this build keeps). Compose-drawn controls would not be found.
+  (resource names this build keeps). The full player is Compose (its buttons only carry test tags such as
+  "play_pause_button" in the smali), so `patch_commands.py` also hands the construction of the player's
+  AutoValue commands (Pause, Resume, SkipToNextTrack, SkipToPrevTrack, SetShufflingContext,
+  SetRepeatingContext, SetRepeatingTrack; all in classes10, which references Map.put) to
+  `ControlHaptics.gate.put(cmd, cmd)`, right after the super call, in a local of its own. A command ticks
+  only within 600 ms of a finger lifted in Spotify's window (`lastUp` is set before the touch goes in,
+  since Compose clicks inside the dispatch) and not when the tap already ticked, so Bluetooth, the
+  notification and the car stay silent. The heart of the Compose player sends no command: no tick there.
 
 ## Open questions for later (not now)
 

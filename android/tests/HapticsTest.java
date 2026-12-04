@@ -1,4 +1,5 @@
 import com.taurus.mod.haptics.BeatDetector;
+import com.taurus.mod.haptics.ControlHaptics;
 
 public final class HapticsTest {
     static int fails = 0;
@@ -22,6 +23,12 @@ public final class HapticsTest {
     }
 
     public static void main(String[] a) {
+        // Vibration on controls: a player command right after a lifted finger ticks once.
+        check(ControlHaptics.commandTicks(10_100, 10_000, -5_000), "command 100 ms after a tap ticks");
+        check(!ControlHaptics.commandTicks(10_900, 10_000, -5_000), "command 900 ms after a tap is not the tap's");
+        check(!ControlHaptics.commandTicks(10_100, 10_000, 10_020), "the tap already ticked: no second tick");
+        check(!ControlHaptics.commandTicks(10_000, 12_000, -5_000), "command before any tap (Bluetooth): silent");
+        check(ControlHaptics.commandTicks(20_050, 20_000, 10_020), "the next tap ticks again");
         BeatDetector d = new BeatDetector();
         long t = 0;
         int hits = 0;

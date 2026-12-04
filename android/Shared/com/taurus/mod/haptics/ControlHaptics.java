@@ -20,15 +20,23 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import java.util.AbstractMap;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Vibrations on the controls, as the iOS side's ControlHaptics: a tap on play/pause, next, previous, shuffle,
  * repeat, the heart and the seek buttons answers with a short tick. The controls are found by their resource
  * names, which this Spotify keeps, under the finger as it lifts: every activity's window callback is wrapped
- * (nothing of Spotify's own listeners is replaced) and the touch is passed on first. Applies at once.
+ * (nothing of Spotify's own listeners is replaced) and the touch is passed on first.
+ *
+ * The full player is drawn by Compose, whose buttons have no resource id. Its taps all end in one of the
+ * player's command objects (pause, resume, skip, shuffle, repeat), and patch_commands.py hands each one's
+ * construction to {@link #gate}: a command a moment after a finger lifted in Spotify's window ticks too, one
+ * from Bluetooth, the notification or the car does not, and one tap never ticks twice. Applies at once.
  */
 public final class ControlHaptics {
     public static final String KEY = "control_haptics";
@@ -40,8 +48,19 @@ public final class ControlHaptics {
             "heart_button", "animated_heart_button", "add_to_button",
             "seek_backward_button", "seek_forward_button"));
 
+    /** How long after a lifted finger a player command still counts as that tap's, and one tick lasts. */
+    static final long WINDOW_MS = 600;
+
+    /**
+     * Read by the patched command constructors with sget-object (no method reference is added to Spotify's
+     * full dex files); they call put(command, command) on it.
+     */
+    public static Map gate;
+
     private static volatile boolean enabled;
     private static Context appContext;
+    private static volatile long lastUp = -WINDOW_MS * 2;
+    private static volatile long lastTick = -WINDOW_MS * 2;
     private static final int TAG = 0x7e0a0f02;
 
     private ControlHaptics() {}
@@ -50,6 +69,12 @@ public final class ControlHaptics {
         appContext = app;
         enabled = on;
         app.registerActivityLifecycleCallbacks(new Windows());
+        gate = new Commands();
+    }
+
+    /** Whether a player command built at {@code now} answers a tap: soon after a lifted finger, not yet ticked. */
+    public static boolean commandTicks(long now, long lastUp, long lastTick) {
+        return now - lastUp >= 0 && now - lastUp < WINDOW_MS && now - lastTick >= WINDOW_MS;
     }
 
     public static void configure(boolean on) {
@@ -92,6 +117,7 @@ public final class ControlHaptics {
     }
 
     static void tick() {
+        lastTick = android.os.SystemClock.uptimeMillis();
         Context c = appContext;
         Vibrator vib = c == null ? null : (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
         if (vib == null || !vib.hasVibrator()) return;
@@ -101,6 +127,25 @@ public final class ControlHaptics {
             vib.vibrate(VibrationEffect.createOneShot(12, 180));
         } else {
             vib.vibrate(12);
+        }
+    }
+
+    /** The gate the patched player commands call: raw, so javac adds no bridge methods. */
+    static final class Commands extends AbstractMap {
+        @Override
+        public Set entrySet() {
+            return Collections.EMPTY_SET;
+        }
+
+        @Override
+        public Object put(Object key, Object value) {
+            // The command is still being built: nothing of it is read, not even hashCode.
+            try {
+                if (enabled && commandTicks(android.os.SystemClock.uptimeMillis(), lastUp, lastTick)) tick();
+            } catch (Throwable ignored) {
+                // Never in the way of the player.
+            }
+            return null;
         }
     }
 
@@ -137,10 +182,16 @@ public final class ControlHaptics {
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
+            boolean up = event.getActionMasked() == MotionEvent.ACTION_UP;
+            // Before the touch goes in: Compose runs the click, and so builds the command, inside it.
+            if (up) lastUp = event.getEventTime();
             boolean handled = inner.dispatchTouchEvent(event);
-            if (enabled && event.getActionMasked() == MotionEvent.ACTION_UP) {
+            if (enabled && up) {
                 try {
-                    if (controlAt(decor, (int) event.getRawX(), (int) event.getRawY()) != null) tick();
+                    if (controlAt(decor, (int) event.getRawX(), (int) event.getRawY()) != null
+                            && event.getEventTime() - lastTick >= WINDOW_MS) {
+                        tick();
+                    }
                 } catch (Throwable ignored) {
                     // Never in the way of the touch.
                 }
