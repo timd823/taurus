@@ -2,7 +2,8 @@ name: Apply Taurus source update
 on:
   push:
     branches: [spotify-9.2.2]
-    paths: ['.github/workflows/taurus-source-bootstrap.yml']
+    
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
