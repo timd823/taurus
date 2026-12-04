@@ -2,9 +2,13 @@ package com.taurus.mod;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.Effects;
 import com.taurus.mod.lyrics.LyricsHook;
+import com.taurus.mod.player.PlayerWatch;
+import com.taurus.mod.player.SpeedPitch;
 import com.taurus.mod.redesign.Redesign;
+import com.taurus.mod.stats.ListeningStats;
 import com.taurus.mod.tree.TreeRecorder;
 
 public final class Mod {
@@ -38,9 +42,16 @@ public final class Mod {
         Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7));
         TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false);
         redesigned = prefs.getBoolean(KEY_REDESIGN, false) && Redesign.available();
+        SpeedPitch.configure(prefs.getInt(SpeedPitch.KEY_SPEED, 100), prefs.getInt(SpeedPitch.KEY_PITCH, 100),
+                prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true));
+        ListeningStats.enabled = prefs.getBoolean(ListeningStats.KEY, true);
+        ArtistBlock.install(appContext);
+        ListeningStats.install(appContext);
+        PlayerWatch.install();
         if (appContext instanceof android.app.Application) {
             android.app.Application app = (android.app.Application) appContext;
             TreeRecorder.install(app);
+            Welcome.install(app);
             if (redesigned) Redesign.install(app);
         }
     }

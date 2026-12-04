@@ -1,7 +1,7 @@
 {
-  "overallPercent": 22,
+  "overallPercent": 37,
   "updated": "2026-12-04",
-  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 9 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
+  "summary": "Jetzt gemessen an der kompletten iOS-Version (Branch spotify-9.2.2): 15 von 41 auf Android machbaren Features fertig. 9 iOS-Features gehen auf Android nicht oder werden nicht gebaut, sie zählen nicht mit. Noch nichts auf einem Gerät getestet.",
   "milestones": [
     {
       "title": "Spotify ohne Root patchen",
@@ -117,9 +117,9 @@
     },
     {
       "title": "Speed und Pitch",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "0,5x bis 2x, Pitch folgt der Geschwindigkeit oder eigener Regler. Geht nur, wenn Spotify über AudioTrack ausgibt (nicht über Oboe). Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Audio"
     },
     {
@@ -145,16 +145,16 @@
     },
     {
       "title": "Künstler blockieren",
-      "done": false,
-      "note": "Songs blockierter Künstler werden beim Start übersprungen.",
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings > Blocked artists: die Künstler des laufenden Songs blockieren; ihre Songs werden beim Start übersprungen. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Player & Bibliothek"
     },
     {
       "title": "Hörstatistik",
-      "done": false,
-      "note": "Top-Songs, -Künstler und -Alben pro Woche, Monat, Jahr; bleibt auf dem Handy.",
-      "state": "todo",
+      "done": true,
+      "note": "Top-Songs, -Künstler, -Alben pro Woche, Monat, Jahr, gesamt; Spotifys Datenexport importierbar. Nur auf dem Handy. Nicht auf Gerät getestet.",
+      "state": "done",
       "area": "Player & Bibliothek"
     },
     {
@@ -271,23 +271,23 @@
     },
     {
       "title": "Update-Check gegen GitHub-Releases",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Mod Settings zeigt oben, wenn ein neuerer Build im Pre-Release liegt.",
+      "state": "done",
       "area": "App"
     },
     {
       "title": "Backup, Wiederherstellen, Zurücksetzen",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Eine JSON-Datei; übersteht auch eine Neuinstallation.",
+      "state": "done",
       "area": "App"
     },
     {
       "title": "Willkommens-Tour beim ersten Start",
-      "done": false,
-      "note": null,
-      "state": "todo",
+      "done": true,
+      "note": "Willkommensseite mit Look-Wahl und \"Spotify neu starten\".",
+      "state": "done",
       "area": "App"
     },
     {
@@ -355,6 +355,10 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-04",
+      "text": "Neu: Künstler blockieren, Hörstatistik (mit Import von Spotifys Datenexport), Speed und Pitch, Update-Check, Backup/Wiederherstellen/Zurücksetzen, Willkommensseite und 'Spotify neu starten'. Grundlage ist ein Player-Watcher über Spotifys unverschleierten PlayerState. Komplette APK lokal gebaut und signiert, noch nicht auf einem Gerät getestet."
+    },
     {
       "date": "2026-12-04",
       "text": "Liste auf alle Features der iOS-Version umgestellt, sortiert nach Fertig, Noch zu tun und Nicht auf Android. Die Prozent zählen jetzt nur, was auf Android machbar ist; deshalb fallen sie erst einmal deutlich."

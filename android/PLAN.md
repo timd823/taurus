@@ -358,6 +358,29 @@ Not yet (the iOS redesign has more): glass search field, the redesigned player a
 decluttered Home, Library with one large title, Music-app style playlist/album/artist pages, accent
 colour. Those need recorded trees of those screens first.
 
+## Player features — built, untested on a device
+
+One watcher for every feature that wants to know what plays (`Shared/.../player/PlayerWatch.java`),
+fed by `scripts/patch_player.py`:
+
+- `com.spotify.player.model.AutoValue_PlayerState` keeps its name (the player model is public API).
+  Its private constructor ends in `sput-object p0` into `Captured.playerState`; classes2 has no free
+  method slot, so a field write, read once a second by PlayerWatch through reflection (`track()`,
+  `isPlaying()`, `isPaused()`, `positionAsOfTimestamp()`; Spotify's Optional is unwrapped through its
+  only instance field). The ContextTrack's metadata carries `artist_uri`, `artist_uri:1`, … and the names.
+- Every framework `MediaSession.setMetadata` call stores the session in `Captured.session`, so
+  `PlayerControl.skipToNext` goes through Spotify's own session (media key as the fallback).
+- `com.spotify.playbacknative.AudioTrackAdapterImpl(AudioTrack)` calls `SpeedPitch.onTrack` (classes10
+  has room); `PlaybackParams` then time-stretch or resample Spotify's output. When Spotify renders
+  through Oboe (`AudioDriver.sUsingOboe`, chosen in native code) there is no AudioTrack and the page says so.
+
+On top: Blocked artists (skipped as they start, at most 8 in a row), Listening stats (a play counts at
+30 s or half a short track; `files/taurus/plays.tsv`; Spotify's data export imports in both shapes),
+Speed and pitch (pitch follows speed by default). Mod Settings also gained the update check (the rolling
+pre-release's notes end in `Commit: <sha>`, compared with `BuildInfo.COMMIT` written by
+`build_mod_dex.sh`), backup/restore/reset as one JSON file, Restart Spotify, and the welcome page on the
+first launch. Sub pages are the same SettingsActivity with a `page` extra, so the manifest is unchanged.
+
 ## Open questions for later (not now)
 
 - Audio effects: `vendor/audio` (libbs2b, wdl/eel2) is portable C/C++ — likely buildable for Android

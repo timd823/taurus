@@ -7,18 +7,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.Switch;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.taurus.mod.artistblock.ArtistBlock;
 import com.taurus.mod.audio.AudioPreset;
 import com.taurus.mod.audio.Effects;
+import com.taurus.mod.player.SpeedPitch;
 import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
 import java.io.ByteArrayOutputStream;
@@ -26,67 +24,203 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 
+/**
+ * Mod Settings: the root page, and through the "page" extra its sub pages (Blocked artists, Listening
+ * stats). One activity for all of them, so the manifest carries a single entry.
+ */
 public final class SettingsActivity extends Activity {
+    static final String EXTRA_PAGE = "page";
+    static final String PAGE_ARTISTS = "artists";
+    static final String PAGE_STATS = "stats";
+    static final String PAGE_WELCOME = "welcome";
+
     private SharedPreferences prefs;
     private TextView presetValue;
+    private TextView speedValue;
+    private TextView pitchValue;
+    private SeekBar speedBar;
+    private SeekBar pitchBar;
+    private StatsPage statsPage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences(Mod.PREFS, MODE_PRIVATE);
+    }
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
-        int pad = dp(20);
-        root.setPadding(pad, pad, pad, pad);
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String page = getIntent().getStringExtra(EXTRA_PAGE);
+        if (PAGE_ARTISTS.equals(page)) {
+            new ArtistsPage(this).show();
+        } else if (PAGE_WELCOME.equals(page)) {
+            Welcome.show(this);
+        } else if (PAGE_STATS.equals(page)) {
+            if (statsPage == null) statsPage = new StatsPage(this);
+            statsPage.show();
+        } else {
+            showRoot();
+        }
+    }
 
-        root.addView(text("Taurus Mod", 26, Color.WHITE, 0, 0));
-        root.addView(text("The look, Ad Block, Privacy and Lyrics apply at Spotify's next start. Audio effects and the "
-                + "view tree recorder apply immediately.", 14, Color.GRAY, dp(4), dp(20)));
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == StatsPage.REQUEST_IMPORT && resultCode == RESULT_OK && data != null) {
+            if (statsPage == null) statsPage = new StatsPage(this);
+            statsPage.onPicked(data);
+        } else if ((requestCode == Backup.REQUEST_SAVE || requestCode == Backup.REQUEST_OPEN)
+                && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            try {
+                if (requestCode == Backup.REQUEST_SAVE) {
+                    Backup.save(this, data.getData());
+                    Toast.makeText(this, "Settings saved.", Toast.LENGTH_SHORT).show();
+                } else {
+                    int n = Backup.restore(this, data.getData());
+                    Toast.makeText(this, n + " settings restored. Restart Spotify for all of them to apply.",
+                            Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not do that: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+    }
 
-        root.addView(section("Look"));
-        LinearLayout look = switchRow("Redesigned UI",
-                Redesign.available() ? "Glass tab bar and now playing bar, the page showing through. Applies at Spotify's next start."
-                        : "Needs Android 12.",
-                Mod.KEY_REDESIGN, false, new PlainToggle(prefs, Mod.KEY_REDESIGN));
+    void open(String page) {
+        startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_PAGE, page));
+    }
+
+    private void showRoot() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Taurus Mod"));
+        root.addView(Ui.note(this, "The look, Ad Block, Privacy and Lyrics apply at Spotify's next start. Everything "
+                + "else applies at once."));
+        String newer = UpdateCheck.newerBuild(this);
+        if (newer != null) {
+            root.addView(Ui.section(this, "Update"));
+            root.addView(Ui.link(this, "A newer Taurus is out", "Built " + newer + ". Opens the download page.",
+                    new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+        }
+        UpdateCheck.refresh(this, new Redraw(this));
+
+        root.addView(Ui.section(this, "Look"));
+        LinearLayout look = Ui.switchRow(this, "Redesigned UI",
+                Redesign.available() ? "Glass tab bar and now playing bar, the page showing through." : "Needs Android 12.",
+                prefs.getBoolean(Mod.KEY_REDESIGN, false), new PlainToggle(prefs, Mod.KEY_REDESIGN));
         if (!Redesign.available()) {
-            View toggle = look.getChildAt(look.getChildCount() - 1);
-            ((Switch) toggle).setChecked(false);
-            toggle.setEnabled(false);
+            Ui.switchOf(look).setChecked(false);
+            Ui.switchOf(look).setEnabled(false);
         }
         root.addView(look);
 
-        root.addView(section("Behaviour"));
-        root.addView(switchRow("Ad Block", "Blocks Spotify's ad-serving calls.", Mod.KEY_AD_BLOCK, true, new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));
-        root.addView(switchRow("Privacy", "Disables Comscore and spoofs the advertising ID.", Mod.KEY_PRIVACY, true, new PlainToggle(prefs, Mod.KEY_PRIVACY)));
-        root.addView(switchRow("Lyrics", "Fetches synced lyrics from LRCLIB when Spotify has none.", Mod.KEY_LYRICS, true, new PlainToggle(prefs, Mod.KEY_LYRICS)));
+        root.addView(Ui.section(this, "Behaviour"));
+        root.addView(Ui.switchRow(this, "Ad Block", "Blocks Spotify's ad-serving calls.",
+                prefs.getBoolean(Mod.KEY_AD_BLOCK, true), new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));
+        root.addView(Ui.switchRow(this, "Privacy", "Disables Comscore and spoofs the advertising ID.",
+                prefs.getBoolean(Mod.KEY_PRIVACY, true), new PlainToggle(prefs, Mod.KEY_PRIVACY)));
+        root.addView(Ui.switchRow(this, "Lyrics", "Fetches synced lyrics from LRCLIB when Spotify has none.",
+                prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
 
-        root.addView(section("Audio effects"));
-        root.addView(switchRow("Audio effects", "Applies the preset below to Spotify's output through Android's system equalizer, bass boost, virtualizer and reverb.",
-                Mod.KEY_AUDIO, false, new AudioToggle(this)));
-        presetValue = text(presetLabel(), 13, Color.rgb(29, 185, 84), 0, dp(6));
+        root.addView(Ui.section(this, "Player"));
+        addSpeedPitch(root);
+        int blocked = ArtistBlock.list(this).size();
+        root.addView(Ui.link(this, "Blocked artists", blocked == 0 ? "None" : blocked + (blocked == 1 ? " artist" : " artists"),
+                new Open(this, PAGE_ARTISTS)));
+        root.addView(Ui.link(this, "Listening stats", "Your top songs, artists and albums", new Open(this, PAGE_STATS)));
+
+        root.addView(Ui.section(this, "Audio effects"));
+        root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output through Android's "
+                + "system equalizer, bass boost, virtualizer and reverb.", prefs.getBoolean(Mod.KEY_AUDIO, false),
+                new AudioToggle(this)));
+        presetValue = Ui.text(this, presetLabel(), 13, Ui.ACCENT, 0, Ui.dp(this, 6));
         LinearLayout presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.VERTICAL);
-        presetRow.setPadding(0, dp(8), 0, dp(8));
-        presetRow.addView(text("Preset", 17, Color.WHITE, 0, 0));
+        presetRow.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+        presetRow.addView(Ui.text(this, "Preset", 17, Color.WHITE, 0, 0));
         presetRow.addView(presetValue);
         presetRow.setOnClickListener(new PresetClick(this));
         root.addView(presetRow);
 
-        root.addView(section("Developer"));
-        root.addView(switchRow("Record view trees", "Writes each screen's view hierarchy to a file while Spotify runs, so native tweaks can be built against real screens.",
-                Mod.KEY_TREES, false, new TreeToggle(this)));
-        Button share = new Button(this);
-        share.setText("Share latest recorded tree");
-        share.setOnClickListener(new ShareClick(this));
-        root.addView(share);
+        root.addView(Ui.section(this, "Mod"));
+        root.addView(Ui.button(this, "Restart Spotify", new Welcome.Restart(this)));
+        root.addView(Ui.button(this, "Back up settings", new BackupClick(this, 0)));
+        root.addView(Ui.button(this, "Restore settings", new BackupClick(this, 1)));
+        root.addView(Ui.button(this, "Reset all settings", new BackupClick(this, 2)));
+        root.addView(Ui.button(this, "Show the welcome page", new Open(this, PAGE_WELCOME)));
+        root.addView(Ui.link(this, "Taurus on GitHub", "Build " + UpdateCheck.ownBuild(), new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
-        scroll.addView(root);
-        setContentView(scroll);
+        root.addView(Ui.section(this, "Developer"));
+        root.addView(Ui.switchRow(this, "Record view trees", "Writes each screen's view hierarchy to a file while Spotify "
+                + "runs, so native tweaks can be built against real screens.", prefs.getBoolean(Mod.KEY_TREES, false),
+                new TreeToggle(this)));
+        root.addView(Ui.button(this, "Share latest recorded tree", new ShareClick(this)));
+
+        Ui.show(this, root);
     }
+
+    // --- speed and pitch -----------------------------------------------------------------------
+
+    private void addSpeedPitch(LinearLayout root) {
+        boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
+        speedValue = Ui.text(this, "", 17, Color.WHITE, Ui.dp(this, 8), 0);
+        root.addView(speedValue);
+        speedBar = bar(prefs.getInt(SpeedPitch.KEY_SPEED, 100));
+        root.addView(speedBar);
+
+        LinearLayout followRow = Ui.switchRow(this, "Pitch follows speed",
+                "Like a record: faster is higher. Off, the speed changes and the pitch has its own slider.", follow,
+                new FollowToggle(this));
+        root.addView(followRow);
+
+        pitchValue = Ui.text(this, "", 17, Color.WHITE, Ui.dp(this, 8), 0);
+        root.addView(pitchValue);
+        pitchBar = bar(prefs.getInt(SpeedPitch.KEY_PITCH, 100));
+        root.addView(pitchBar);
+        root.addView(Ui.button(this, "Reset speed and pitch", new ResetSpeed(this)));
+        if (SpeedPitch.usingOboe()) {
+            root.addView(Ui.note(this, "Spotify plays through Oboe on this phone, which speed and pitch cannot reach."));
+        }
+        speedBar.setOnSeekBarChangeListener(new SpeedChange(this));
+        pitchBar.setOnSeekBarChangeListener(new SpeedChange(this));
+        refreshSpeed();
+    }
+
+    // 50 % to 200 % in steps of 5.
+    private SeekBar bar(int percent) {
+        SeekBar b = new SeekBar(this);
+        b.setMax(30);
+        b.setProgress(Math.max(0, Math.min(30, (percent - 50) / 5)));
+        return b;
+    }
+
+    private static int percentOf(SeekBar b) {
+        return 50 + b.getProgress() * 5;
+    }
+
+    void speedChanged() {
+        prefs.edit().putInt(SpeedPitch.KEY_SPEED, percentOf(speedBar)).putInt(SpeedPitch.KEY_PITCH, percentOf(pitchBar)).apply();
+        refreshSpeed();
+    }
+
+    void refreshSpeed() {
+        boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
+        int speed = percentOf(speedBar);
+        int pitch = follow ? speed : percentOf(pitchBar);
+        speedValue.setText("Speed  " + speed / 100f + "×");
+        pitchValue.setText("Pitch  " + pitch / 100f + "×" + (follow ? "  (follows speed)" : ""));
+        pitchBar.setEnabled(!follow);
+        pitchBar.setAlpha(follow ? 0.4f : 1f);
+        SpeedPitch.configure(speed, percentOf(pitchBar), follow);
+    }
+
+    void resetSpeed() {
+        speedBar.setProgress(10);
+        pitchBar.setProgress(10);
+        speedChanged();
+    }
+
+    // --- audio effects and developer -----------------------------------------------------------
 
     private String presetLabel() {
         int i = prefs.getInt(Mod.KEY_AUDIO_PRESET, 7);
@@ -97,10 +231,7 @@ public final class SettingsActivity extends Activity {
     void pickPreset() {
         String[] names = new String[AudioPreset.BUILT_IN.length];
         for (int i = 0; i < names.length; i++) names[i] = AudioPreset.BUILT_IN[i].name;
-        new AlertDialog.Builder(this)
-                .setTitle("Preset")
-                .setItems(names, new PresetChosen(this))
-                .show();
+        new AlertDialog.Builder(this).setTitle("Preset").setItems(names, new PresetChosen(this)).show();
     }
 
     void setPreset(int index) {
@@ -136,37 +267,99 @@ public final class SettingsActivity extends Activity {
         }
     }
 
-    private TextView text(String s, int sp, int color, int top, int bottom) {
-        TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextColor(color);
-        t.setTextSize(sp);
-        t.setPadding(0, top, 0, bottom);
-        return t;
+    void confirmReset() {
+        new AlertDialog.Builder(this)
+                .setTitle("Reset all settings?")
+                .setMessage("Every Taurus setting goes back to how it was installed, blocked artists included. "
+                        + "Listening stats are kept.")
+                .setPositiveButton("Reset", new ResetChosen(this))
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
-    private TextView section(String s) {
-        return text(s.toUpperCase(), 12, Color.rgb(29, 185, 84), dp(20), dp(4));
+    // --- listeners: named classes, d8 trips over anonymous ones in this setup --------------------
+
+    private static final class Redraw implements Runnable {
+        private final SettingsActivity owner;
+
+        Redraw(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void run() {
+            owner.runOnUiThread(new RedrawOnUi(owner));
+        }
     }
 
-    private LinearLayout switchRow(String label, String description, String key, boolean def, CompoundButton.OnCheckedChangeListener listener) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(10), 0, dp(10));
+    private static final class RedrawOnUi implements Runnable {
+        private final SettingsActivity owner;
 
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        row.addView(labels, labelParams);
-        labels.addView(text(label, 17, Color.WHITE, 0, 0));
-        labels.addView(text(description, 13, Color.GRAY, 0, 0));
+        RedrawOnUi(SettingsActivity owner) {
+            this.owner = owner;
+        }
 
-        Switch toggle = new Switch(this);
-        toggle.setChecked(prefs.getBoolean(key, def));
-        toggle.setOnCheckedChangeListener(listener);
-        row.addView(toggle);
-        return row;
+        @Override
+        public void run() {
+            if (!owner.isFinishing() && owner.getIntent().getStringExtra(EXTRA_PAGE) == null) owner.showRoot();
+        }
+    }
+
+    private static final class OpenUrl implements View.OnClickListener {
+        private final SettingsActivity owner;
+        private final String url;
+
+        OpenUrl(SettingsActivity owner, String url) {
+            this.owner = owner;
+            this.url = url;
+        }
+
+        @Override
+        public void onClick(View v) {
+            try {
+                owner.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+            } catch (Exception e) {
+                Toast.makeText(owner, url, Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private static final class BackupClick implements View.OnClickListener {
+        private final SettingsActivity owner;
+        private final int what;
+
+        BackupClick(SettingsActivity owner, int what) {
+            this.owner = owner;
+            this.what = what;
+        }
+
+        @Override
+        public void onClick(View v) {
+            if (what == 0) {
+                Backup.pickSaveTarget(owner);
+            } else if (what == 1) {
+                Backup.pickBackup(owner);
+            } else {
+                owner.confirmReset();
+            }
+        }
+    }
+
+    private static final class ResetChosen implements DialogInterface.OnClickListener {
+        private final SettingsActivity owner;
+
+        ResetChosen(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            Backup.reset(owner);
+            Effects.configure(false, 7);
+            SpeedPitch.configure(100, 100, true);
+            Toast.makeText(owner, "Settings reset. Restart Spotify for all of them to apply.", Toast.LENGTH_LONG).show();
+            owner.showRoot();
+        }
     }
 
     private static final class PlainToggle implements CompoundButton.OnCheckedChangeListener {
@@ -181,6 +374,67 @@ public final class SettingsActivity extends Activity {
         @Override
         public void onCheckedChanged(CompoundButton button, boolean isChecked) {
             prefs.edit().putBoolean(key, isChecked).apply();
+        }
+    }
+
+    private static final class Open implements View.OnClickListener {
+        private final SettingsActivity owner;
+        private final String page;
+
+        Open(SettingsActivity owner, String page) {
+            this.owner = owner;
+            this.page = page;
+        }
+
+        @Override
+        public void onClick(View v) {
+            owner.open(page);
+        }
+    }
+
+    private static final class FollowToggle implements CompoundButton.OnCheckedChangeListener {
+        private final SettingsActivity owner;
+
+        FollowToggle(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean isChecked) {
+            owner.prefs.edit().putBoolean(SpeedPitch.KEY_FOLLOW, isChecked).apply();
+            owner.refreshSpeed();
+        }
+    }
+
+    private static final class SpeedChange implements SeekBar.OnSeekBarChangeListener {
+        private final SettingsActivity owner;
+
+        SpeedChange(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            if (fromUser) owner.speedChanged();
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar bar) {}
+
+        @Override
+        public void onStopTrackingTouch(SeekBar bar) {}
+    }
+
+    private static final class ResetSpeed implements View.OnClickListener {
+        private final SettingsActivity owner;
+
+        ResetSpeed(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(View v) {
+            owner.resetSpeed();
         }
     }
 
@@ -249,9 +503,5 @@ public final class SettingsActivity extends Activity {
         public void onClick(View v) {
             owner.shareLatestTree();
         }
-    }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
     }
 }

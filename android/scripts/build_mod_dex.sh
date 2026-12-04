@@ -24,8 +24,24 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/stubs"
 javac --release 8 -d "$WORK/stubs" $(find "$ROOT/android/stubs" -name '*.java')
 
+# The commit this build is made from, for the update check (App/UpdateCheck.java). GITHUB_SHA in CI.
+COMMIT="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)}"
+mkdir -p "$WORK/gen/com/taurus/mod"
+cat > "$WORK/gen/com/taurus/mod/BuildInfo.java" <<JAVA
+package com.taurus.mod;
+
+/** Written by build_mod_dex.sh. */
+public final class BuildInfo {
+    public static final String COMMIT = "$COMMIT";
+    public static final long BUILT = $(date +%s)L;
+
+    private BuildInfo() {}
+}
+JAVA
+
 javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR:$WORK/stubs" \
-  "$APP_SRC"/com/taurus/mod/*.java $(find "$ROOT/android/Shared" "$ROOT/android/Native" "$ROOT/android/Redesigned" -name "*.java")
+  "$APP_SRC"/com/taurus/mod/*.java "$WORK/gen/com/taurus/mod/BuildInfo.java" \
+  $(find "$ROOT/android/Shared" "$ROOT/android/Native" "$ROOT/android/Redesigned" -name "*.java")
 
 D8="$ROOT/android/.tools/build-tools/d8"
 if [ ! -x "$D8" ]; then
