@@ -101,16 +101,63 @@ static UIView *controlIn(UIView *host, NSString *identifier, const void *findKey
 
 #pragma mark - previous and next
 
-static void skipGlyph(UIView *host, NSString *identifier, const void *findKey, NSString *symbol) {
-    NSArray<NSString *> *names = [identifier containsString:@"Previous"] ? @[@"previous", @"backward"] : @[@"next", @"forward"];
-    UIView *button = controlIn(host, identifier, findKey, names);
+// Spotify's icon under a glyph, gone for good: transparent, and masked by an empty layer, which Spotify
+// never sets back the way it sets the alpha back when the button is pressed or the song changes.
+static void blankIcon(UIView *view) {
+    SGRPlayerVanish(view);
+    if (![view.layer.mask.name isEqualToString:@"sg.blank"]) {
+        CALayer *blank = [CALayer layer];
+        blank.name = @"sg.blank";
+        view.layer.mask = blank;
+    }
+}
+
+// The button a view found by its name belongs to: the name can sit on the button or on a view inside it,
+// and a glyph keyed to each made two of them.
+static UIView *buttonOwning(UIView *view) {
+    for (UIView *v = view; v; v = v.superview) {
+        if (v.bounds.size.width > 120) break;
+        if ([v isKindOfClass:UIControl.class]) return v;
+    }
+    return view;
+}
+
+// The DJ's previous and next buttons, once found: every pass then puts the glyph on the same view, where
+// a search by name could land on another view of the button and give it a second glyph.
+static __weak UIView *sg_djPrevious, *sg_djNext;
+
+static void skipGlyph(UIView *host, NSString *identifier, const void *findKey, NSString *symbol, BOOL dj) {
+    BOOL previous = [identifier containsString:@"Previous"];
+    NSArray<NSString *> *names = previous ? @[@"previous", @"backward"] : @[@"next", @"forward"];
+    static Class icon;
+    if (!icon) icon = NSClassFromString(@"SPTEncoreIconView");
+    UIView *button = nil;
+    if (dj) {
+        UIView *known = previous ? sg_djPrevious : sg_djNext;
+        if (known && [known isDescendantOfView:host]) button = known;
+    }
+    if (!button) button = controlIn(host, identifier, findKey, names);
+    if (dj && button) {
+        // The DJ's buttons are not built like the player's: their first subview is not where the icon is,
+        // and can be clear until the first press, which left the glyph unseen and then two icons in one.
+        // So the glyph goes on the button itself, over every icon inside it.
+        button = buttonOwning(button);
+        if (previous) sg_djPrevious = button;
+        else sg_djNext = button;
+        SGRGlyphView *glyph = glyphFor(button, symbol, kSkipGlyphSize);
+        SGForEachView(button, ^(UIView *view) {
+            if ([view isDescendantOfView:glyph]) return;
+            if ([view isKindOfClass:SGRGlyphView.class]) [view removeFromSuperview];
+            else if ([view isKindOfClass:icon] || [view isKindOfClass:UIImageView.class]) blankIcon(view);
+        });
+        keepOnTop(glyph, button);
+        return;
+    }
     UIView *content = button.subviews.firstObject;
     if (!content) {
         logMissing(identifier);
         return;
     }
-    static Class icon;
-    if (!icon) icon = NSClassFromString(@"SPTEncoreIconView");
     SGRGlyphView *glyph = glyphFor(button, symbol, kSkipGlyphSize);
     SGForEachView(content, ^(UIView *view) {
         if (view != glyph && ([view isKindOfClass:icon] || [view isKindOfClass:UIImageView.class])) SGRPlayerVanish(view);
@@ -221,8 +268,9 @@ void SGRPlayerStyleControlsHost(UIView *host) {
     if (!host) return;
     [SGRowIn(host) layoutIfNeeded];
     sg_controlsHost = host;
-    skipGlyph(host, @"SPTNowPlayingPreviousTrackButton", &kPreviousKey, @"backward.fill");
-    skipGlyph(host, @"SPTNowPlayingNextTrackButton", &kNextKey, @"forward.fill");
+    BOOL dj = [NSStringFromClass(host.nextResponder.class) containsString:@"DJM"];
+    skipGlyph(host, @"SPTNowPlayingPreviousTrackButton", &kPreviousKey, @"backward.fill", dj);
+    skipGlyph(host, @"SPTNowPlayingNextTrackButton", &kNextKey, @"forward.fill", dj);
     playGlyph(host);
 }
 

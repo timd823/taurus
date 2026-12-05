@@ -3,6 +3,11 @@
 // header and its title, so the header, the title, the slider, the controls and the footer stay as they
 // are and keep working, the way the regular player keeps its controls under its lyrics. The artwork
 // shows through blurred and the edges fade into the player, rather than a black sheet over everything.
+//
+// The blur is heavy and darkened, as the regular player keeps its background dark enough for white text:
+// the DJ's artwork is often bright. Its edges fade through masks on the blur and the dim themselves: a
+// mask on a view above a UIVisualEffectView stops it from blurring, which left the artwork clear behind
+// the lyrics and drew a black frame for an instant as the surface came up.
 #import "Core/SGCore.h"
 #import "Redesigned/Lyrics/SGRKaraokeView.h"
 #import "Shared/Lyrics/Lyrics.h"
@@ -12,14 +17,45 @@
 // The surface never reaches below this share of the window: the DJ's title starts at about two thirds.
 static const CGFloat kLowestShare = 0.64;
 static const CGFloat kFade = 28;
+// How dark the surface gets over the blur, and how long it takes to come up.
+static const CGFloat kDim = 0.38;
+static const NSTimeInterval kAppear = 0.25;
 
 static __weak UIView *sg_djHeaderUnit, *sg_djInformationUnit, *sg_djHeadUnit;
 
+// A view whose layer is a gradient, to fade the edges of what it masks.
+@interface SGRDJLyricsFade : UIView
+- (void)fitTo:(CGRect)bounds;
+@end
+
+@implementation SGRDJLyricsFade
++ (Class)layerClass { return CAGradientLayer.class; }
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if (!(self = [super initWithFrame:frame])) return nil;
+    self.userInteractionEnabled = NO;
+    ((CAGradientLayer *)self.layer).colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor,
+                                               (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
+    return self;
+}
+
+// A mask is outside the view tree and gets no layout pass of its own, so the panel sizes it here.
+- (void)fitTo:(CGRect)bounds {
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.frame = bounds;
+    CGFloat edge = bounds.size.height > 0 ? MIN(0.25, kFade / bounds.size.height) : 0;
+    ((CAGradientLayer *)self.layer).locations = @[@0, @(edge), @(1 - edge), @1];
+    [CATransaction commit];
+}
+@end
+
 @interface SGRDJLyricsPanel : UIView <SGPlayerStateObserver>
 @property (nonatomic, strong) UIVisualEffectView *blur;
-@property (nonatomic, strong) CAGradientLayer *fade;
+@property (nonatomic, strong) UIView *dim;
 @property (nonatomic, strong) SGRKaraokeView *lines;
 @property (nonatomic, strong) UILabel *status;
+- (void)appear;
 @end
 
 static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
@@ -54,16 +90,19 @@ static CGRect panelFrame(UIWindow *window) {
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.backgroundColor = UIColor.clearColor;
 
-    _blur = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThinMaterialDark]];
-    _blur.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    // Without an effect until it is shown: the blur comes in by its effect, never by an alpha, which a
+    // UIVisualEffectView draws as a grey sheet instead of a blur.
+    _blur = [[UIVisualEffectView alloc] initWithEffect:nil];
     _blur.frame = self.bounds;
+    _blur.maskView = [[SGRDJLyricsFade alloc] initWithFrame:self.bounds];
     [self addSubview:_blur];
 
-    // Soft top and bottom edges, so the surface melts into the DJ's header and title.
-    _fade = [CAGradientLayer layer];
-    _fade.colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor,
-                     (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
-    self.layer.mask = _fade;
+    _dim = [[UIView alloc] initWithFrame:self.bounds];
+    _dim.backgroundColor = [UIColor colorWithWhite:0 alpha:kDim];
+    _dim.userInteractionEnabled = NO;
+    _dim.alpha = 0;
+    _dim.maskView = [[SGRDJLyricsFade alloc] initWithFrame:self.bounds];
+    [self addSubview:_dim];
 
     UISwipeGestureRecognizer *down = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(closeLyrics)];
     down.direction = UISwipeGestureRecognizerDirectionDown;
@@ -91,15 +130,24 @@ static CGRect panelFrame(UIWindow *window) {
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    CGSize size = self.bounds.size;
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.fade.frame = self.bounds;
-    CGFloat edge = size.height > 0 ? MIN(0.25, kFade / size.height) : 0;
-    self.fade.locations = @[@0, @(edge), @(1 - edge), @1];
-    [CATransaction commit];
+    // Soft top and bottom edges, so the surface melts into the DJ's header and title.
+    for (UIView *view in @[self.blur, self.dim]) {
+        view.frame = self.bounds;
+        [(SGRDJLyricsFade *)view.maskView fitTo:view.bounds];
+    }
     self.lines.frame = self.bounds;
     self.status.frame = CGRectInset(self.bounds, 32, 0);
+}
+
+- (void)appear {
+    self.lines.alpha = 0;
+    self.status.alpha = 0;
+    [UIView animateWithDuration:kAppear delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
+        self.blur.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterialDark];
+        self.dim.alpha = 1;
+        self.lines.alpha = 1;
+        self.status.alpha = 1;
+    } completion:nil];
 }
 
 - (void)updateStatus {
@@ -162,6 +210,7 @@ void SGRDJLyricsToggle(UIView *footer) {
     NSString *track = SGKaraokePlayingTrack();
     if (track.length && !SGKaraokeLinesForTrack(track) && !SGKaraokeLooking(track)) SGKaraokeRequestLyrics(track);
     [panel updateStatus];
+    [panel appear];
     SGRPlayerLyricsChanged();
     SGLog(@"redesign DJ: lyrics opened for %@ in %@", track, NSStringFromCGRect(panel.frame));
 }
