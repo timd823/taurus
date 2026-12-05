@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.1.1",
+          "date": "2026-12-05T01:33:49Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.1-spotify-9.2.2/Taurus-1.1.1.ipa",
+          "size": 125135810,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.1.0",
           "date": "2026-12-05T00:29:39Z",
           "localizedDescription": "Pre-release.\n\nEverything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.\n\nFeatures\n• search for updates in Mod Settings: it looks on GitHub for a newer release or pre-release, says what it changes or that this build is the newest, and hands it to FlareStore, SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay; every other build is under All versions\n• FlareStore in the update search: the IPA's link is copied and FlareStore opened, to install it from there\n• a Taurus source for FlareStore, Feather, SideStore, AltStore and ESign, rewritten by the build after every release and pre-release, so a new build shows there as an update\n• the app shows Taurus's version (1.1.0) instead of Spotify's (9.2.2), so sideloaders tell the builds apart; Spotify itself still reads and sends 9.2.2\n\nFixes\n• DJ lyrics: shown on the DJ's artwork between its header and title, with its title, slider, controls and footer still usable, and a note while the DJ is talking\n• DJ lyrics: behind them is the song's cover blurred, darkened and slowly turning, the way the player draws its Fluid background, so they read as well as a regular song's; they come up without a black flash\n• DJ: the previous and next buttons are drawn once each, from the first song on, instead of invisible at first and doubled after a tap\n• the play button's symbol keeps in step with playback in both the regular and the DJ player, instead of showing play while a song plays\n• Taurus update available shows in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search\n\nPerformance\n• Spotify sleeps in the background again: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked\n• Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set",
@@ -96,11 +104,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.1.0",
-      "versionDate": "2026-12-05T00:29:39Z",
-      "versionDescription": "Pre-release.\n\nEverything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.\n\nFeatures\n• search for updates in Mod Settings: it looks on GitHub for a newer release or pre-release, says what it changes or that this build is the newest, and hands it to FlareStore, SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay; every other build is under All versions\n• FlareStore in the update search: the IPA's link is copied and FlareStore opened, to install it from there\n• a Taurus source for FlareStore, Feather, SideStore, AltStore and ESign, rewritten by the build after every release and pre-release, so a new build shows there as an update\n• the app shows Taurus's version (1.1.0) instead of Spotify's (9.2.2), so sideloaders tell the builds apart; Spotify itself still reads and sends 9.2.2\n\nFixes\n• DJ lyrics: shown on the DJ's artwork between its header and title, with its title, slider, controls and footer still usable, and a note while the DJ is talking\n• DJ lyrics: behind them is the song's cover blurred, darkened and slowly turning, the way the player draws its Fluid background, so they read as well as a regular song's; they come up without a black flash\n• DJ: the previous and next buttons are drawn once each, from the first song on, instead of invisible at first and doubled after a tap\n• the play button's symbol keeps in step with playback in both the regular and the DJ player, instead of showing play while a song plays\n• Taurus update available shows in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search\n\nPerformance\n• Spotify sleeps in the background again: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked\n• Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.0-spotify-9.2.2/Taurus-1.1.0.ipa",
-      "size": 125135805,
+      "version": "1.1.1",
+      "versionDate": "2026-12-05T01:33:49Z",
+      "versionDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.1-spotify-9.2.2/Taurus-1.1.1.ipa",
+      "size": 125135810,
       "appPermissions": {}
     }
   ],
