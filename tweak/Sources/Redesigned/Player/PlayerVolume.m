@@ -85,6 +85,12 @@ static UIImageView *glyph(NSString *symbol) {
                                        context:&kSessionContext];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(refreshFromSystem)
                                                name:UIApplicationDidBecomeActiveNotification object:nil];
+    // The poll is for the volume buttons' steps the session reports late; nobody sees the row from the
+    // background, where a phone locked on the player kept it waking Spotify four times a second.
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(holdPoll)
+                                               name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resumePoll)
+                                               name:UIApplicationWillEnterForegroundNotification object:nil];
 
     self.isAccessibilityElement = YES;
     self.accessibilityLabel = @"Volume";
@@ -134,6 +140,14 @@ static UIImageView *glyph(NSString *symbol) {
         return;
     }
     dispatch_async(dispatch_get_main_queue(), ^{ [self refreshFromSystem]; });
+}
+
+- (void)holdPoll {
+    _poll.fireDate = NSDate.distantFuture;
+}
+
+- (void)resumePoll {
+    _poll.fireDate = [NSDate date];
 }
 
 - (void)refreshFromSystem {
@@ -222,6 +236,7 @@ static UIImageView *glyph(NSString *symbol) {
     _poll = [NSTimer timerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) { [weakSelf refreshFromSystem]; }];
     _poll.tolerance = 0.1;
     [NSRunLoop.mainRunLoop addTimer:_poll forMode:NSRunLoopCommonModes];
+    if (UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) [self holdPoll];
 }
 
 // Prevent the player from stealing volume swipe gesture.

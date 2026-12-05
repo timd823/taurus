@@ -6,6 +6,7 @@
 
 * draw the DJ's previous and next buttons once each, from the first song on, instead of invisible at first and doubled after a tap
 * blur and darken the artwork behind DJ lyrics so they read as well as a regular song's, and bring the surface up without a black flash
+* let Spotify sleep in the background: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked, and Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set
 
 ## 1.0.6 (2026-12-04)
 

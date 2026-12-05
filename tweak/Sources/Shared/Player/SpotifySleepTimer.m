@@ -3,8 +3,8 @@
 // player core keeps that timer and pauses at its end; this only reads it off the player's state
 // (SPTPlayerState's sleepTimer, Headers/SPTPlayer.h) and never pauses or changes anything of Spotify's.
 //
-// A check four times a second runs while Spotify plays, or while one of its timers is followed or has just
-// gone off; a player state observer starts and stops it. Over the last seconds before the time, or before
+// A check four times a second runs while one of Spotify's timers is set, followed or has just gone off, and
+// one every two seconds while Spotify plays without one; a player state observer starts and stops it. Over the last seconds before the time, or before
 // the end of the track, the gain comes down. Once the timer is up (its time came, the track it ended changed,
 // Spotify paused or dropped the timer within a couple of seconds of its end) the gain stays down until
 // Spotify's pause has landed and comes back a second later, or 5 s on without a pause. A timer canceled or
@@ -29,6 +29,10 @@ static NSString *const kSpotifyFadeFlag = @"ios-feature-sleeptimer.enable_fade_o
 // SPTSleepTimer's types.
 static const NSUInteger kAtTime = 1, kEndOfTrack = 2;
 static const NSTimeInterval kCheckEvery = 0.25;
+// While Spotify plays with no timer of its set: the state observers are not told of a timer (PlayerState.x
+// keys on the track, the context and play/pause), so it is looked for, but slowly, as the fade takes far
+// longer than this to begin. Four checks a second throughout every song were wake ups for nothing.
+static const NSTimeInterval kLookEvery = 2;
 // A timer that goes away, or a track that changes, this close to the end means the timer went off.
 static const NSTimeInterval kUpWithin = 2;
 static const NSTimeInterval kRestoreAfter = 1;
@@ -112,16 +116,29 @@ static void follow(SPTPlayerState *state, NSString *key, NSUInteger type, NSDate
 
 static void check(void);
 
-// Runs the check while Spotify plays or a timer of its needs it.
+// Whether the state carries a timer of Spotify's that has not gone off.
+static BOOL timerSet(SPTPlayerState *state) {
+    SPTSleepTimer *timer = [state respondsToSelector:@selector(sleepTimer)] ? state.sleepTimer : nil;
+    NSUInteger type = [timer respondsToSelector:@selector(type)] ? timer.type : 0;
+    if (type != kAtTime && type != kEndOfTrack) return NO;
+    NSDate *at = type == kAtTime && [timer respondsToSelector:@selector(timestamp)] ? timer.timestamp : nil;
+    if (type == kAtTime && ![at isKindOfClass:NSDate.class]) return NO;
+    NSString *key = [NSString stringWithFormat:@"%lu|%.3f", (unsigned long)type, at.timeIntervalSince1970];
+    return ![key isEqualToString:sg_wentOff];
+}
+
+// Runs the check while Spotify plays or a timer of its needs it: often while one is set, followed or has
+// just gone off, slowly while Spotify plays without one.
 static void watch(SPTPlayerState *state) {
-    BOOL needed = (state.isPlaying && !state.isPaused) || sg_following || sg_holdUntil || sg_lowered;
-    if (needed == (sg_check != nil)) return;
-    if (!needed) {
-        [sg_check invalidate];
-        sg_check = nil;
-        return;
-    }
-    sg_check = [NSTimer timerWithTimeInterval:kCheckEvery repeats:YES block:^(NSTimer *timer) { check(); }];
+    NSTimeInterval every = 0;
+    if (sg_following || sg_holdUntil || sg_lowered) every = kCheckEvery;
+    else if (state.isPlaying && !state.isPaused) every = timerSet(state) ? kCheckEvery : kLookEvery;
+    if (sg_check && sg_check.timeInterval == every) return;
+    [sg_check invalidate];
+    sg_check = nil;
+    if (every <= 0) return;
+    sg_check = [NSTimer timerWithTimeInterval:every repeats:YES block:^(NSTimer *timer) { check(); }];
+    sg_check.tolerance = every / 5;
     [NSRunLoop.mainRunLoop addTimer:sg_check forMode:NSRunLoopCommonModes];
 }
 

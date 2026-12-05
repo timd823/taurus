@@ -185,7 +185,18 @@ static void ensureMiniProgress(UIView *card) {
         sg_progressTimer = [NSTimer timerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
             if (sg_miniProgressView.window) updateMiniProgress();
         }];
+        sg_progressTimer.tolerance = 0.05;
         [NSRunLoop.mainRunLoop addTimer:sg_progressTimer forMode:NSRunLoopCommonModes];
+        // Spotify plays on in the background, and the timer with it: four wake ups a second for a line
+        // nobody sees, the whole time the phone is locked. It rests there and catches up on the way back.
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+            sg_progressTimer.fireDate = NSDate.distantFuture;
+        }];
+        [center addObserverForName:UIApplicationWillEnterForegroundNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+            sg_progressTimer.fireDate = [NSDate date];
+        }];
+        if (UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) sg_progressTimer.fireDate = NSDate.distantFuture;
     }
 }
 
