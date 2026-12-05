@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.2.1",
+          "date": "2026-12-05T01:55:17Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the whole background blurs behind them, the Animated artwork or the Fill cover, the same way it does under a regular song's lyrics, instead of a coloured box in the middle of a sharp screen",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.1-spotify-9.2.2/Taurus-1.2.1.ipa",
+          "size": 125144640,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.2.0",
           "date": "2026-12-05T01:44:09Z",
           "localizedDescription": "Pre-release.\n\nFeatures\n• what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time",
@@ -112,11 +120,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.2.0",
-      "versionDate": "2026-12-05T01:44:09Z",
-      "versionDescription": "Pre-release.\n\nFeatures\n• what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.0-spotify-9.2.2/Taurus-1.2.0.ipa",
-      "size": 125144969,
+      "version": "1.2.1",
+      "versionDate": "2026-12-05T01:55:17Z",
+      "versionDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the whole background blurs behind them, the Animated artwork or the Fill cover, the same way it does under a regular song's lyrics, instead of a coloured box in the middle of a sharp screen",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.1-spotify-9.2.2/Taurus-1.2.1.ipa",
+      "size": 125144640,
       "appPermissions": {}
     }
   ],
