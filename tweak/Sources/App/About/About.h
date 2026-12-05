@@ -32,5 +32,8 @@ void SGImportSettings(void);
 // AppIcon.m: the row that opens the list of app icons, nil in a build without them (scripts/app-icons.sh).
 SGModRow *SGAppIconRow(void);
 
+// WhatsNew.x: the sheet with what changed, shown once after each update; this opens it on demand.
+void SGShowWhatsNew(void);
+
 UIViewController *SGAboutPage(void);   // the Mod page
 UIViewController *SGDeviceLogsPage(void);

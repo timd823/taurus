@@ -102,6 +102,7 @@ UIViewController *SGAboutPage(void) {
         SGSection(nil, @[
             withSymbol(SGPageRow(@"Licenses", ^UIViewController *{ return SGLicensesPage(); }), @"doc.text"),
             withSymbol(SGPageRow(@"Device logs", ^UIViewController *{ return SGDeviceLogsPage(); }), @"list.bullet.rectangle"),
+            withSymbol(SGActionRow(@"What's new", nil, ^{ SGShowWhatsNew(); }), @"sparkles"),
             withSymbol(SGActionRow(@"Welcome tour", nil, ^{ SGShowOnboarding(); }), @"map"),
         ]),
         SGSection(nil, @[

@@ -29,3 +29,4 @@ sg-audio:
 
 before-all::
 	@bash ../scripts/check-layers.sh Sources
+	@python3 ../scripts/whats-new.py ../CHANGELOG.md Sources/App/About/SGWhatsNewNotes.h

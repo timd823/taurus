@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 (2026-12-05)
+
+### Features
+
+* what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time
+
 ## 1.1.1 (2026-12-05)
 
 ### Fixes
