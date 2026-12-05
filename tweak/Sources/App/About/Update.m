@@ -136,7 +136,7 @@ void SGCheckForUpdate(void) {
 static NSString *const kInstallerKey = @"spotifyglass.update.installer";
 
 @interface SGUpdateBuild : NSObject
-@property (nonatomic, copy) NSString *version, *ipa, *page, *date;
+@property (nonatomic, copy) NSString *version, *ipa, *page, *date, *notes;
 @property (nonatomic) BOOL prerelease;
 @end
 
@@ -161,6 +161,7 @@ static NSArray<SGUpdateBuild *> *buildsFrom(NSData *data) {
         build.page = stringOr(item[@"html_url"], @"");
         build.date = stringOr(item[@"published_at"], @"");
         build.prerelease = [item[@"prerelease"] boolValue];
+        build.notes = stringOr(item[@"body"], @"");
         [builds addObject:build];
     }
     [builds sortUsingComparator:^NSComparisonResult(SGUpdateBuild *a, SGUpdateBuild *b) {
@@ -280,21 +281,25 @@ static void chooseInstaller(SGUpdateBuild *build) {
     present(sheet);
 }
 
+static NSString *kindOf(SGUpdateBuild *build) {
+    return build.prerelease ? @"Pre-release" : @"Release";
+}
+
+static NSString *dayOf(SGUpdateBuild *build) {
+    return build.date.length >= 10 ? [build.date substringToIndex:10] : @"";
+}
+
+// Every build to pick from, to install a newer one, the same again or an older one.
 static void chooseBuild(NSArray<SGUpdateBuild *> *builds) {
     NSString *current = @(SG_VERSION);
-    SGUpdateBuild *newest = builds.firstObject;
-    BOOL upToDate = !isNewer(newest.version, current);
-    NSString *message = upToDate ? [NSString stringWithFormat:@"You have Taurus %@, the newest. Any build can still be installed.", current]
-                                 : [NSString stringWithFormat:@"You have Taurus %@.", current];
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"Taurus on GitHub" message:message
+    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"All versions"
+                                                                   message:[NSString stringWithFormat:@"You have Taurus %@.", current]
                                                             preferredStyle:UIAlertControllerStyleActionSheet];
     NSUInteger shown = 0;
     for (SGUpdateBuild *build in builds) {
         if (shown++ == 10) break;
-        NSString *kind = build.prerelease ? @"Pre-release" : @"Release";
-        NSString *day = build.date.length >= 10 ? [build.date substringToIndex:10] : @"";
         NSString *mark = [build.version isEqualToString:current] ? @" · installed" : (isNewer(build.version, current) ? @" · new" : @"");
-        NSString *title = [NSString stringWithFormat:@"%@ · %@ · %@%@", build.version, kind, day, mark];
+        NSString *title = [NSString stringWithFormat:@"%@ · %@ · %@%@", build.version, kindOf(build), dayOf(build), mark];
         [sheet addAction:[UIAlertAction actionWithTitle:title style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             chooseInstaller(build);
         }]];
@@ -303,7 +308,75 @@ static void chooseBuild(NSArray<SGUpdateBuild *> *builds) {
     present(sheet);
 }
 
+// A release's notes as an alert can show them: its changelog section without the heading of the version
+// and the closing line about the IPA, lists as bullets, at most a screenful.
+static NSString *readableNotes(NSString *notes) {
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    for (NSString *raw in [notes componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        NSString *line = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!line.length || [line hasPrefix:@"## "] || [line hasPrefix:@"Unsigned IPA"]) continue;
+        if ([line hasPrefix:@"### "]) line = [@"\n" stringByAppendingString:[line substringFromIndex:4]];
+        else if ([line hasPrefix:@"* "] || [line hasPrefix:@"- "]) line = [@"• " stringByAppendingString:[line substringFromIndex:2]];
+        [lines addObject:line];
+    }
+    NSString *text = [[lines componentsJoinedByString:@"\n"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    return text.length > 900 ? [[text substringToIndex:900] stringByAppendingString:@"…"] : text;
+}
+
+// What the search found: the newest build if it is newer than this one, with what it changes and a way to
+// install it, or word that this is the newest; every build is a tap further either way.
+static void showResult(NSArray<SGUpdateBuild *> *builds) {
+    NSString *current = @(SG_VERSION);
+    SGUpdateBuild *newest = nil;
+    for (SGUpdateBuild *build in builds) {
+        // A tag that names no version is offered under All versions, never as the update.
+        if (!build.version.length || ![NSCharacterSet.decimalDigitCharacterSet characterIsMember:[build.version characterAtIndex:0]]) continue;
+        if (!newest || isNewer(build.version, newest.version)) newest = build;
+    }
+    UIAlertController *alert;
+    if (newest && isNewer(newest.version, current)) {
+        SGLog(@"update: found %@ (%@), this build is %@", newest.version, kindOf(newest), current);
+        NSString *notes = readableNotes(newest.notes);
+        NSString *message = [NSString stringWithFormat:@"%@ from %@. You have Taurus %@.%@%@", kindOf(newest), dayOf(newest), current,
+                             notes.length ? @"\n\n" : @"", notes];
+        alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Taurus %@ is available", newest.version]
+                                                    message:message preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Install" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            chooseInstaller(newest);
+        }]];
+        alert.preferredAction = alert.actions.lastObject;
+        [alert addAction:[UIAlertAction actionWithTitle:@"All versions" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            chooseBuild(builds);
+        }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"Later" style:UIAlertActionStyleCancel handler:nil]];
+    } else {
+        SGLog(@"update: up to date at %@, the newest on GitHub is %@", current, newest.version ?: @"none");
+        alert = [UIAlertController alertControllerWithTitle:@"You're up to date"
+                                                    message:[NSString stringWithFormat:@"Taurus %@ is the newest build on GitHub, releases and pre-releases alike.", current]
+                                             preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"All versions" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            chooseBuild(builds);
+        }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+    }
+    present(alert);
+}
+
+// GitHub can answer before an alert has finished coming up: the search shows at least this long, so it
+// reads as a search rather than a flicker.
+static const NSTimeInterval kSearchShownAtLeast = 0.8;
+
 void SGSearchForUpdates(void) {
+    UIAlertController *searching = [UIAlertController alertControllerWithTitle:@"Searching for updates…"
+                                                                       message:@"Asking GitHub for Taurus releases and pre-releases."
+                                                                preferredStyle:UIAlertControllerStyleAlert];
+    __block BOOL canceled = NO;
+    [searching addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
+        canceled = YES;
+    }]];
+    present(searching);
+    CFTimeInterval began = CACurrentMediaTime();
+
     NSURLSessionConfiguration *configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration;
     configuration.timeoutIntervalForRequest = 15;
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kGitHubURL]
@@ -315,15 +388,21 @@ void SGSearchForUpdates(void) {
         completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
         NSArray<SGUpdateBuild *> *builds = status == 200 ? buildsFrom(data) : nil;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (!builds) {
-                tell(@"Search for updates", [NSString stringWithFormat:@"GitHub could not be reached (%@).",
-                     error.localizedDescription ?: [NSString stringWithFormat:@"HTTP %ld", (long)status]]);
-            } else if (!builds.count) {
-                tell(@"Search for updates", @"There is no Taurus build on GitHub yet.");
-            } else {
-                chooseBuild(builds);
-            }
+        NSTimeInterval wait = MAX(0, kSearchShownAtLeast - (CACurrentMediaTime() - began));
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (canceled) return;
+            void (^answer)(void) = ^{
+                if (!builds) {
+                    tell(@"Search for updates", [NSString stringWithFormat:@"GitHub could not be reached (%@).",
+                         error.localizedDescription ?: [NSString stringWithFormat:@"HTTP %ld", (long)status]]);
+                } else if (!builds.count) {
+                    tell(@"Search for updates", @"There is no Taurus build on GitHub yet.");
+                } else {
+                    showResult(builds);
+                }
+            };
+            if (searching.presentingViewController) [searching dismissViewControllerAnimated:YES completion:answer];
+            else answer();
         });
     }] resume];
 }
