@@ -63,6 +63,12 @@ Rules:
   `version.txt` and fill `CHANGELOG.md`; `chore:`, `refactor:` and `docs:` stay out). Merging its
   release PR tags `vX.Y.Z` and attaches the `.deb`. When a task explicitly requests a version, update
   `version.txt` and `.release-please-manifest.json` together.
+- Every push to `spotify-9.2.2` builds an IPA (`.github/workflows/build-spotify-9.2.2.yml`) and publishes it
+  as the pre-release of the version in `version.txt`. The owner's rule: every new build gets a new Taurus
+  version. Before pushing app changes, bump `version.txt` and `.release-please-manifest.json` together and
+  add a `CHANGELOG.md` section for it (`## X.Y.Z (date)`, which becomes the release notes); a patch bump
+  for fixes (1.1.0 to 1.1.1), a minor one for many changes or features. Never rebuild under a version that
+  already has a release. A push that should not build (docs, notes) carries `[skip ci]` in its message.
 - Known traps: anything pushed onto Spotify's nav stack must conform to `SPTPageController`
   (`Settings/SGPage.m`). Setting `hidden` on views inside Spotify's `OverflowStackView` or its Encore
   stacks crashes, so use alpha. A `CADisplayLink` capped at 60 Hz drags the player's 120 Hz
