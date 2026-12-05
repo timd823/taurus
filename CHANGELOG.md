@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-05)
+
+### Fixes
+
+* DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read
+
 ## 1.1.0 (2026-12-05)
 
 Everything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.

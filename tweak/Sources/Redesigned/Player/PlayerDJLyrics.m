@@ -9,6 +9,10 @@
 // was behind did not do: over the DJ's artwork and talking visual it came out clear, and the lines over a
 // bright cover could hardly be read. The field is drawn by Core Animation alone, so the surface's edges can
 // fade through a mask on it without stopping a blur.
+//
+// The lines sit in a holder of their own: the karaoke view turns every sibling it has transparent while it
+// shows (it hides Spotify's own lyrics that way on the lyrics page), and as the field's sibling it took the
+// field and the dim with them, leaving the lines over the DJ's sharp artwork.
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Lyrics/SGRKaraokeView.h"
@@ -29,6 +33,7 @@ static __weak UIView *sg_djHeaderUnit, *sg_djInformationUnit, *sg_djHeadUnit;
 @property (nonatomic, strong) SGRArtworkField *field;
 @property (nonatomic, strong) UIView *dim;
 @property (nonatomic, strong) CAGradientLayer *fade;
+@property (nonatomic, strong) UIView *linesHolder;
 @property (nonatomic, strong) SGRKaraokeView *lines;
 @property (nonatomic, strong) UILabel *status;
 - (void)appear;
@@ -91,8 +96,11 @@ static CGRect panelFrame(UIWindow *window) {
     down.direction = UISwipeGestureRecognizerDirectionDown;
     [self addGestureRecognizer:down];
 
+    _linesHolder = [[UIView alloc] initWithFrame:self.bounds];
+    _linesHolder.backgroundColor = UIColor.clearColor;
+    [self addSubview:_linesHolder];
     _lines = [[SGRKaraokeView alloc] initWithFrame:CGRectZero];
-    [self addSubview:_lines];
+    [_linesHolder addSubview:_lines];
 
     _status = [UILabel new];
     _status.textColor = [UIColor colorWithWhite:1 alpha:0.75];
@@ -125,7 +133,8 @@ static CGRect panelFrame(UIWindow *window) {
     CGFloat edge = size.height > 0 ? MIN(0.25, kFade / size.height) : 0;
     self.fade.locations = @[@0, @(edge), @(1 - edge), @1];
     [CATransaction commit];
-    self.lines.frame = self.bounds;
+    self.linesHolder.frame = self.bounds;
+    self.lines.frame = self.linesHolder.bounds;
     self.status.frame = CGRectInset(self.bounds, 32, 0);
 }
 
@@ -151,6 +160,7 @@ static CGRect panelFrame(UIWindow *window) {
     NSString *track = SGKaraokePlayingTrack();
     BOOL hasLines = [SGKaraokeLinesForTrack(track) count] > 0;
     self.lines.hidden = !hasLines;
+    self.linesHolder.hidden = !hasLines;
     self.status.hidden = hasLines;
     // With no song, the DJ is talking between them.
     self.status.text = !track ? @"The DJ is talking.\nThe lyrics come with the next song." :
