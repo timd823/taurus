@@ -3,16 +3,13 @@
 // header and its title, so the header, the title, the slider, the controls and the footer stay as they
 // are and keep working, the way the regular player keeps its controls under its lyrics.
 //
-// Behind the lines is the song's cover the way the player draws its Fluid background: the Kit's artwork
-// field, blurred, its brightness capped for white text, and slowly turning. It is laid out over the whole
-// window and seen through the surface, so it lines up with a full screen background. A system blur of what
-// was behind did not do: over the DJ's artwork and talking visual it came out clear, and the lines over a
-// bright cover could hardly be read. The field is drawn by Core Animation alone, so the surface's edges can
-// fade through a mask on it without stopping a blur.
+// The surface draws nothing of its own behind the lines. While it is open the player's background, which the DJ
+// shares (the Animated clip, the Fill artwork or whichever is chosen), blurs exactly as it does under the regular
+// player's lyrics: SGRPlayerBackgroundUnderLyrics() counts the DJ's lyrics too, and SGRPlayerLyricsChanged() runs
+// on opening and closing. An own field drawn here only made a coloured window in the middle of a sharp screen.
 //
 // The lines sit in a holder of their own: the karaoke view turns every sibling it has transparent while it
-// shows (it hides Spotify's own lyrics that way on the lyrics page), and as the field's sibling it took the
-// field and the dim with them, leaving the lines over the DJ's sharp artwork.
+// shows (it hides Spotify's own lyrics that way on the lyrics page).
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Lyrics/SGRKaraokeView.h"
@@ -23,21 +20,16 @@
 // The surface never reaches below this share of the window: the DJ's title starts at about two thirds.
 static const CGFloat kLowestShare = 0.64;
 static const CGFloat kFade = 28;
-// A little darker than the player's own field still: the DJ's surface has no gradients of the player's under it.
-static const CGFloat kDim = 0.2;
 static const NSTimeInterval kAppear = 0.25;
 
 static __weak UIView *sg_djHeaderUnit, *sg_djInformationUnit, *sg_djHeadUnit;
 
 @interface SGRDJLyricsPanel : UIView <SGPlayerStateObserver>
-@property (nonatomic, strong) SGRArtworkField *field;
-@property (nonatomic, strong) UIView *dim;
 @property (nonatomic, strong) CAGradientLayer *fade;
 @property (nonatomic, strong) UIView *linesHolder;
 @property (nonatomic, strong) SGRKaraokeView *lines;
 @property (nonatomic, strong) UILabel *status;
 - (void)appear;
-- (void)showArtworkAnimated:(BOOL)animated;
 @end
 
 static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
@@ -72,20 +64,6 @@ static CGRect panelFrame(UIWindow *window) {
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.backgroundColor = UIColor.clearColor;
 
-    _field = [[SGRArtworkField alloc] initWithFrame:self.bounds];
-    _field.userInteractionEnabled = NO;
-    _field.accessibilityElementsHidden = YES;
-    _field.fluid = YES;
-    _field.fluidOpacity = SGInt(SGRKeyPlayerFluidOpacity, 100) / 100.0;
-    _field.motionHeld = SGPlayerState().isPaused;
-    [self addSubview:_field];
-    [self showArtworkAnimated:NO];
-
-    _dim = [[UIView alloc] initWithFrame:self.bounds];
-    _dim.backgroundColor = [UIColor colorWithWhite:0 alpha:kDim];
-    _dim.userInteractionEnabled = NO;
-    [self addSubview:_dim];
-
     // Soft top and bottom edges, so the surface melts into the DJ's header and title.
     _fade = [CAGradientLayer layer];
     _fade.colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor,
@@ -109,7 +87,6 @@ static CGRect panelFrame(UIWindow *window) {
     _status.numberOfLines = 0;
     [self addSubview:_status];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(linesChanged:) name:SGKaraokeLinesDidChangeNotification object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(artworkChanged:) name:SGRNowPlayingArtworkDidChangeNotification object:nil];
     SGAddPlayerStateObserver(self);
     [self updateStatus];
     return self;
@@ -123,10 +100,6 @@ static CGRect panelFrame(UIWindow *window) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGSize size = self.bounds.size;
-    // The field covers the window, as the player's does, and the surface shows its part of it.
-    UIWindow *window = self.window;
-    self.field.frame = window ? [self convertRect:window.bounds fromView:window] : self.bounds;
-    self.dim.frame = self.bounds;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     self.fade.frame = self.bounds;
@@ -138,17 +111,7 @@ static CGRect panelFrame(UIWindow *window) {
     self.status.frame = CGRectInset(self.bounds, 32, 0);
 }
 
-- (void)showArtworkAnimated:(BOOL)animated {
-    NSString *identity = nil;
-    UIImage *image = SGRNowPlayingArtwork(NULL, &identity);
-    if (image) [self.field setArtwork:image identity:identity animated:animated];
-}
-
-- (void)artworkChanged:(NSNotification *)note {
-    [self showArtworkAnimated:YES];
-}
-
-// Coming up as a whole: nothing in it is a system blur, which an alpha would turn grey.
+// The lines come up as the background blurs under them.
 - (void)appear {
     self.alpha = 0;
     [UIView animateWithDuration:kAppear delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
@@ -172,8 +135,6 @@ static CGRect panelFrame(UIWindow *window) {
 }
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
-    self.field.motionHeld = state.isPaused;
-    [self showArtworkAnimated:YES];
     NSString *track = SGKaraokePlayingTrack();
     if (track.length && !SGKaraokeLinesForTrack(track) && !SGKaraokeLooking(track)) SGKaraokeRequestLyrics(track);
     [self updateStatus];
@@ -185,6 +146,8 @@ static CGRect panelFrame(UIWindow *window) {
 @end
 
 BOOL SGRDJLyricsOpen(void) { return sg_djLyricsPanel.window != nil; }
+
+BOOL SGRPlayerBackgroundUnderLyrics(void) { return SGRPlayerLyricsOpen() || SGRDJLyricsOpen(); }
 
 void SGRDJLyricsDismiss(void) {
     [sg_djLyricsPanel removeFromSuperview];

@@ -273,7 +273,7 @@ static CAGradientLayer *fill(CAShapeLayer *shape) {
 #pragma mark - moving
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
-    BOOL blurred = SGRPlayerLyricsOpen() && SGRPlayerMotionLyricsBlurEnabled();
+    BOOL blurred = SGRPlayerBackgroundUnderLyrics() && SGRPlayerMotionLyricsBlurEnabled();
     if (blurred != _lyricsRequested) [self setBlurred:blurred animated:NO];
     [self updateMotion];
 }
@@ -485,12 +485,12 @@ void SGRPlayerVisualiserUpdate(void) {
     if (made) sg_view = [[SGRVisualiserView alloc] initWithFrame:CGRectZero];
     layOut(field);
     if (made) {
-        BOOL blurred = SGRPlayerLyricsOpen() && SGRPlayerMotionLyricsBlurEnabled();
+        BOOL blurred = SGRPlayerBackgroundUnderLyrics() && SGRPlayerMotionLyricsBlurEnabled();
         [sg_view setBlurred:blurred animated:NO];
         [sg_view appear:field.window != nil];
         SGLog(@"redesign player: visualizer on the field");
     } else {
-        BOOL blurred = SGRPlayerLyricsOpen() && SGRPlayerMotionLyricsBlurEnabled();
+        BOOL blurred = SGRPlayerBackgroundUnderLyrics() && SGRPlayerMotionLyricsBlurEnabled();
         if (blurred != sg_view.blurred) [sg_view setBlurred:blurred animated:sg_view.window != nil];
     }
 }

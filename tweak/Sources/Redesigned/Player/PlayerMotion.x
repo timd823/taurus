@@ -638,7 +638,7 @@ static NSString *currentLyricsBlurTrack(void) {
 
 static void refreshLyricsBlurForTrack(NSString *track) {
     if (!track.length) return;
-    BOOL blurred = SGRPlayerLyricsOpen() && lyricsBlurEnabledForTrack(track);
+    BOOL blurred = SGRPlayerBackgroundUnderLyrics() && lyricsBlurEnabledForTrack(track);
     [sg_motion setBlurred:blurred animated:NO];
     SGRArtworkField *field = SGRPlayerField();
     [field setLyricsBlurred:blurred animated:NO];
@@ -706,7 +706,7 @@ static void show(NSString *track, NSURL *file) {
         SGRPlayerVisualiserUpdate();
         layOut();
         holdField();
-        BOOL blurLyrics = SGRPlayerLyricsOpen() && lyricsBlurEnabledForTrack(track);
+        BOOL blurLyrics = SGRPlayerBackgroundUnderLyrics() && lyricsBlurEnabledForTrack(track);
         [sg_motion setBlurred:blurLyrics animated:NO];
         BOOL animated = seen(sg_motion);
         [motion appear:animated then:^{
@@ -719,7 +719,7 @@ static void show(NSString *track, NSURL *file) {
 
 void SGRPlayerMotionLyricsChanged(void) {
     NSString *track = currentLyricsBlurTrack();
-    BOOL blurred = SGRPlayerLyricsOpen() && lyricsBlurEnabledForTrack(track);
+    BOOL blurred = SGRPlayerBackgroundUnderLyrics() && lyricsBlurEnabledForTrack(track);
     [sg_motion setBlurred:blurred animated:NO];
     SGRArtworkField *field = SGRPlayerField();
     [field setLyricsBlurred:blurred animated:NO];
@@ -744,7 +744,7 @@ static void videoSurface(id unit, BOOL attached) {
 static BOOL beginTrack(NSString *track) {
     sg_track = track;
     sg_begun++;
-    BOOL blurLyrics = SGRPlayerLyricsOpen() && lyricsBlurEnabledForTrack(track);
+    BOOL blurLyrics = SGRPlayerBackgroundUnderLyrics() && lyricsBlurEnabledForTrack(track);
     [sg_motion setBlurred:blurLyrics animated:NO];
     [SGRPlayerField() setLyricsBlurred:blurLyrics animated:NO];
     SGRPlayerVisualiserUpdate();

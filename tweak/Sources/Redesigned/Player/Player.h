@@ -57,6 +57,8 @@ BOOL SGRPlayerLyricsAvailable(void);
 // Whether the player is showing them.
 BOOL SGRPlayerLyricsOpen(void);
 BOOL SGRDJLyricsOpen(void);
+// Lyrics are over the player's background, the regular player's or the DJ's, so it blurs the way the lyrics page has it.
+BOOL SGRPlayerBackgroundUnderLyrics(void);
 void SGRDJLyricsToggle(UIView *footer);
 void SGRDJLyricsDismiss(void);
 // Each DJ unit's layout pass hands itself over, so the DJ's lyrics sit between its header and title.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 (2026-12-05)
+
+### Fixes
+
+* DJ lyrics: the whole background blurs behind them, the Animated artwork or the Fill cover, the same way it does under a regular song's lyrics, instead of a coloured box in the middle of a sharp screen
+
 ## 1.2.0 (2026-12-05)
 
 ### Features
