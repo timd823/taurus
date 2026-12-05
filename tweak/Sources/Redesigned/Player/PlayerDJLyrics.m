@@ -1,14 +1,16 @@
 // DJ has its own element units and cannot use the regular player's cover/title layout, so its lyrics
 // get a surface of their own. It sits where the DJ's artwork and talking visual are, between the DJ's
 // header and its title, so the header, the title, the slider, the controls and the footer stay as they
-// are and keep working, the way the regular player keeps its controls under its lyrics. The artwork
-// shows through blurred and the edges fade into the player, rather than a black sheet over everything.
+// are and keep working, the way the regular player keeps its controls under its lyrics.
 //
-// The blur is heavy and darkened, as the regular player keeps its background dark enough for white text:
-// the DJ's artwork is often bright. Its edges fade through masks on the blur and the dim themselves: a
-// mask on a view above a UIVisualEffectView stops it from blurring, which left the artwork clear behind
-// the lyrics and drew a black frame for an instant as the surface came up.
+// Behind the lines is the song's cover the way the player draws its Fluid background: the Kit's artwork
+// field, blurred, its brightness capped for white text, and slowly turning. It is laid out over the whole
+// window and seen through the surface, so it lines up with a full screen background. A system blur of what
+// was behind did not do: over the DJ's artwork and talking visual it came out clear, and the lines over a
+// bright cover could hardly be read. The field is drawn by Core Animation alone, so the surface's edges can
+// fade through a mask on it without stopping a blur.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Lyrics/SGRKaraokeView.h"
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/Player/PlayerState.h"
@@ -17,45 +19,20 @@
 // The surface never reaches below this share of the window: the DJ's title starts at about two thirds.
 static const CGFloat kLowestShare = 0.64;
 static const CGFloat kFade = 28;
-// How dark the surface gets over the blur, and how long it takes to come up.
-static const CGFloat kDim = 0.38;
+// A little darker than the player's own field still: the DJ's surface has no gradients of the player's under it.
+static const CGFloat kDim = 0.2;
 static const NSTimeInterval kAppear = 0.25;
 
 static __weak UIView *sg_djHeaderUnit, *sg_djInformationUnit, *sg_djHeadUnit;
 
-// A view whose layer is a gradient, to fade the edges of what it masks.
-@interface SGRDJLyricsFade : UIView
-- (void)fitTo:(CGRect)bounds;
-@end
-
-@implementation SGRDJLyricsFade
-+ (Class)layerClass { return CAGradientLayer.class; }
-
-- (instancetype)initWithFrame:(CGRect)frame {
-    if (!(self = [super initWithFrame:frame])) return nil;
-    self.userInteractionEnabled = NO;
-    ((CAGradientLayer *)self.layer).colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor,
-                                               (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
-    return self;
-}
-
-// A mask is outside the view tree and gets no layout pass of its own, so the panel sizes it here.
-- (void)fitTo:(CGRect)bounds {
-    [CATransaction begin];
-    [CATransaction setDisableActions:YES];
-    self.frame = bounds;
-    CGFloat edge = bounds.size.height > 0 ? MIN(0.25, kFade / bounds.size.height) : 0;
-    ((CAGradientLayer *)self.layer).locations = @[@0, @(edge), @(1 - edge), @1];
-    [CATransaction commit];
-}
-@end
-
 @interface SGRDJLyricsPanel : UIView <SGPlayerStateObserver>
-@property (nonatomic, strong) UIVisualEffectView *blur;
+@property (nonatomic, strong) SGRArtworkField *field;
 @property (nonatomic, strong) UIView *dim;
+@property (nonatomic, strong) CAGradientLayer *fade;
 @property (nonatomic, strong) SGRKaraokeView *lines;
 @property (nonatomic, strong) UILabel *status;
 - (void)appear;
+- (void)showArtworkAnimated:(BOOL)animated;
 @end
 
 static __weak SGRDJLyricsPanel *sg_djLyricsPanel;
@@ -90,19 +67,25 @@ static CGRect panelFrame(UIWindow *window) {
     self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     self.backgroundColor = UIColor.clearColor;
 
-    // Without an effect until it is shown: the blur comes in by its effect, never by an alpha, which a
-    // UIVisualEffectView draws as a grey sheet instead of a blur.
-    _blur = [[UIVisualEffectView alloc] initWithEffect:nil];
-    _blur.frame = self.bounds;
-    _blur.maskView = [[SGRDJLyricsFade alloc] initWithFrame:self.bounds];
-    [self addSubview:_blur];
+    _field = [[SGRArtworkField alloc] initWithFrame:self.bounds];
+    _field.userInteractionEnabled = NO;
+    _field.accessibilityElementsHidden = YES;
+    _field.fluid = YES;
+    _field.fluidOpacity = SGInt(SGRKeyPlayerFluidOpacity, 100) / 100.0;
+    _field.motionHeld = SGPlayerState().isPaused;
+    [self addSubview:_field];
+    [self showArtworkAnimated:NO];
 
     _dim = [[UIView alloc] initWithFrame:self.bounds];
     _dim.backgroundColor = [UIColor colorWithWhite:0 alpha:kDim];
     _dim.userInteractionEnabled = NO;
-    _dim.alpha = 0;
-    _dim.maskView = [[SGRDJLyricsFade alloc] initWithFrame:self.bounds];
     [self addSubview:_dim];
+
+    // Soft top and bottom edges, so the surface melts into the DJ's header and title.
+    _fade = [CAGradientLayer layer];
+    _fade.colors = @[(id)UIColor.clearColor.CGColor, (id)UIColor.blackColor.CGColor,
+                     (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
+    self.layer.mask = _fade;
 
     UISwipeGestureRecognizer *down = [[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(closeLyrics)];
     down.direction = UISwipeGestureRecognizerDirectionDown;
@@ -118,6 +101,7 @@ static CGRect panelFrame(UIWindow *window) {
     _status.numberOfLines = 0;
     [self addSubview:_status];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(linesChanged:) name:SGKaraokeLinesDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(artworkChanged:) name:SGRNowPlayingArtworkDidChangeNotification object:nil];
     SGAddPlayerStateObserver(self);
     [self updateStatus];
     return self;
@@ -130,23 +114,36 @@ static CGRect panelFrame(UIWindow *window) {
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    // Soft top and bottom edges, so the surface melts into the DJ's header and title.
-    for (UIView *view in @[self.blur, self.dim]) {
-        view.frame = self.bounds;
-        [(SGRDJLyricsFade *)view.maskView fitTo:view.bounds];
-    }
+    CGSize size = self.bounds.size;
+    // The field covers the window, as the player's does, and the surface shows its part of it.
+    UIWindow *window = self.window;
+    self.field.frame = window ? [self convertRect:window.bounds fromView:window] : self.bounds;
+    self.dim.frame = self.bounds;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    self.fade.frame = self.bounds;
+    CGFloat edge = size.height > 0 ? MIN(0.25, kFade / size.height) : 0;
+    self.fade.locations = @[@0, @(edge), @(1 - edge), @1];
+    [CATransaction commit];
     self.lines.frame = self.bounds;
     self.status.frame = CGRectInset(self.bounds, 32, 0);
 }
 
+- (void)showArtworkAnimated:(BOOL)animated {
+    NSString *identity = nil;
+    UIImage *image = SGRNowPlayingArtwork(NULL, &identity);
+    if (image) [self.field setArtwork:image identity:identity animated:animated];
+}
+
+- (void)artworkChanged:(NSNotification *)note {
+    [self showArtworkAnimated:YES];
+}
+
+// Coming up as a whole: nothing in it is a system blur, which an alpha would turn grey.
 - (void)appear {
-    self.lines.alpha = 0;
-    self.status.alpha = 0;
+    self.alpha = 0;
     [UIView animateWithDuration:kAppear delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{
-        self.blur.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemThickMaterialDark];
-        self.dim.alpha = 1;
-        self.lines.alpha = 1;
-        self.status.alpha = 1;
+        self.alpha = 1;
     } completion:nil];
 }
 
@@ -165,6 +162,8 @@ static CGRect panelFrame(UIWindow *window) {
 }
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
+    self.field.motionHeld = state.isPaused;
+    [self showArtworkAnimated:YES];
     NSString *track = SGKaraokePlayingTrack();
     if (track.length && !SGKaraokeLinesForTrack(track) && !SGKaraokeLooking(track)) SGKaraokeRequestLyrics(track);
     [self updateStatus];
