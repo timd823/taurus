@@ -30,6 +30,30 @@ static NSString *stringOr(id value, NSString *fallback) {
     return [value isKindOfClass:NSString.class] ? value : fallback;
 }
 
+// The version a release's tag names, taurus-1.0.5-spotify-9.2.2 or v1.0.5; nil for any other tag. Read as
+// it stood, the whole tag, taurus-1.0.6-... counted as 0.0.6 and no release was ever newer than this build.
+static NSString *versionOfTag(NSString *tag) {
+    NSString *version = nil;
+    NSRange spotify = [tag rangeOfString:@"-spotify"];
+    if ([tag hasPrefix:@"taurus-"] && spotify.location != NSNotFound && spotify.location > 7) {
+        version = [tag substringWithRange:NSMakeRange(7, spotify.location - 7)];
+    } else if ([tag hasPrefix:@"v"]) {
+        version = [tag substringFromIndex:1];
+    }
+    if (!version.length || ![NSCharacterSet.decimalDigitCharacterSet characterIsMember:[version characterAtIndex:0]]) return nil;
+    return version;
+}
+
+// The link of a release's Taurus IPA, nil when it has none (the Android builds, the status app).
+static NSString *ipaOf(NSDictionary *release) {
+    NSArray *assets = [release[@"assets"] isKindOfClass:NSArray.class] ? release[@"assets"] : @[];
+    for (id asset in assets) {
+        NSString *name = [asset isKindOfClass:NSDictionary.class] ? stringOr(asset[@"name"], nil) : nil;
+        if ([name hasPrefix:@"Taurus-"] && [name hasSuffix:@".ipa"]) return stringOr(asset[@"browser_download_url"], nil);
+    }
+    return nil;
+}
+
 #pragma mark - latest release
 
 SGUpdateRelease *SGUpdateNewestRelease(void) {
@@ -57,10 +81,9 @@ static NSDictionary *latestReleaseFrom(NSData *data) {
     for (id item in (NSArray *)json) {
         if (![item isKindOfClass:NSDictionary.class]) continue;
         NSDictionary *release = item;
-        if ([release[@"draft"] boolValue] || [release[@"prerelease"] boolValue]) continue;
-        NSString *tag = stringOr(release[@"tag_name"], nil);
-        if (!tag.length) continue;
-        NSString *version = [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : tag;
+        if ([release[@"draft"] boolValue] || [release[@"prerelease"] boolValue] || !ipaOf(release)) continue;
+        NSString *version = versionOfTag(stringOr(release[@"tag_name"], @""));
+        if (!version) continue;
         if (!latest || isNewer(version, latest[@"version"])) {
             latest = @{@"version": version, @"url": stringOr(release[@"html_url"], @"")};
         }
@@ -127,24 +150,11 @@ static NSArray<SGUpdateBuild *> *buildsFrom(NSData *data) {
     NSMutableArray<SGUpdateBuild *> *builds = [NSMutableArray array];
     for (id item in (NSArray *)json) {
         if (![item isKindOfClass:NSDictionary.class] || [item[@"draft"] boolValue]) continue;
-        NSArray *assets = [item[@"assets"] isKindOfClass:NSArray.class] ? item[@"assets"] : @[];
-        NSString *ipa = nil;
-        for (id asset in assets) {
-            NSString *name = [asset isKindOfClass:NSDictionary.class] ? stringOr(asset[@"name"], nil) : nil;
-            if ([name hasPrefix:@"Taurus-"] && [name hasSuffix:@".ipa"]) {
-                ipa = stringOr(asset[@"browser_download_url"], nil);
-                break;
-            }
-        }
+        NSString *ipa = ipaOf(item);
         if (!ipa.length) continue;
         NSString *tag = stringOr(item[@"tag_name"], @"");
-        // taurus-1.0.5-spotify-9.2.2, or v1.0.5
-        NSString *version = tag;
-        if ([tag hasPrefix:@"taurus-"] && [tag rangeOfString:@"-spotify"].location != NSNotFound) {
-            version = [tag substringWithRange:NSMakeRange(7, [tag rangeOfString:@"-spotify"].location - 7)];
-        } else if ([tag hasPrefix:@"v"]) {
-            version = [tag substringFromIndex:1];
-        }
+        // A tag that names no version, such as taurus-spotify-9.2.2-experimental, shows as it is.
+        NSString *version = versionOfTag(tag) ?: tag;
         SGUpdateBuild *build = [SGUpdateBuild new];
         build.version = version;
         build.ipa = ipa;
