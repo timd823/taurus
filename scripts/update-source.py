@@ -10,8 +10,9 @@ two files back; they are read from raw.githubusercontent.com.
   altstore-source.json  the AltStore source format: FlareStore, Feather, SideStore and AltStore
   esign-source.json     ESign's older format: the newest version only
 
-The version in a source is Taurus's, as the official Taurus source has it; the app itself keeps Spotify's
-own version (9.2.2), which Spotify's servers are told.
+The version in a source is Taurus's, and so is the app's own CFBundleShortVersionString (scripts/pipeline.sh),
+so a sideloader comparing the two sees each new build as an update; Spotify gets its own version back at
+launch (tweak/Sources/Core/SGSpotifyVersion.m).
 
 Usage: update-source.py <releases.json> <repository> [<out-dir>]
 """

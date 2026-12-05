@@ -55,7 +55,9 @@ jobs:
           with zipfile.ZipFile(output) as archive:
               info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
               assert info['CFBundleIdentifier'] == 'com.spotify.client'
-              assert info['CFBundleShortVersionString'] == '9.2.2'
+              # Taurus's version for the sideloaders, Spotify's kept for the tweak to give back to Spotify.
+              assert info['CFBundleShortVersionString'] == version, info['CFBundleShortVersionString']
+              assert info['TaurusSpotifyVersion'] == '9.2.2', info.get('TaurusSpotifyVersion')
               assert any(path.endswith('/spotifyglass.dylib') for path in archive.namelist())
               binary = archive.read('Payload/Spotify.app/' + info['CFBundleExecutable'])
           ncmds = struct.unpack_from('<I', binary, 16)[0]

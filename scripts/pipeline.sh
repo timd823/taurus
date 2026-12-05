@@ -58,7 +58,8 @@ fi
 
 APP_DIR="$(unzip -Z1 "$IN" | grep -oE '^Payload/[^/]+\.app/' | sort -u | head -1)"
 [ -n "$APP_DIR" ] || { echo "no Payload/*.app in $IN" >&2; exit 1; }
-SPOTIFY_VERSION="$(unzip -p "$IN" "${APP_DIR}Info.plist" > "$ROOT/out/.info.plist" && plutil -extract CFBundleShortVersionString raw -o - "$ROOT/out/.info.plist")"
+# A Taurus IPA as the base shows Taurus's version; Spotify's own is under TaurusSpotifyVersion there.
+SPOTIFY_VERSION="$(unzip -p "$IN" "${APP_DIR}Info.plist" > "$ROOT/out/.info.plist" && { plutil -extract TaurusSpotifyVersion raw -o - "$ROOT/out/.info.plist" 2>/dev/null || plutil -extract CFBundleShortVersionString raw -o - "$ROOT/out/.info.plist"; })"
 rm -f "$ROOT/out/.info.plist"
 # The name carries the mod's version, not Spotify's: it is the one the About page shows and the one
 # worth telling builds apart by. version.txt is read the way tweak/Makefile reads it, so a build from
@@ -178,6 +179,26 @@ if [ -n "${EXT_DIR:-}" ]; then
   echo "==> adding the Live Activity intents to Spotify's App Intents metadata"
   python3 "$ROOT/scripts/merge-appintents.py" "$OUT" "$APP_DIR" "$EXT_DIR/app/Metadata.appintents"
 fi
+
+echo "==> showing Taurus $MOD_VERSION to sideloaders"
+# The app's version is Taurus's, so a source's new build shows as an update in FlareStore, Feather and the
+# rest; Spotify's own is kept under TaurusSpotifyVersion, and the tweak gives it back to Spotify at launch
+# (tweak/Sources/Core/SGSpotifyVersion.m), which tells its servers. The app extensions keep Spotify's.
+PATCH="$(mktemp -d)"
+OUT_ABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
+unzip -q "$OUT" "${APP_DIR}Info.plist" -d "$PATCH"
+python3 - "$PATCH/${APP_DIR}Info.plist" "$MOD_VERSION" "$SPOTIFY_VERSION" <<'PY'
+import plistlib, sys
+path, taurus, spotify = sys.argv[1:4]
+raw = open(path, 'rb').read()
+info = plistlib.loads(raw)
+info['TaurusSpotifyVersion'] = spotify
+info['CFBundleShortVersionString'] = taurus
+fmt = plistlib.FMT_BINARY if raw.startswith(b'bplist') else plistlib.FMT_XML
+open(path, 'wb').write(plistlib.dumps(info, fmt=fmt))
+PY
+(cd "$PATCH" && zip -q "$OUT_ABS" "${APP_DIR}Info.plist")
+rm -rf "$PATCH"
 
 rm -f "$CLEAN_BASE" "$ROOT/out/.downloads.json"
 

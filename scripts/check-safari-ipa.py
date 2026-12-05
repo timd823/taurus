@@ -26,8 +26,11 @@ def verify(path):
         expected = host['CFBundleIdentifier'] + '.TaurusOpenSpotify'
         if extension['CFBundleIdentifier'] != expected:
             raise ValueError('Safari bundle identifier does not match its host')
+        # The host shows Taurus's version; Spotify's own, which the extensions keep, is under TaurusSpotifyVersion.
+        spotify = {'CFBundleVersion': host['CFBundleVersion'],
+                   'CFBundleShortVersionString': host.get('TaurusSpotifyVersion', host['CFBundleShortVersionString'])}
         for key in ('CFBundleVersion', 'CFBundleShortVersionString'):
-            if extension[key] != host[key]:
+            if extension[key] != spotify[key]:
                 raise ValueError('Safari version does not match host: ' + key)
         if extension['NSExtension'] != {
             'NSExtensionPointIdentifier': 'com.apple.Safari.web-extension',
@@ -40,7 +43,7 @@ def verify(path):
         for resource in RESOURCES.rglob('*'):
             if resource.is_file() and archive.read(extension_base + resource.relative_to(RESOURCES).as_posix()) != resource.read_bytes():
                 raise ValueError('Stale packaged Safari resource: ' + resource.name)
-        return {'artifact': Path(path).name, 'spotify_version': host['CFBundleShortVersionString'], 'safari_extension': expected, 'verification': 'passed'}
+        return {'artifact': Path(path).name, 'spotify_version': spotify['CFBundleShortVersionString'], 'safari_extension': expected, 'verification': 'passed'}
 
 
 if __name__ == '__main__':
