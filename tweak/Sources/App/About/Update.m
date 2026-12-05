@@ -187,8 +187,12 @@ static void tell(NSString *title, NSString *message) {
 }
 
 // The sideloaders' own links for "install this IPA": name, then the link with %@ for the IPA's address.
+// A third entry is the app's bare link, for a sideloader whose install link is not documented: the IPA's
+// link is copied first and the app opened, so it can be pasted there should the install link not start it.
+// FlareStore publishes no install link; flarestore://install?url= follows the others' form.
 static NSArray<NSArray<NSString *> *> *installers(void) {
-    return @[@[@"SideStore", @"sidestore://install?url=%@"],
+    return @[@[@"FlareStore", @"flarestore://install?url=%@", @"flarestore://"],
+             @[@"SideStore", @"sidestore://install?url=%@"],
              @[@"AltStore", @"altstore://install?url=%@"],
              @[@"Feather", @"feather://install/%@"],
              @[@"ESign", @"esign://install?url=%@"]];
@@ -211,10 +215,40 @@ static void installWith(NSArray<NSString *> *installer, SGUpdateBuild *build) {
              @"It may not be on this phone, or not take install links. The IPA's link is copied: paste it into your sideloader.");
     };
     if (!url) { failed(); return; }
-    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
-        if (success) [NSUserDefaults.standardUserDefaults setObject:installer[0] forKey:kInstallerKey];
-        else failed();
-    }];
+    void (^opened)(void) = ^{
+        [NSUserDefaults.standardUserDefaults setObject:installer[0] forKey:kInstallerKey];
+    };
+    if (installer.count < 3) {
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
+            if (success) opened();
+            else failed();
+        }];
+        return;
+    }
+    UIPasteboard.generalPasteboard.string = build.ipa;
+    NSString *message = [NSString stringWithFormat:@"The IPA's link is copied. Should %@ not start the install on its "
+                         "own, add the app from a link there and paste it.", installer[0]];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Taurus %@", build.version]
+                                                                   message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:[@"Open " stringByAppendingString:installer[0]] style:UIAlertActionStyleDefault
+                                            handler:^(UIAlertAction *action) {
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
+            if (success) {
+                opened();
+                return;
+            }
+            // Its install link is not one it takes: the app alone, with the link to paste.
+            NSURL *app = [NSURL URLWithString:installer[2]];
+            if (!app) { failed(); return; }
+            [UIApplication.sharedApplication openURL:app options:@{} completionHandler:^(BOOL appOpened) {
+                if (appOpened) opened();
+                else failed();
+            }];
+        }];
+    }]];
+    alert.preferredAction = alert.actions.lastObject;
+    present(alert);
 }
 
 static void chooseInstaller(SGUpdateBuild *build) {
