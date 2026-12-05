@@ -8,6 +8,7 @@ Everything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release incl
 
 * search for updates in Mod Settings: it looks on GitHub for a newer release or pre-release, says what it changes or that this build is the newest, and hands it to FlareStore, SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay; every other build is under All versions
 * FlareStore in the update search: the IPA's link is copied and FlareStore opened, to install it from there
+* a Taurus source for FlareStore, Feather, SideStore, AltStore and ESign, rewritten by the build after every release and pre-release, so a new build shows there as an update
 
 ### Fixes
 

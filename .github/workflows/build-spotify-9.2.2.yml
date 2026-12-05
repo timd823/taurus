@@ -105,3 +105,27 @@ jobs:
           else
             gh release create "$TAG" "$IPA" --target spotify-9.2.2 --title "Taurus ${VERSION} for Spotify 9.2.2" --notes-file "$NOTES" --prerelease
           fi
+      # The source sideloaders read (scripts/update-source.py), written from the releases as they are now and
+      # committed to the branch, so FlareStore and the others show the new build as an update. A commit made
+      # with this run's token starts no run of its own.
+      - name: Update the Taurus source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin spotify-9.2.2
+            git checkout -B source-update origin/spotify-9.2.2
+            python3 scripts/update-source.py "$RUNNER_TEMP/releases.json" "$GITHUB_REPOSITORY" .
+            if git diff --quiet -- altstore-source.json esign-source.json; then
+              echo "The source already lists this build."
+              exit 0
+            fi
+            git add altstore-source.json esign-source.json
+            git commit -m "chore: update the Taurus source to $(cat version.txt) [skip ci]"
+            if git push origin HEAD:spotify-9.2.2; then exit 0; fi
+            sleep $((attempt * 5))
+          done
+          exit 1

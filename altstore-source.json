@@ -1,29 +1,108 @@
 {
-  "name": "taurus",
-  "identifier": "pw.taurus.source",
-  "subtitle": "Taurus releases for SideStore and Feather",
+  "name": "Taurus",
+  "identifier": "io.github.timd823.taurus",
+  "subtitle": "Taurus for Spotify 9.2.2, releases and pre-releases",
   "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png",
-  "website": "https://github.com/samj-exe/taurus",
+  "website": "https://github.com/timd823/taurus",
   "tintColor": "0A4B00",
   "apps": [
     {
-      "name": "taurus",
+      "name": "Taurus",
       "bundleIdentifier": "com.spotify.client",
-      "developerName": "samj.",
-      "subtitle": "taurus: the free, open-sourced alternative to chroma.pw with built-in spotify premium",
-      "localizedDescription": "Open-Sourced fork of chroma.pw with built-in Spotify Premium. The Redesigned UI requires iOS 26; the legacy UI supports iOS 16.1 and later.",
+      "developerName": "timd823",
+      "subtitle": "Spotify 9.2.2 with Taurus",
+      "localizedDescription": "Spotify 9.2.2 with the Taurus tweak. The Redesigned UI requires iOS 26; the native UI supports iOS 16.1 and later.",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png",
       "tintColor": "0A4B00",
       "versions": [
         {
-          "version": "0.60.1",
-          "date": "2026-10-08T22:17:09Z",
-          "downloadURL": "https://github.com/samj-exe/taurus/releases/download/v0.60.1/Taurus-0.60.1.ipa",
-          "size": 132877139,
+          "version": "1.1.0",
+          "date": "2026-12-05T00:29:39Z",
+          "localizedDescription": "Pre-release.\n\nEverything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.\n\nFeatures\n• search for updates in Mod Settings: it looks on GitHub for a newer release or pre-release, says what it changes or that this build is the newest, and hands it to FlareStore, SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay; every other build is under All versions\n• FlareStore in the update search: the IPA's link is copied and FlareStore opened, to install it from there\n\nFixes\n• DJ lyrics: shown on the DJ's artwork between its header and title, with its title, slider, controls and footer still usable, and a note while the DJ is talking\n• DJ lyrics: the artwork behind them is blurred and darkened so they read as well as a regular song's, and they come up without a black flash\n• DJ: the previous and next buttons are drawn once each, from the first song on, instead of invisible at first and doubled after a tap\n• the play button's symbol keeps in step with playback in both the regular and the DJ player, instead of showing play while a song plays\n• Taurus update available shows in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search\n\nPerformance\n• Spotify sleeps in the background again: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked\n• Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.0-spotify-9.2.2/Taurus-1.1.0.ipa",
+          "size": 125134338,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.6",
+          "date": "2026-12-04T23:58:52Z",
+          "localizedDescription": "Pre-release.\n\nFeatures\n• search for updates in Mod Settings: every Taurus build on GitHub, releases and pre-releases, handed to SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay\n\nFixes\n• show DJ lyrics on the DJ's blurred artwork between its header and title, with its title, slider, controls and footer still usable, and say when the DJ is talking\n• keep the play button's symbol in step with playback in both the regular and the DJ player\n\nFeatures\n• add a separate Hardtekk Max audio preset with stronger sub-bass, kick attack and limiter headroom while keeping Hardtekk punch unchanged\n\nFixes\n• expose the built-in and saved audio presets from the Audio effects page, including Hardtekk punch\n• restore the missing Headphones shortcut for AutoEq corrections beside the presets\n• let DJ lyrics close from the original footer button again, the top chevron, a downward swipe or VoiceOver escape\n\nFixes\n• prevent an immediate launch crash by removing earlier Taurus dylibs and duplicate Mach-O load commands before injecting the current build\n• verify that release IPAs contain exactly one Taurus and one App Group load command\n\nFixes\n• make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback\n• keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use\n• match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels\n\nPerformance\n• avoid forcing a synchronous mini-player layout on every now playing bar refresh\n\nFeatures\n• add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom\n\nPerformance\n• reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed\n• reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.6-spotify-9.2.2/Taurus-1.0.6.ipa",
+          "size": 125130220,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.5",
+          "date": "2026-12-04T10:35:04Z",
+          "localizedDescription": "Features\n• add a separate Hardtekk Max audio preset with stronger sub-bass, kick attack and limiter headroom while keeping Hardtekk punch unchanged\n\nFixes\n• expose the built-in and saved audio presets from the Audio effects page, including Hardtekk punch\n• restore the missing Headphones shortcut for AutoEq corrections beside the presets\n• let DJ lyrics close from the original footer button again, the top chevron, a downward swipe or VoiceOver escape\n\nFixes\n• prevent an immediate launch crash by removing earlier Taurus dylibs and duplicate Mach-O load commands before injecting the current build\n• verify that release IPAs contain exactly one Taurus and one App Group load command\n\nFixes\n• make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback\n• keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use\n• match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels\n\nPerformance\n• avoid forcing a synchronous mini-player layout on every now playing bar refresh\n\nFeatures\n• add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom\n\nPerformance\n• reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed\n• reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.5-spotify-9.2.2/Taurus-1.0.5.ipa",
+          "size": 125130226,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.4",
+          "date": "2026-12-04T10:05:27Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• expose the built-in and saved audio presets from the Audio effects page, including Hardtekk punch\n• restore the missing Headphones shortcut for AutoEq corrections beside the presets\n• let DJ lyrics close from the original footer button again, the top chevron, a downward swipe or VoiceOver escape\n\nFixes\n• prevent an immediate launch crash by removing earlier Taurus dylibs and duplicate Mach-O load commands before injecting the current build\n• verify that release IPAs contain exactly one Taurus and one App Group load command\n\nFixes\n• make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback\n• keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use\n• match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels\n\nPerformance\n• avoid forcing a synchronous mini-player layout on every now playing bar refresh\n\nFeatures\n• add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom\n\nPerformance\n• reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed\n• reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.4-spotify-9.2.2/Taurus-1.0.4.ipa",
+          "size": 125125190,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.3",
+          "date": "2026-12-04T09:37:11Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• prevent an immediate launch crash by removing earlier Taurus dylibs and duplicate Mach-O load commands before injecting the current build\n• verify that release IPAs contain exactly one Taurus and one App Group load command\n\nFixes\n• make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback\n• keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use\n• match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels\n\nPerformance\n• avoid forcing a synchronous mini-player layout on every now playing bar refresh\n\nFeatures\n• add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom\n\nPerformance\n• reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed\n• reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.3-spotify-9.2.2/Taurus-1.0.3.ipa",
+          "size": 125126871,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.2",
+          "date": "2026-12-04T07:26:46Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• make the DJ Lyrics button open its own lyrics view, request the playing track's lyrics and show loading or unavailable feedback\n• keep DJ lyrics separate from the regular player's cover and title geometry, which the DJ does not use\n• match the original song and artist labels on compact now playing cards instead of overwriting unrelated context or device labels\n\nPerformance\n• avoid forcing a synchronous mini-player layout on every now playing bar refresh\n\nFeatures\n• add a Hardtekk punch preset in Taurus Audio effects for kick-focused bass with limiter headroom\n\nPerformance\n• reuse edited cover images in the redesigned mini player until the artwork changes or caches are trimmed\n• reduce mini player progress refreshes and avoid layout requests when the displayed value has not changed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.2-spotify-9.2.2/Taurus-1.0.2.ipa",
+          "size": 125126885,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-04T00:53:52Z",
+          "localizedDescription": "Pre-release.\n\nHardtekk punch audio preset and mini player performance fixes. Unsigned IPA for sideloading.",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.1-spotify-9.2.2/Taurus-1.0.1.ipa",
+          "size": 125123464,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "1.0.0",
+          "date": "2026-12-04T00:03:14Z",
+          "localizedDescription": "Pre-release.\n\nTaurus 1.0.0 with performance improvements, player fixes, and compact bar artist layout. Unsigned IPA for sideloading.",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.0.0-spotify-9.2.2/Taurus-1.0.0.ipa",
+          "size": 125123464,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "0.60.7",
+          "date": "2026-12-01T15:10:20Z",
+          "localizedDescription": "Pre-release.\n\nTaurus 0.60.7 built for Spotify 9.2.2.\nChanges:\n• Restyles Spotify DJ with Taurus player controls, glass header buttons, duration styling, and footer layout\n• Reduces unnecessary player/footer redraws for smoother playback UI\n• Fixes a visualizer reader-state issue that could freeze animation\n• Improves fallback detection for DJ playback controls and scrubber\n• Includes per-song lyrics timing and Dynamic Island lyrics controls from 0.60.6.1\n• New Bugs were found and will be fixed in the next Update\n-\nBuild verification:\n• GitHub Actions build completed successfully\n• Spotify bundle version: 9.2.2\n• Taurus version: 0.60.7\n• IPA SHA-256: 952270acee7538afcd37680c532d10be799c31bc678e5471ca6d3bb3dc11025c\nThis IPA is unsigned and must be signed/installed with SideStore, Feather, or another sideloader.",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-0.60.7-spotify-9.2.2/Taurus-0.60.7.ipa",
+          "size": 125118717,
+          "minOSVersion": "16.1"
+        },
+        {
+          "version": "0.60.6.1",
+          "date": "2026-12-01T15:10:39Z",
+          "localizedDescription": "Experimental unsigned IPA based on Spotify 9.2.2.\nChanges:\n• Per-song lyrics timing correction (-2000 ms to +2000 ms, 50 ms steps)\n• Global lyrics delay control\n• Dynamic Island lyrics toggle\n• Taurus version 0.60.6.1\nSHA-256: 0d6a15aa0d5f51e196544ea93b40561a090a0eaae7851c81d0917c23ea47e2ed",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-0.60.6.1-spotify-9.2.2/Taurus-0.60.6.1.ipa",
+          "size": 125116118,
           "minOSVersion": "16.1"
         }
       ],
+      "version": "1.1.0",
+      "versionDate": "2026-12-05T00:29:39Z",
+      "versionDescription": "Pre-release.\n\nEverything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.\n\nFeatures\n• search for updates in Mod Settings: it looks on GitHub for a newer release or pre-release, says what it changes or that this build is the newest, and hands it to FlareStore, SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay; every other build is under All versions\n• FlareStore in the update search: the IPA's link is copied and FlareStore opened, to install it from there\n\nFixes\n• DJ lyrics: shown on the DJ's artwork between its header and title, with its title, slider, controls and footer still usable, and a note while the DJ is talking\n• DJ lyrics: the artwork behind them is blurred and darkened so they read as well as a regular song's, and they come up without a black flash\n• DJ: the previous and next buttons are drawn once each, from the first song on, instead of invisible at first and doubled after a tap\n• the play button's symbol keeps in step with playback in both the regular and the DJ player, instead of showing play while a song plays\n• Taurus update available shows in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search\n\nPerformance\n• Spotify sleeps in the background again: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked\n• Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.0-spotify-9.2.2/Taurus-1.1.0.ipa",
+      "size": 125134338,
       "appPermissions": {}
     }
-  ]
+  ],
+  "news": []
 }

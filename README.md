@@ -63,7 +63,7 @@ patch; pass `--no-downloads` to skip it explicitly. The engine is
 Each
 [release](https://github.com/samj-exe/taurus/releases) carries the tweak's `.ipa`, install this `.ipa` file with any sideloader, such as SideStore or Feather. You do not need to build to project if you do not wish to.
 
-Add the release source to [SideStore or Feather](https://raw.githubusercontent.com/samj-exe/taurus/stable/altstore-source.json), or add the [ESign source](https://raw.githubusercontent.com/samj-exe/taurus/stable/esign-source.json) in ESign.
+Add the release source to FlareStore, Feather, SideStore or AltStore (https://raw.githubusercontent.com/timd823/taurus/spotify-9.2.2/altstore-source.json), or the [ESign source](https://raw.githubusercontent.com/timd823/taurus/spotify-9.2.2/esign-source.json) in ESign. The build rewrites both after every release and pre-release, so a new one shows as an update.
 
 ## Build it
 
