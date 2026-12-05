@@ -59,7 +59,10 @@ fi
 APP_DIR="$(unzip -Z1 "$IN" | grep -oE '^Payload/[^/]+\.app/' | sort -u | head -1)"
 [ -n "$APP_DIR" ] || { echo "no Payload/*.app in $IN" >&2; exit 1; }
 # A Taurus IPA as the base shows Taurus's version; Spotify's own is under TaurusSpotifyVersion there.
-SPOTIFY_VERSION="$(unzip -p "$IN" "${APP_DIR}Info.plist" > "$ROOT/out/.info.plist" && { plutil -extract TaurusSpotifyVersion raw -o - "$ROOT/out/.info.plist" 2>/dev/null || plutil -extract CFBundleShortVersionString raw -o - "$ROOT/out/.info.plist"; })"
+# (plutil prints its "no value" error on stdout, so a missing key cannot be fallen back from with ||.)
+SPOTIFY_VERSION="$(unzip -p "$IN" "${APP_DIR}Info.plist" > "$ROOT/out/.info.plist" && python3 -c 'import plistlib, sys
+info = plistlib.load(open(sys.argv[1], "rb"))
+print(info.get("TaurusSpotifyVersion") or info["CFBundleShortVersionString"])' "$ROOT/out/.info.plist")"
 rm -f "$ROOT/out/.info.plist"
 # The name carries the mod's version, not Spotify's: it is the one the About page shows and the one
 # worth telling builds apart by. version.txt is read the way tweak/Makefile reads it, so a build from
