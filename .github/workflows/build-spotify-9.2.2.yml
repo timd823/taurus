@@ -94,7 +94,8 @@ jobs:
           start = changelog.find('## ' + version + ' ')
           if start < 0:
               raise SystemExit('Missing changelog for ' + version)
-          end = changelog.find('\n## 1.0.0 ', start)
+          # The version's own section: it lists everything since the last release.
+          end = changelog.find('\n## ', start + 3)
           print(changelog[start:end if end >= 0 else None].strip())
           print('\nUnsigned IPA for sideloading. Spotify 9.2.2 base.')
           PY

@@ -2,12 +2,24 @@
 
 ## 1.1.0 (2026-12-05)
 
+Everything since Taurus 1.0.5, the last release, with the 1.0.6 pre-release included.
+
+### Features
+
+* search for updates in Mod Settings: every Taurus build on GitHub, releases and pre-releases, handed to SideStore, AltStore, Feather or ESign to install over the app, so data and settings stay
+
 ### Fixes
 
-* draw the DJ's previous and next buttons once each, from the first song on, instead of invisible at first and doubled after a tap
-* blur and darken the artwork behind DJ lyrics so they read as well as a regular song's, and bring the surface up without a black flash
-* show Taurus update available in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search
-* let Spotify sleep in the background: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked, and Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set
+* DJ lyrics: shown on the DJ's artwork between its header and title, with its title, slider, controls and footer still usable, and a note while the DJ is talking
+* DJ lyrics: the artwork behind them is blurred and darkened so they read as well as a regular song's, and they come up without a black flash
+* DJ: the previous and next buttons are drawn once each, from the first song on, instead of invisible at first and doubled after a tap
+* the play button's symbol keeps in step with playback in both the regular and the DJ player, instead of showing play while a song plays
+* Taurus update available shows in Mod Settings again: the check read tags like taurus-1.0.6-spotify-9.2.2 as 0.0.6 and never found a newer build, and a release whose tag names no version could crash the update search
+
+### Performance
+
+* Spotify sleeps in the background again: the now playing bar's progress and the player's volume row no longer wake it four times a second while the phone is locked
+* Spotify's own sleep timer is looked for every two seconds instead of four times a second while none is set
 
 ## 1.0.6 (2026-12-04)
 
