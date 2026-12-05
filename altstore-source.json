@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.2.2",
+          "date": "2026-12-05T13:54:09Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• updating with FlareStore works: FlareStore takes no install link, so it only opened and did nothing. Taurus now downloads the IPA itself, with its progress shown, and hands it to FlareStore through the share sheet, where FlareStore installs it over the app and keeps your data and settings; Open FlareStore is still there for the Taurus source's list\n• Download and share the IPA in the install choices, for any sideloader that takes an IPA from the share sheet, or to save it to Files",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.2-spotify-9.2.2/Taurus-1.2.2.ipa",
+          "size": 125148825,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.2.1",
           "date": "2026-12-05T01:55:17Z",
           "localizedDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the whole background blurs behind them, the Animated artwork or the Fill cover, the same way it does under a regular song's lyrics, instead of a coloured box in the middle of a sharp screen",
@@ -120,11 +128,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.2.1",
-      "versionDate": "2026-12-05T01:55:17Z",
-      "versionDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the whole background blurs behind them, the Animated artwork or the Fill cover, the same way it does under a regular song's lyrics, instead of a coloured box in the middle of a sharp screen",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.1-spotify-9.2.2/Taurus-1.2.1.ipa",
-      "size": 125144640,
+      "version": "1.2.2",
+      "versionDate": "2026-12-05T13:54:09Z",
+      "versionDescription": "Pre-release.\n\nFixes\n• updating with FlareStore works: FlareStore takes no install link, so it only opened and did nothing. Taurus now downloads the IPA itself, with its progress shown, and hands it to FlareStore through the share sheet, where FlareStore installs it over the app and keeps your data and settings; Open FlareStore is still there for the Taurus source's list\n• Download and share the IPA in the install choices, for any sideloader that takes an IPA from the share sheet, or to save it to Files",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.2-spotify-9.2.2/Taurus-1.2.2.ipa",
+      "size": 125148825,
       "appPermissions": {}
     }
   ],
