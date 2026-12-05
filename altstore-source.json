@@ -16,9 +16,17 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.2.0",
+          "date": "2026-12-05T01:44:09Z",
+          "localizedDescription": "Pre-release.\n\nFeatures\n• what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.0-spotify-9.2.2/Taurus-1.2.0.ipa",
+          "size": 125144969,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.1.1",
           "date": "2026-12-05T01:33:49Z",
-          "localizedDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
+          "localizedDescription": "Fixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
           "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.1-spotify-9.2.2/Taurus-1.1.1.ipa",
           "size": 125135810,
           "minOSVersion": "16.1"
@@ -104,11 +112,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.1.1",
-      "versionDate": "2026-12-05T01:33:49Z",
-      "versionDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.1-spotify-9.2.2/Taurus-1.1.1.ipa",
-      "size": 125135810,
+      "version": "1.2.0",
+      "versionDate": "2026-12-05T01:44:09Z",
+      "versionDescription": "Pre-release.\n\nFeatures\n• what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.0-spotify-9.2.2/Taurus-1.2.0.ipa",
+      "size": 125144969,
       "appPermissions": {}
     }
   ],

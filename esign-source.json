@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "com.spotify.client",
-      "version": "1.1.1",
-      "versionDate": "2026-12-05T01:33:49Z",
-      "size": 125135810,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.1.1-spotify-9.2.2/Taurus-1.1.1.ipa",
-      "localizedDescription": "Pre-release.\n\nFixes\n• DJ lyrics: the blurred cover behind them is drawn now. The lyrics turned every view next to them transparent, the background and its dim included, so they stayed on the DJ's sharp artwork and could hardly be read",
+      "version": "1.2.0",
+      "versionDate": "2026-12-05T01:44:09Z",
+      "size": 125144969,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.2.0-spotify-9.2.2/Taurus-1.2.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• what's new after an update: the first time Spotify opens on a new Taurus version, a sheet shows what changed since the version you had, its new features, fixes and performance work, read from these release notes; Mod Settings → About → What's new opens it again at any time",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
