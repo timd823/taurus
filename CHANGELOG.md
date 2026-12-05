@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2 (2026-12-05)
+
+### Fixes
+
+* updating with FlareStore works: FlareStore takes no install link, so it only opened and did nothing. Taurus now downloads the IPA itself, with its progress shown, and hands it to FlareStore through the share sheet, where FlareStore installs it over the app and keeps your data and settings; Open FlareStore is still there for the Taurus source's list
+* Download and share the IPA in the install choices, for any sideloader that takes an IPA from the share sheet, or to save it to Files
+
 ## 1.2.1 (2026-12-05)
 
 ### Fixes

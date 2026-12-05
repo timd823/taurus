@@ -188,11 +188,13 @@ static void tell(NSString *title, NSString *message) {
 }
 
 // The sideloaders' own links for "install this IPA": name, then the link with %@ for the IPA's address.
-// A third entry is the app's bare link, for a sideloader whose install link is not documented: the IPA's
-// link is copied first and the app opened, so it can be pasted there should the install link not start it.
-// FlareStore publishes no install link; flarestore://install?url= follows the others' form.
+// FlareStore has no install link: it registers flarestore:// and flare://, but opening either with a path only
+// brings it up, so it gets the IPA itself, through the share sheet its Share extension is in (shareIPA), or
+// its own list, where the Taurus source has the build. Its entry's link is the app's bare one.
+static NSString *const kFlareStore = @"FlareStore";
+
 static NSArray<NSArray<NSString *> *> *installers(void) {
-    return @[@[@"FlareStore", @"flarestore://install?url=%@", @"flarestore://"],
+    return @[@[kFlareStore, @"flarestore://"],
              @[@"SideStore", @"sidestore://install?url=%@"],
              @[@"AltStore", @"altstore://install?url=%@"],
              @[@"Feather", @"feather://install/%@"],
@@ -203,6 +205,93 @@ static NSString *encoded(NSString *url) {
     NSMutableCharacterSet *allowed = [NSCharacterSet.URLQueryAllowedCharacterSet mutableCopy];
     [allowed removeCharactersInString:@"&=?+#"];
     return [url stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: url;
+}
+
+#pragma mark - the IPA through the share sheet
+
+// The download under way, so a second one is not started over it.
+static NSURLSessionDownloadTask *sg_download;
+
+static NSString *sizeOf(int64_t bytes) {
+    return [NSByteCountFormatter stringFromByteCount:MAX(0, bytes) countStyle:NSByteCountFormatterCountStyleFile];
+}
+
+// The IPA downloaded into the app's temporary folder and handed to the share sheet, where FlareStore's Share
+// extension, "Open in" any sideloader that takes .ipa files, or Files take it. GitHub's asset link redirects to
+// its storage, which the session follows. One download at a time; an earlier IPA left behind goes first.
+static void shareIPA(SGUpdateBuild *build) {
+    if (sg_download) return;
+    NSURL *source = [NSURL URLWithString:build.ipa];
+    if (!source) return;
+    NSString *name = [NSString stringWithFormat:@"Taurus-%@.ipa", build.version];
+    NSURL *folder = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
+    NSFileManager *files = NSFileManager.defaultManager;
+    for (NSURL *old in [files contentsOfDirectoryAtURL:folder includingPropertiesForKeys:nil options:0 error:NULL]) {
+        if ([old.lastPathComponent hasPrefix:@"Taurus-"] && [old.pathExtension isEqualToString:@"ipa"]) [files removeItemAtURL:old error:NULL];
+    }
+    NSURL *target = [folder URLByAppendingPathComponent:name];
+
+    UIAlertController *progress = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Downloading Taurus %@", build.version]
+                                                                      message:@"Starting…" preferredStyle:UIAlertControllerStyleAlert];
+    __block NSTimer *ticker = nil;
+    __block BOOL cancelled = NO;
+    [progress addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) {
+        cancelled = YES;
+        [ticker invalidate];
+        [sg_download cancel];
+    }]];
+
+    NSURLSessionConfiguration *config = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    config.timeoutIntervalForRequest = 60;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:config];
+    __weak UIAlertController *weakProgress = progress;
+    sg_download = [session downloadTaskWithURL:source completionHandler:^(NSURL *location, NSURLResponse *response, NSError *error) {
+        NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        NSError *moveError = nil;
+        BOOL saved = NO;
+        if (location && !error && status >= 200 && status < 300) {
+            [NSFileManager.defaultManager removeItemAtURL:target error:NULL];
+            saved = [NSFileManager.defaultManager moveItemAtURL:location toURL:target error:&moveError];
+        }
+        [session finishTasksAndInvalidate];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [ticker invalidate];
+            sg_download = nil;
+            if (cancelled) return;
+            void (^next)(void) = ^{
+                if (!saved) {
+                    SGLog(@"update: download of %@ failed (%ld, %@)", build.version, (long)status, error.localizedDescription ?: moveError.localizedDescription);
+                    UIPasteboard.generalPasteboard.string = build.ipa;
+                    tell(@"Download failed", [NSString stringWithFormat:@"%@ The IPA's link is copied: paste it into your sideloader instead.",
+                                              error.localizedDescription ?: @"GitHub did not send the IPA."]);
+                    return;
+                }
+                SGLog(@"update: %@ downloaded, sharing it", name);
+                UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[target] applicationActivities:nil];
+                share.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+                UIViewController *host = SGTopController();
+                UIPopoverPresentationController *popover = share.popoverPresentationController;
+                if (popover) {
+                    popover.sourceView = host.view;
+                    popover.sourceRect = (CGRect){CGPointMake(CGRectGetMidX(host.view.bounds), CGRectGetMidY(host.view.bounds)), CGSizeZero};
+                }
+                [host presentViewController:share animated:YES completion:nil];
+            };
+            UIAlertController *shown = weakProgress;
+            if (shown.presentingViewController) [shown dismissViewControllerAnimated:YES completion:next];
+            else next();
+        });
+    }];
+    NSURLSessionDownloadTask *task = sg_download;
+    ticker = [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
+        int64_t got = task.countOfBytesReceived, total = task.countOfBytesExpectedToReceive;
+        weakProgress.message = total > 0
+            ? [NSString stringWithFormat:@"%.0f %% · %@ of %@", 100.0 * got / total, sizeOf(got), sizeOf(total)]
+            : (got > 0 ? sizeOf(got) : @"Starting…");
+    }];
+    present(progress);
+    [task resume];
+    SGLog(@"update: downloading %@ to share it", build.version);
 }
 
 static void installWith(NSArray<NSString *> *installer, SGUpdateBuild *build) {
@@ -219,36 +308,33 @@ static void installWith(NSArray<NSString *> *installer, SGUpdateBuild *build) {
     void (^opened)(void) = ^{
         [NSUserDefaults.standardUserDefaults setObject:installer[0] forKey:kInstallerKey];
     };
-    if (installer.count < 3) {
+    if (![installer[0] isEqualToString:kFlareStore]) {
         [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
             if (success) opened();
             else failed();
         }];
         return;
     }
-    UIPasteboard.generalPasteboard.string = build.ipa;
-    NSString *message = [NSString stringWithFormat:@"The IPA's link is copied. Should %@ not start the install on its "
-                         "own, add the app from a link there and paste it.", installer[0]];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Taurus %@", build.version]
+    // FlareStore: the IPA through the share sheet, or FlareStore opened on its own list.
+    NSString *message = @"Download sends the IPA to FlareStore: choose FlareStore in the share sheet (scroll the apps "
+                         "row or tap More), and it installs it over this app, keeping your data and settings.\n\n"
+                         "Or open FlareStore: with the Taurus source added, the update is in its list. The IPA's link is "
+                         "copied as well, for Import from URL.";
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Taurus %@ with FlareStore", build.version]
                                                                    message:message preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:[@"Open " stringByAppendingString:installer[0]] style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *action) {
-        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
-            if (success) {
-                opened();
-                return;
-            }
-            // Its install link is not one it takes: the app alone, with the link to paste.
-            NSURL *app = [NSURL URLWithString:installer[2]];
-            if (!app) { failed(); return; }
-            [UIApplication.sharedApplication openURL:app options:@{} completionHandler:^(BOOL appOpened) {
-                if (appOpened) opened();
-                else failed();
-            }];
-        }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Download and share" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        opened();
+        shareIPA(build);
     }]];
     alert.preferredAction = alert.actions.lastObject;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Open FlareStore" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        UIPasteboard.generalPasteboard.string = build.ipa;
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
+            if (success) opened();
+            else failed();
+        }];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     present(alert);
 }
 
@@ -271,6 +357,9 @@ static void chooseInstaller(SGUpdateBuild *build) {
             installWith(installer, build);
         }]];
     }
+    [sheet addAction:[UIAlertAction actionWithTitle:@"Download and share the IPA" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        shareIPA(build);
+    }]];
     [sheet addAction:[UIAlertAction actionWithTitle:@"Copy the IPA's link" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         UIPasteboard.generalPasteboard.string = build.ipa;
     }]];
