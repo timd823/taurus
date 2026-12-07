@@ -76,6 +76,7 @@ public final class Mod {
                 LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
                 break;
             case 3:
+                com.taurus.mod.lyrics.MoreSources.spicyKey = prefs.getString(LyricsSources.KEY_SPICY, null);
                 LyricsSources.configure(prefs.getString(LyricsSources.KEY_ORDER, null),
                         new java.io.File(appContext.getFilesDir(), "taurus"));
                 break;

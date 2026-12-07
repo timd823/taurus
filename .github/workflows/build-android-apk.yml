@@ -40,8 +40,8 @@ jobs:
           ANDROID_JAR=.tools/platform36/android-36/android.jar
           mkdir -p /tmp/stub /tmp/t
           javac -d /tmp/stub $(find stubs -name '*.java')
-          javac -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
-          for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest PaletteTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
+          javac -encoding UTF-8 -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
+          for t in MoreSourcesTest LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest PaletteTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
 
       - name: Download stock Spotify APK
         env:
@@ -93,11 +93,13 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
-          - Fixed: Spotify crashed in the background (NullPointerException on TargetingResponse) because Ad Block answered Spotify's ad calls with nothing; it now answers them with an empty response.
+          - Mod Settings rebuilt in the iOS style: rounded cards, icons, the "taurus" masthead, and split into pages (Appearance, Player, Lyrics, Audio effects, Vibrations, Listening stats, Premium/ads & privacy, Labs & flags, Mod).
+          - Switches work again: a tap anywhere on the row flips them, with the iOS switch look.
+          - Eight lyrics sources, as on iOS: Spicy Lyrics, BiniLyrics, Musixmatch, Unison, NetEase, LRCLIB, QQ Music and KuGou, in iOS's order, reorderable under Lyrics → Sources.
+          - Switches that need a restart offer to restart Spotify right away.
           - Built on Spotify $SPOTIFY.
-          - Mod Settings where iOS has it: a **Taurus Settings** row at the top of the profile menu (tap your avatar), above View profile and Add account; also at the top of Spotify's Settings.
-          - Fewer crashes: an error in the mod's own code is written down and Spotify keeps running.
-          - Crash reports: after a crash, the next start offers to send the report to Taurus on GitHub, no sign-in needed. Mod Settings → Report a problem sends the errors caught.
+          - Mod Settings opens from the **Taurus Settings** row at the top of the profile menu (tap your avatar).
+          - After a crash, the next start offers to send the report to Taurus on GitHub, no sign-in needed.
 
           Mod Settings opens from the **Taurus** row in Spotify's Settings or from the second icon, **Taurus Mod**:
           - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through, black throughout.

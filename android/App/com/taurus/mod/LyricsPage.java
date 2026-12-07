@@ -6,14 +6,12 @@ import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.Editable;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.lyrics.Translator;
@@ -64,55 +62,76 @@ final class LyricsPage {
 
     private void build() {
         Activity a = activity;
-        root.addView(Ui.title(a, "Lyrics sources"));
+        root.addView(Ui.title(a, "Sources"));
         root.addView(Ui.note(a, "Asked from the top down; the first with timed lyrics answers. They fill in where Spotify "
                 + "has no lyrics, and with Word by word they also replace Spotify's line-timed lyrics."));
-        root.addView(Ui.switchRow(a, "Word by word", "Word-timed lyrics from a source over Spotify's own line-timed ones.",
-                prefs.getBoolean(KEY_WORD_BY_WORD, true), new WordToggle(prefs)));
-
-        root.addView(Ui.section(a, "Order"));
         List<String[]> order = order();
+        int on = 0;
+        for (String[] e : order) if ("1".equals(e[1])) on++;
+        root.addView(Ui.section(a, on == 0 ? "None on" : "Asked in this order"));
+        int number = 1;
         for (int i = 0; i < order.size(); i++) {
-            String key = order.get(i)[0];
-            boolean on = "1".equals(order.get(i)[1]);
-
-            LinearLayout row = new LinearLayout(a);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8));
-
-            LinearLayout labels = new LinearLayout(a);
-            labels.setOrientation(LinearLayout.VERTICAL);
-            labels.addView(Ui.text(a, (i + 1) + ".  " + LyricsSources.name(key), 17, on ? Color.WHITE : Color.GRAY, 0, 0));
-            labels.addView(Ui.text(a, LyricsSources.detail(key), 13, Color.GRAY, 0, 0));
-            row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            Button up = Ui.button(a, "↑", i > 0 ? new Move(this, i, -1) : null);
-            Button down = Ui.button(a, "↓", i + 1 < order.size() ? new Move(this, i, 1) : null);
-            row.addView(up, new LinearLayout.LayoutParams(Ui.dp(a, 48), ViewGroup.LayoutParams.WRAP_CONTENT));
-            row.addView(down, new LinearLayout.LayoutParams(Ui.dp(a, 48), ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            Switch toggle = new Switch(a);
-            toggle.setChecked(on);
-            toggle.setOnCheckedChangeListener(new SourceToggle(this, i));
-            row.addView(toggle);
-            root.addView(row);
+            if ("1".equals(order.get(i)[1])) root.addView(sourceRow(order, i, number++));
+        }
+        if (on < order.size()) {
+            root.addView(Ui.section(a, "Off"));
+            for (int i = 0; i < order.size(); i++) {
+                if (!"1".equals(order.get(i)[1])) root.addView(sourceRow(order, i, 0));
+            }
         }
 
-        root.addView(Ui.section(a, "Translation"));
-        root.addView(Ui.note(a, "Gemini translates each song's lines on your own API key (free at aistudio.google.com). "
-                + "Only the lyrics' text and the language go to Google. Spotify shows the translation under its lyrics."));
-        root.addView(Ui.switchRow(a, "Translate lyrics", null, prefs.getBoolean(KEY_TRANSLATE, false), new TranslateToggle(this)));
+        root.addView(Ui.section(a, "Spicy Lyrics"));
         SharedPreferences secret = a.getSharedPreferences(SECRET_PREFS, Activity.MODE_PRIVATE);
-        root.addView(Ui.text(a, "Gemini API key", 15, Color.WHITE, Ui.dp(a, 8), 0));
-        EditText keyField = field(secret.getString(KEY_GEMINI, ""), "AIza…");
+        EditText spicy = field(prefs.getString(LyricsSources.KEY_SPICY, ""), "sl_pk_…");
+        spicy.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        spicy.addTextChangedListener(new Saver(this, prefs, LyricsSources.KEY_SPICY));
+        root.addView(spicy);
+        root.addView(Ui.note(a, "A publishable key from developers.spicylyrics.org with \"No origin header\" allowed. "
+                + "Without one Spicy Lyrics passes the song on to the next source."));
+
+        root.addView(Ui.section(a, "Translation"));
+        root.addView(Ui.switchRow(a, "Translate lyrics", "Gemini, on your own API key",
+                prefs.getBoolean(KEY_TRANSLATE, false), new TranslateToggle(this)));
+        EditText keyField = field(secret.getString(KEY_GEMINI, ""), "Gemini API key (AIza…)");
         keyField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         keyField.addTextChangedListener(new Saver(this, secret, KEY_GEMINI));
         root.addView(keyField);
-        root.addView(Ui.text(a, "Into language (code, e.g. de, en, es, ja)", 15, Color.WHITE, Ui.dp(a, 8), 0));
-        EditText lang = field(prefs.getString(KEY_TRANSLATE_LANGUAGE, java.util.Locale.getDefault().getLanguage()), "de");
+        EditText lang = field(prefs.getString(KEY_TRANSLATE_LANGUAGE, java.util.Locale.getDefault().getLanguage()),
+                "Language code: de, en, es, ja");
         lang.addTextChangedListener(new Saver(this, prefs, KEY_TRANSLATE_LANGUAGE));
         root.addView(lang);
+        root.addView(Ui.note(a, "Free keys at aistudio.google.com. Only the lyrics' text and the language go to Google. "
+                + "Spotify shows the translation under its lyrics."));
+    }
+
+    /** A source: its place, name and what it is, arrows to move it, and its switch. */
+    private View sourceRow(List<String[]> order, int i, int number) {
+        Activity a = activity;
+        String key = order.get(i)[0];
+        boolean on = "1".equals(order.get(i)[1]);
+        LinearLayout row = Ui.switchRow(a, (number > 0 ? number + ".  " : "") + LyricsSources.name(key),
+                LyricsSources.detail(key), on, new SourceToggle(this, i));
+        if (on) {
+            int at = row.getChildCount() - 1;
+            row.addView(arrow("encore_icon_chevron_up_24", "↑", i > 0 ? new Move(this, i, -1) : null), at);
+            row.addView(arrow("encore_icon_chevron_down_24", "↓", i + 1 < order.size() ? new Move(this, i, 1) : null), at + 1);
+        }
+        return row;
+    }
+
+    private View arrow(String icon, String fallback, View.OnClickListener click) {
+        Activity a = activity;
+        View v = Ui.icon(a, icon, 20);
+        if (v == null) v = Ui.text(a, fallback, 18, Color.WHITE, 0, 0);
+        if (v instanceof android.widget.ImageView) ((android.widget.ImageView) v).setColorFilter(Color.WHITE);
+        v.setPadding(Ui.dp(a, 8), Ui.dp(a, 8), Ui.dp(a, 8), Ui.dp(a, 8));
+        if (click == null) {
+            v.setAlpha(0.25f);
+        } else {
+            v.setOnClickListener(click);
+        }
+        v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(a, 38), Ui.dp(a, 38)));
+        return v;
     }
 
     private EditText field(String value, String hint) {
@@ -120,9 +139,12 @@ final class LyricsPage {
         e.setText(value);
         e.setHint(hint);
         e.setTextColor(Color.WHITE);
-        e.setHintTextColor(Color.DKGRAY);
+        e.setHintTextColor(0xFF8E8E93);
         e.setSingleLine(true);
-        return e;
+        e.setBackground(null);
+        e.setTextSize(16);
+        e.setPadding(Ui.dp(activity, 16), Ui.dp(activity, 14), Ui.dp(activity, 16), Ui.dp(activity, 14));
+        return Ui.asRow(e);
     }
 
     /** Hands the stored translation settings to the translator; also called at launch by Mod. */
@@ -214,6 +236,7 @@ final class LyricsPage {
         @Override
         public void afterTextChanged(Editable s) {
             target.edit().putString(key, s.toString().trim()).apply();
+            if (LyricsSources.KEY_SPICY.equals(key)) com.taurus.mod.lyrics.MoreSources.spicyKey = s.toString().trim();
             applyTranslation(page.activity);
         }
     }

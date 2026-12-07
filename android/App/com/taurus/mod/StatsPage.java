@@ -60,9 +60,12 @@ final class StatsPage {
         LinearLayout periods = new LinearLayout(a);
         periods.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < PERIODS.length; i++) {
-            android.widget.Button b = Ui.button(a, PERIODS[i], new Period(this, i));
-            b.setTextColor(i == period ? Ui.ACCENT : Color.WHITE);
-            periods.addView(b, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            android.widget.Button b = Ui.pill(a, PERIODS[i], new Period(this, i));
+            Ui.chosen(b, i == period);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            lp.leftMargin = Ui.dp(a, 3);
+            lp.rightMargin = Ui.dp(a, 3);
+            periods.addView(b, lp);
         }
         root.addView(periods);
 

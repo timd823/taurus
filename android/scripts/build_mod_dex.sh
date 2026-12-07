@@ -53,7 +53,7 @@ public final class BuildInfo {
 }
 JAVA
 
-javac -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR:$WORK/stubs" \
+javac -encoding UTF-8 -g --release 8 -d "$WORK/classes" -cp "$ANDROID_JAR:$WORK/stubs" \
   "$APP_SRC"/com/taurus/mod/*.java "$WORK/gen/com/taurus/mod/BuildInfo.java" \
   $(find "$ROOT/android/Shared" "$ROOT/android/Native" "$ROOT/android/Redesigned" -name "*.java")
 

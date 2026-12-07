@@ -112,9 +112,10 @@ public final class LyricsSourcesTest {
 
         // Order spec
         List<String[]> order = LyricsSources.parse("lrclib,-musixmatch,bogus");
-        check(order.size() == 3 && order.get(0)[0].equals("lrclib") && order.get(1)[1].equals("0") && order.get(2)[0].equals("netease"),
-                "order: kept, switched off, unknown dropped, missing added");
-        check(LyricsSources.format(order).equals("lrclib,-musixmatch,netease"), "order round trip");
+        // Missing sources join in the default order (LyricsSources.ALL), after the stored ones.
+        check(order.size() == LyricsSources.ALL.size() && order.get(0)[0].equals("lrclib") && order.get(1)[1].equals("0")
+                && order.get(2)[0].equals(LyricsSources.SPICY), "order: kept, switched off, unknown dropped, missing added");
+        check(LyricsSources.format(order).startsWith("lrclib,-musixmatch,spicylyrics,binilyrics,unison,netease"), "order round trip");
 
         // Gemini: request body is JSON, the reply's array is read only when its length fits
         Method body = Class.forName("com.taurus.mod.lyrics.Translator").getDeclaredMethod("body", List.class, String.class, boolean.class);

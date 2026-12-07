@@ -22,6 +22,7 @@ import com.taurus.mod.look.Palette;
 import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
+import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
 import java.io.ByteArrayOutputStream;
@@ -94,7 +95,7 @@ public final class SettingsActivity extends Activity {
             if (statsPage == null) statsPage = new StatsPage(this);
             statsPage.show();
         } else {
-            showRoot();
+            redraw();
         }
     }
 
@@ -131,23 +132,75 @@ public final class SettingsActivity extends Activity {
         startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_PAGE, page));
     }
 
+    // --- the pages, as the iOS mod's Mod Settings (App/ModSettings.x, App/Pages.m) -------------
+
+    static final String PAGE_APPEARANCE = "appearance";
+    static final String PAGE_PLAYER = "player";
+    static final String PAGE_LYRICS_SETTINGS = "lyrics_settings";
+    static final String PAGE_AUDIO = "audio";
+    static final String PAGE_VIBRATIONS = "vibrations";
+    static final String PAGE_PRIVACY = "privacy";
+    static final String PAGE_MOD = "mod";
+
+    /** Draws the page this activity was opened for again, after a change that alters what it shows. */
+    void redraw() {
+        String page = getIntent().getStringExtra(EXTRA_PAGE);
+        if (page == null) showRoot();
+        else if (PAGE_APPEARANCE.equals(page)) showAppearance();
+        else if (PAGE_PLAYER.equals(page)) showPlayer();
+        else if (PAGE_LYRICS_SETTINGS.equals(page)) showLyricsSettings();
+        else if (PAGE_AUDIO.equals(page)) showAudio();
+        else if (PAGE_VIBRATIONS.equals(page)) showVibrations();
+        else if (PAGE_PRIVACY.equals(page)) showPrivacy();
+        else if (PAGE_MOD.equals(page)) showMod();
+    }
+
     private void showRoot() {
         LinearLayout root = Ui.column(this);
-        root.addView(Ui.title(this, "Taurus Mod"));
-        root.addView(Ui.note(this, "The look, Ad Block, Hide upsells, Privacy and Lyrics apply at Spotify's next start. Everything "
-                + "else applies at once."));
+        root.addView(Ui.masthead(this, "taurus"));
+        root.addView(Ui.note(this, "Taurus " + BuildInfo.VERSION + " for Spotify"));
+
         String newer = UpdateCheck.newerBuild(this);
         if (newer != null) {
-            root.addView(Ui.section(this, "Update"));
-            root.addView(Ui.link(this, "A newer Taurus is out", "Built " + newer + ". Opens the download page.",
-                    new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+            root.addView(Ui.link(this, "encore_icon_arrow_down_24", "Taurus update available",
+                    "Built " + newer + ". Opens the download page.", null, new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
         }
         UpdateCheck.refresh(this, new Redraw(this));
+        root.addView(Ui.link(this, "encore_icon_repeat_24", "Search for updates",
+                "The newest Taurus for Android on GitHub", null, new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
 
-        root.addView(Ui.section(this, "Look"));
-        LinearLayout look = Ui.switchRow(this, "Redesigned UI",
-                Redesign.available() ? "Glass tab bar and now playing bar, the page showing through." : "Needs Android 12.",
-                prefs.getBoolean(Mod.KEY_REDESIGN, false), new PlainToggle(prefs, Mod.KEY_REDESIGN));
+        root.addView(Ui.section(this, ""));
+        root.addView(Ui.link(this, "encore_icon_image_24", "Appearance", null,
+                redesignStored() ? "Redesigned" : "Native", new Open(this, PAGE_APPEARANCE)));
+        root.addView(Ui.link(this, "encore_icon_play_24", "Player", null, speedSummary(), new Open(this, PAGE_PLAYER)));
+        root.addView(Ui.link(this, "encore_icon_subtitles_24", "Lyrics", null,
+                prefs.getBoolean(Mod.KEY_LYRICS, true) ? "On" : "Off", new Open(this, PAGE_LYRICS_SETTINGS)));
+        root.addView(Ui.link(this, "encore_icon_soundwave_24", "Audio effects", null,
+                prefs.getBoolean(Mod.KEY_AUDIO, false) ? presetLabel() : "Off", new Open(this, PAGE_AUDIO)));
+        root.addView(Ui.link(this, "encore_icon_device_mobile_24", "Vibrations", null,
+                vibrationsSummary(), new Open(this, PAGE_VIBRATIONS)));
+        root.addView(Ui.link(this, "encore_icon_medal_24", "Listening stats", null, null, new Open(this, PAGE_STATS)));
+
+        root.addView(Ui.section(this, ""));
+        root.addView(Ui.link(this, "encore_icon_ad_free_24", "Premium, ads & privacy", null,
+                prefs.getBoolean(Mod.KEY_AD_BLOCK, true) ? "Ad Block on" : "Ad Block off", new Open(this, PAGE_PRIVACY)));
+        int forced = com.taurus.mod.flags.Flags.chosen(prefs).size();
+        root.addView(Ui.link(this, "encore_icon_enhance_24", "Labs & flags", null,
+                forced == 0 ? null : forced + " forced", new Open(this, PAGE_FLAGS)));
+
+        root.addView(Ui.section(this, ""));
+        root.addView(Ui.link(this, "encore_icon_information_alt_24", "Mod", null, BuildInfo.VERSION, new Open(this, PAGE_MOD)));
+        root.addView(Ui.note(this, "Taurus for Android · build " + UpdateCheck.ownBuild()));
+        Ui.show(this, root);
+    }
+
+    private void showAppearance() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Appearance"));
+        LinearLayout look = Ui.switchRow(this, "encore_icon_enhance_24", "Redesigned UI",
+                Redesign.available() ? "Taurus's own look: glass tab bar and now playing bar, black throughout"
+                        : "Needs Android 12",
+                prefs.getBoolean(Mod.KEY_REDESIGN, false), new RestartToggle(this, Mod.KEY_REDESIGN));
         if (!Redesign.available()) {
             Ui.switchOf(look).setChecked(false);
             Ui.switchOf(look).setEnabled(false);
@@ -155,91 +208,178 @@ public final class SettingsActivity extends Activity {
         root.addView(look);
         if (!redesignStored()) {
             // The redesign is black throughout; only the native look has the switch.
-            root.addView(Ui.switchRow(this, "AMOLED black", "Spotify's dark greys turn black. Applies at the next start.",
-                    prefs.getBoolean(Palette.KEY_AMOLED, false), new PlainToggle(prefs, Palette.KEY_AMOLED)));
+            root.addView(Ui.switchRow(this, "encore_icon_hidden_24", "AMOLED black", "Spotify's dark greys turn black",
+                    prefs.getBoolean(Palette.KEY_AMOLED, false), new RestartToggle(this, Palette.KEY_AMOLED)));
         }
-        root.addView(Ui.link(this, "Accent colour", accentLabel(prefs.getInt(accentKey(), Palette.SPOTIFY_GREEN))
-                + " · in place of Spotify's green, at the next start", new AccentClick(this)));
-        root.addView(Ui.link(this, "Font", AppFont.NAMES[fontChoice()] + " · applies at the next start",
-                new FontClick(this)));
+        root.addView(Ui.link(this, "encore_icon_image_24", "Accent colour", "In place of Spotify's green",
+                accentLabel(prefs.getInt(accentKey(), Palette.SPOTIFY_GREEN)), new AccentClick(this)));
+        root.addView(Ui.link(this, "encore_icon_edit_24", "Font", "One font for the whole app",
+                AppFont.NAMES[fontChoice()], new FontClick(this)));
+        root.addView(Ui.note(this, "Some changes apply after you restart Spotify."));
+        Ui.show(this, root);
+    }
 
-        root.addView(Ui.section(this, "Behaviour"));
-        root.addView(Ui.switchRow(this, "Ad Block", "Blocks Spotify's ad-serving calls.",
-                prefs.getBoolean(Mod.KEY_AD_BLOCK, true), new PlainToggle(prefs, Mod.KEY_AD_BLOCK)));
-        root.addView(Ui.switchRow(this, "Hide upsells", "Premium prompts, in-app messages and upsell offers answered "
-                + "empty.", prefs.getBoolean(Mod.KEY_HIDE_UPSELLS, true), new PlainToggle(prefs, Mod.KEY_HIDE_UPSELLS)));
-        root.addView(Ui.switchRow(this, "Privacy", "Disables Comscore and spoofs the advertising ID.",
-                prefs.getBoolean(Mod.KEY_PRIVACY, true), new PlainToggle(prefs, Mod.KEY_PRIVACY)));
-        root.addView(Ui.link(this, "Blocked so far", "Ad calls, upsells and tracker calls stopped", new Open(this, PAGE_BLOCKED)));
-        root.addView(Ui.switchRow(this, "Lyrics", "Lyrics from Musixmatch, NetEase and LRCLIB where Spotify has none, "
-                + "word by word where they have it.", prefs.getBoolean(Mod.KEY_LYRICS, true), new PlainToggle(prefs, Mod.KEY_LYRICS)));
-        root.addView(Ui.link(this, "Lyrics sources", "Order, sources on and off, word by word", new Open(this, PAGE_LYRICS)));
-        root.addView(Ui.link(this, "Lyrics for local songs", "Link an .lrc file to a local song and read along",
-                new Open(this, PAGE_LOCAL_LYRICS)));
-
-        root.addView(Ui.section(this, "Player"));
+    private void showPlayer() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Player"));
+        root.addView(Ui.section(this, "Speed & pitch"));
         addSpeedPitch(root);
-        int blocked = ArtistBlock.list(this).size();
-        root.addView(Ui.link(this, "Blocked artists", blocked == 0 ? "None" : blocked + (blocked == 1 ? " artist" : " artists"),
-                new Open(this, PAGE_ARTISTS)));
-        root.addView(Ui.link(this, "Listening stats", "Your top songs, artists and albums", new Open(this, PAGE_STATS)));
-        root.addView(Ui.link(this, "Concerts", "Upcoming concerts of the artists playing now", new Open(this, PAGE_CONCERTS)));
-        root.addView(Ui.link(this, "Edit info", "The song playing now under your title, artist, album and cover",
-                new Open(this, PAGE_EDIT_INFO)));
-        root.addView(Ui.link(this, "Meanings", "What Genius says about the lines of the song playing now",
-                new Open(this, PAGE_MEANINGS)));
 
-        root.addView(Ui.section(this, "Audio effects"));
-        root.addView(Ui.switchRow(this, "Audio effects", "Applies the preset below to Spotify's output: 15 bands, compressor "
-                + "and limiter from Android 9 (DynamicsProcessing), the system equalizer below; widening and reverb.", prefs.getBoolean(Mod.KEY_AUDIO, false),
-                new AudioToggle(this)));
-        presetValue = Ui.text(this, presetLabel(), 13, Ui.ACCENT, 0, Ui.dp(this, 6));
-        LinearLayout presetRow = new LinearLayout(this);
-        presetRow.setOrientation(LinearLayout.VERTICAL);
-        presetRow.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
-        presetRow.addView(Ui.text(this, "Preset", 17, Color.WHITE, 0, 0));
-        presetRow.addView(presetValue);
-        presetRow.setOnClickListener(new PresetClick(this));
-        root.addView(presetRow);
-        root.addView(Ui.switchRow(this, "Music haptics", "The phone taps along with the kicks and the bass. Android guards "
-                + "listening to the music behind the microphone permission; nothing is recorded.",
+        root.addView(Ui.section(this, ""));
+        int blocked = ArtistBlock.list(this).size();
+        root.addView(Ui.link(this, "encore_icon_ban_24", "Blocked artists", "Their songs are skipped as they start",
+                blocked == 0 ? "None" : String.valueOf(blocked), new Open(this, PAGE_ARTISTS)));
+        root.addView(Ui.link(this, "encore_icon_events_24", "Concerts", "Upcoming concerts of the artist playing now",
+                null, new Open(this, PAGE_CONCERTS)));
+        root.addView(Ui.link(this, "encore_icon_edit_24", "Edit info",
+                "The song playing now under your title, artist, album and cover", null, new Open(this, PAGE_EDIT_INFO)));
+        Ui.show(this, root);
+    }
+
+    private void showLyricsSettings() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Lyrics"));
+        root.addView(Ui.section(this, "Sources"));
+        root.addView(Ui.switchRow(this, "Lyrics for every track", "Even where Spotify has none",
+                prefs.getBoolean(Mod.KEY_LYRICS, true), new RestartToggle(this, Mod.KEY_LYRICS)));
+        root.addView(Ui.link(this, null, "Sources", "Order, sources on and off", LyricsSources.summary(prefs),
+                new Open(this, PAGE_LYRICS)));
+        root.addView(Ui.link(this, null, "Imported LRC files", "Link an .lrc file to a local song",
+                null, new Open(this, PAGE_LOCAL_LYRICS)));
+        root.addView(Ui.section(this, "Display"));
+        root.addView(Ui.switchRow(this, "Word by word", "Sweep each word as it is sung, where the source has the timing",
+                prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true), new PlainToggle(prefs, LyricsPage.KEY_WORD_BY_WORD)));
+        root.addView(Ui.link(this, null, "Meanings", "What Genius says about the lines of the song playing now",
+                null, new Open(this, PAGE_MEANINGS)));
+        root.addView(Ui.note(this, "Turning lyrics on or off applies after you restart Spotify."));
+        Ui.show(this, root);
+    }
+
+    private void showAudio() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Audio effects"));
+        root.addView(Ui.switchRow(this, "encore_icon_soundwave_24", "Audio effects",
+                "15-band equalizer, compressor and limiter, widening and reverb on Spotify's sound",
+                prefs.getBoolean(Mod.KEY_AUDIO, false), new AudioToggle(this)));
+        LinearLayout preset = Ui.link(this, null, "Preset", null, presetLabel(), new PresetClick(this));
+        presetValue = (TextView) preset.getChildAt(1);
+        root.addView(preset);
+        root.addView(Ui.note(this, "Compressor and limiter need Android 9; below it the system equalizer plays the preset."));
+        Ui.show(this, root);
+    }
+
+    private void showVibrations() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Vibrations"));
+        root.addView(Ui.switchRow(this, "encore_icon_device_mobile_24", "Music haptics",
+                "The phone taps along with the kicks and the bass",
                 prefs.getBoolean(MusicHaptics.KEY, false) && MusicHaptics.permitted(this), new HapticsToggle(this)));
-        hapticsValue = Ui.text(this, "", 15, Color.WHITE, Ui.dp(this, 4), 0);
-        root.addView(hapticsValue);
         hapticsBar = new SeekBar(this);
         hapticsBar.setMax(9);
         hapticsBar.setProgress(Math.max(0, Math.min(9, prefs.getInt(MusicHaptics.KEY_STRENGTH, 70) / 10 - 1)));
+        LinearLayout strength = Ui.slider(this, "Strength", hapticsBar);
+        hapticsValue = Ui.sliderValue(strength);
+        root.addView(strength);
         hapticsBar.setOnSeekBarChangeListener(new HapticsStrength(this));
-        root.addView(hapticsBar);
         refreshHaptics();
-        root.addView(Ui.switchRow(this, "Vibration on controls", "A short tick for play, pause, skip, shuffle, repeat "
-                + "and the heart.", prefs.getBoolean(ControlHaptics.KEY, false), new ControlHapticsToggle(prefs)));
+        root.addView(Ui.note(this, "Android guards listening to the music behind the microphone permission; nothing is recorded."));
+        root.addView(Ui.switchRow(this, "encore_icon_play_24", "Vibration on controls",
+                "A short tick for play, pause, skip, shuffle, repeat and the heart",
+                prefs.getBoolean(ControlHaptics.KEY, false), new ControlHapticsToggle(prefs)));
+        Ui.show(this, root);
+    }
 
-        root.addView(Ui.section(this, "Spotify"));
-        int forced = com.taurus.mod.flags.Flags.chosen(prefs).size();
-        root.addView(Ui.link(this, "Spotify flags", "Labs, and every on/off flag Spotify reads"
-                + (forced == 0 ? "" : " · " + forced + " forced"), new Open(this, PAGE_FLAGS)));
+    private void showPrivacy() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Premium, ads & privacy"));
+        root.addView(Ui.switchRow(this, "encore_icon_ad_free_24", "Ad Block", "Spotify's ad calls are answered empty",
+                prefs.getBoolean(Mod.KEY_AD_BLOCK, true), new RestartToggle(this, Mod.KEY_AD_BLOCK)));
+        root.addView(Ui.switchRow(this, "encore_icon_gem_24", "Hide upsells",
+                "Premium prompts, in-app messages and upsell offers answered empty",
+                prefs.getBoolean(Mod.KEY_HIDE_UPSELLS, true), new RestartToggle(this, Mod.KEY_HIDE_UPSELLS)));
+        root.addView(Ui.switchRow(this, "encore_icon_locked_24", "Privacy",
+                "Comscore off, the advertising ID zeroed",
+                prefs.getBoolean(Mod.KEY_PRIVACY, true), new RestartToggle(this, Mod.KEY_PRIVACY)));
+        root.addView(Ui.section(this, ""));
+        root.addView(Ui.link(this, "encore_icon_chart_down_24", "Blocked so far",
+                "Ad calls, upsells and tracker calls stopped", null, new Open(this, PAGE_BLOCKED)));
+        root.addView(Ui.note(this, "Applies after you restart Spotify."));
+        Ui.show(this, root);
+    }
 
-        root.addView(Ui.section(this, "Mod"));
+    private void showMod() {
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.title(this, "Mod"));
+        root.addView(Ui.link(this, "encore_icon_information_alt_24", "Version", "Build " + UpdateCheck.ownBuild(),
+                BuildInfo.VERSION, new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+        root.addView(Ui.link(this, "encore_icon_external_link_24", "Taurus on GitHub", null, null,
+                new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+        int errors = CrashReport.caughtCount(this);
+        root.addView(Ui.link(this, "encore_icon_report_abuse_24", "Report a problem",
+                "Sends the last crash and the errors caught to Taurus on GitHub",
+                errors == 0 ? null : errors + (errors == 1 ? " error" : " errors"), new ReportClick(this)));
+
+        root.addView(Ui.section(this, "Settings"));
         root.addView(Ui.button(this, "Restart Spotify", new Welcome.Restart(this)));
         root.addView(Ui.button(this, "Back up settings", new BackupClick(this, 0)));
         root.addView(Ui.button(this, "Restore settings", new BackupClick(this, 1)));
         root.addView(Ui.button(this, "Reset all settings", new BackupClick(this, 2)));
         root.addView(Ui.button(this, "Show the welcome page", new Open(this, PAGE_WELCOME)));
-        int errors = CrashReport.caughtCount(this);
-        root.addView(Ui.link(this, "Report a problem", (errors == 0 ? "Sends the last crash" : errors
-                + (errors == 1 ? " error" : " errors") + " caught and kept from crashing Spotify; sends them and the last crash")
-                + " to Taurus on GitHub", new ReportClick(this)));
-        root.addView(Ui.link(this, "Taurus on GitHub", "Taurus " + BuildInfo.VERSION + " · build " + UpdateCheck.ownBuild(),
-                new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
 
         root.addView(Ui.section(this, "Developer"));
-        root.addView(Ui.switchRow(this, "Record view trees", "Writes each screen's view hierarchy to a file while Spotify "
-                + "runs, so native tweaks can be built against real screens.", prefs.getBoolean(Mod.KEY_TREES, false),
-                new TreeToggle(this)));
+        root.addView(Ui.switchRow(this, "Record view trees", "Writes each screen's view hierarchy to a file",
+                prefs.getBoolean(Mod.KEY_TREES, false), new TreeToggle(this)));
         root.addView(Ui.button(this, "Share latest recorded tree", new ShareClick(this)));
-
         Ui.show(this, root);
+    }
+
+    private String speedSummary() {
+        int speed = prefs.getInt(SpeedPitch.KEY_SPEED, 100);
+        return speed == 100 && prefs.getInt(SpeedPitch.KEY_PITCH, 100) == 100 ? null : speed / 100f + "×";
+    }
+
+    private String vibrationsSummary() {
+        boolean music = prefs.getBoolean(MusicHaptics.KEY, false) && MusicHaptics.permitted(this);
+        boolean controls = prefs.getBoolean(ControlHaptics.KEY, false);
+        if (music && controls) return "Music, controls";
+        if (music) return "Music";
+        if (controls) return "Controls";
+        return "Off";
+    }
+
+    /** A switch that needs a restart: saved, then the offer to restart now, as on iOS. */
+    private static final class RestartToggle implements CompoundButton.OnCheckedChangeListener {
+        private final SettingsActivity owner;
+        private final String key;
+
+        RestartToggle(SettingsActivity owner, String key) {
+            this.owner = owner;
+            this.key = key;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean on) {
+            owner.prefs.edit().putBoolean(key, on).apply();
+            new AlertDialog.Builder(owner)
+                    .setTitle("Restart Spotify")
+                    .setMessage("This applies when Spotify starts again.")
+                    .setPositiveButton("Restart now", new RestartNow(owner))
+                    .setNegativeButton("Later", null)
+                    .show();
+        }
+    }
+
+    private static final class RestartNow implements DialogInterface.OnClickListener {
+        private final SettingsActivity owner;
+
+        RestartNow(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(DialogInterface dialog, int which) {
+            Welcome.restartSpotify(owner);
+        }
     }
 
     private static final class ReportClick implements View.OnClickListener {
@@ -259,20 +399,16 @@ public final class SettingsActivity extends Activity {
 
     private void addSpeedPitch(LinearLayout root) {
         boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
-        speedValue = Ui.text(this, "", 17, Color.WHITE, Ui.dp(this, 8), 0);
-        root.addView(speedValue);
         speedBar = bar(prefs.getInt(SpeedPitch.KEY_SPEED, 100));
-        root.addView(speedBar);
-
-        LinearLayout followRow = Ui.switchRow(this, "Pitch follows speed",
-                "Like a record: faster is higher. Off, the speed changes and the pitch has its own slider.", follow,
-                new FollowToggle(this));
-        root.addView(followRow);
-
-        pitchValue = Ui.text(this, "", 17, Color.WHITE, Ui.dp(this, 8), 0);
-        root.addView(pitchValue);
+        LinearLayout speedRow = Ui.slider(this, "Speed", speedBar);
+        speedValue = Ui.sliderValue(speedRow);
+        root.addView(speedRow);
+        root.addView(Ui.switchRow(this, "Pitch follows speed", "Like a record: faster is higher", follow,
+                new FollowToggle(this)));
         pitchBar = bar(prefs.getInt(SpeedPitch.KEY_PITCH, 100));
-        root.addView(pitchBar);
+        LinearLayout pitchRow = Ui.slider(this, "Pitch", pitchBar);
+        pitchValue = Ui.sliderValue(pitchRow);
+        root.addView(pitchRow);
         root.addView(Ui.button(this, "Reset speed and pitch", new ResetSpeed(this)));
         if (SpeedPitch.usingOboe()) {
             root.addView(Ui.note(this, "Spotify plays through Oboe on this phone, which speed and pitch cannot reach."));
@@ -303,8 +439,8 @@ public final class SettingsActivity extends Activity {
         boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
         int speed = percentOf(speedBar);
         int pitch = follow ? speed : percentOf(pitchBar);
-        speedValue.setText("Speed  " + speed / 100f + "×");
-        pitchValue.setText("Pitch  " + pitch / 100f + "×" + (follow ? "  (follows speed)" : ""));
+        speedValue.setText(speed / 100f + "×");
+        pitchValue.setText(pitch / 100f + "×" + (follow ? " · follows" : ""));
         pitchBar.setEnabled(!follow);
         pitchBar.setAlpha(follow ? 0.4f : 1f);
         SpeedPitch.configure(speed, percentOf(pitchBar), follow);
@@ -330,7 +466,7 @@ public final class SettingsActivity extends Activity {
     void refreshHaptics() {
         int strength = (hapticsBar.getProgress() + 1) * 10;
         prefs.edit().putInt(MusicHaptics.KEY_STRENGTH, strength).apply();
-        hapticsValue.setText("Strength  " + strength + " %");
+        hapticsValue.setText(strength + " %");
         MusicHaptics.configure(prefs.getBoolean(MusicHaptics.KEY, false) && MusicHaptics.permitted(this), strength);
     }
 
@@ -341,7 +477,7 @@ public final class SettingsActivity extends Activity {
         boolean granted = results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
         prefs.edit().putBoolean(MusicHaptics.KEY, granted).apply();
         if (!granted) Toast.makeText(this, "Music haptics need the microphone permission.", Toast.LENGTH_LONG).show();
-        showRoot();
+        redraw();
     }
 
     // --- accent colour -------------------------------------------------------------------------
@@ -385,7 +521,7 @@ public final class SettingsActivity extends Activity {
     void saveAccent(int rgb) {
         prefs.edit().putInt(accentKey(), rgb).apply();
         Toast.makeText(this, "Restart Spotify for the colour to apply.", Toast.LENGTH_SHORT).show();
-        showRoot();
+        redraw();
     }
 
     /** "#RRGGBB" or "RRGGBB" as 0xRRGGBB, or -2 when it is not one. */
@@ -472,7 +608,7 @@ public final class SettingsActivity extends Activity {
         }
         prefs.edit().putInt(AppFont.KEY, index).apply();
         Toast.makeText(this, "Restart Spotify for the font to apply.", Toast.LENGTH_SHORT).show();
-        showRoot();
+        redraw();
     }
 
     private void importFont(android.net.Uri uri) {
@@ -627,7 +763,7 @@ public final class SettingsActivity extends Activity {
 
         @Override
         public void run() {
-            if (!owner.isFinishing() && owner.getIntent().getStringExtra(EXTRA_PAGE) == null) owner.showRoot();
+            if (!owner.isFinishing() && owner.getIntent().getStringExtra(EXTRA_PAGE) == null) owner.redraw();
         }
     }
 
@@ -684,7 +820,7 @@ public final class SettingsActivity extends Activity {
             Effects.configure(false, 7);
             SpeedPitch.configure(100, 100, true);
             Toast.makeText(owner, "Settings reset. Restart Spotify for all of them to apply.", Toast.LENGTH_LONG).show();
-            owner.showRoot();
+            owner.redraw();
         }
     }
 

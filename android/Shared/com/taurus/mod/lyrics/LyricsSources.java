@@ -24,8 +24,19 @@ public final class LyricsSources {
     public static final String MUSIXMATCH = "musixmatch";
     public static final String NETEASE = "netease";
     public static final String LRCLIB = "lrclib";
-    /** Every source, in the default order: word timing ahead of line timing. */
-    public static final List<String> ALL = Collections.unmodifiableList(java.util.Arrays.asList(MUSIXMATCH, NETEASE, LRCLIB));
+    public static final String SPICY = "spicylyrics";
+    public static final String BINILYRICS = "binilyrics";
+    public static final String UNISON = "unison";
+    public static final String QQMUSIC = "qqmusic";
+    public static final String KUGOU = "kugou";
+    /**
+     * Every source, in iOS's default order (LyricsSources.m defaultOrder): word timing ahead of line
+     * timing, the two Chinese catalogs last, asked only once the rest have missed. Spicy Lyrics passes
+     * straight on without its key.
+     */
+    public static final List<String> ALL = Collections.unmodifiableList(java.util.Arrays.asList(
+            SPICY, BINILYRICS, MUSIXMATCH, UNISON, NETEASE, LRCLIB, QQMUSIC, KUGOU));
+    public static final String KEY_SPICY = "spicy_lyrics_key";
     public static final String KEY_ORDER = "lyrics_sources";
 
     private static final String TAG = "Taurus";
@@ -40,13 +51,23 @@ public final class LyricsSources {
         if (MUSIXMATCH.equals(key)) return "Musixmatch";
         if (NETEASE.equals(key)) return "NetEase";
         if (LRCLIB.equals(key)) return "LRCLIB";
+        if (SPICY.equals(key)) return "Spicy Lyrics";
+        if (BINILYRICS.equals(key)) return "BiniLyrics";
+        if (UNISON.equals(key)) return "Unison";
+        if (QQMUSIC.equals(key)) return "QQ Music";
+        if (KUGOU.equals(key)) return "KuGou";
         return key;
     }
 
     public static String detail(String key) {
-        if (MUSIXMATCH.equals(key)) return "Spotify's own catalog, word by word where it has it. Matched by the track's id.";
-        if (NETEASE.equals(key)) return "Word by word, strong on Asian music. Matched by title, artist and length.";
-        if (LRCLIB.equals(key)) return "Open and keyless, line by line. Matched by title, artist and length.";
+        if (MUSIXMATCH.equals(key)) return "Spotify's licensed catalog";
+        if (NETEASE.equals(key)) return "Word timing, censored";
+        if (LRCLIB.equals(key)) return "Line timing, open fallback";
+        if (SPICY.equals(key)) return "Community word syncs, your own key";
+        if (BINILYRICS.equals(key)) return "Apple Music word timing";
+        if (UNISON.equals(key)) return "Hand-timed, few tracks";
+        if (QQMUSIC.equals(key)) return "Line timing, Chinese catalog";
+        if (KUGOU.equals(key)) return "Word timing, Chinese catalog";
         return "";
     }
 
@@ -66,6 +87,14 @@ public final class LyricsSources {
         }
         for (String key : ALL) if (!seen.contains(key)) out.add(new String[] {key, "1"});
         return out;
+    }
+
+    /** "BiniLyrics +5": the first source on and how many more, or "Off", as on iOS. */
+    public static String summary(android.content.SharedPreferences prefs) {
+        List<String> on = new ArrayList<String>();
+        for (String[] e : parse(prefs.getString(KEY_ORDER, null))) if ("1".equals(e[1])) on.add(e[0]);
+        if (on.isEmpty()) return "Off";
+        return on.size() == 1 ? name(on.get(0)) : name(on.get(0)) + " +" + (on.size() - 1);
     }
 
     public static String format(List<String[]> entries) {
@@ -134,8 +163,13 @@ public final class LyricsSources {
         long seconds = t.durationMs / 1000;
         if (MUSIXMATCH.equals(key)) return MusixmatchClient.fetch(idOf(t.uri));
         if (NETEASE.equals(key)) return NetEaseClient.fetch(t.title, t.artist(), seconds);
+        if (SPICY.equals(key)) return MoreSources.spicyLyrics(idOf(t.uri));
+        if (t.title == null || t.title.isEmpty() || t.artist().isEmpty()) return null;
+        if (BINILYRICS.equals(key)) return MoreSources.biniLyrics(t.title, t.artist(), t.album, seconds);
+        if (UNISON.equals(key)) return MoreSources.unison(t.title, t.artist(), t.album, seconds);
+        if (QQMUSIC.equals(key)) return MoreSources.qqMusic(t.title, t.artist(), seconds);
+        if (KUGOU.equals(key)) return MoreSources.kuGou(t.title, t.artist(), seconds);
         if (LRCLIB.equals(key)) {
-            if (t.title.isEmpty() || t.artist().isEmpty()) return null;
             List<LyricLine> lines = LrcLibClient.fetchSynced(t.artist(), t.title, t.album, seconds);
             return lines.isEmpty() ? null : Lyrics.fromLrc(lines, t.durationMs, LRCLIB, "LRCLIB");
         }
