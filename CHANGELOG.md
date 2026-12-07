@@ -6,6 +6,8 @@
 
 * CarPlay (Mod Settings → CarPlay): Lyrics in the car, a Lyrics button on CarPlay's Now Playing that opens the song's lines with the one being sung marked, following the song as it plays; tap a line to play from it. Apple Music style puts Shuffle, Lyrics and Up Next on Now Playing, Up Next listing the songs to come, tap one to play it. The line being sung can also stand in place of the artist on Now Playing, and each of Spotify's tabs in the car can be hidden. CarPlay shows Spotify only when the certificate that signed the IPA allows CarPlay
 
+* The app's bundle id is app.lake9674.aquila8809, the App ID of the certificate it is signed with, instead of Spotify's com.spotify.client. iOS treats it as a new app: install it once next to or in place of the old one and sign in again; updates after that install over it
+
 ### Fixes
 
 * App icons are back (Mod Settings → Mod → App icon): builds since 1.3.0 left the alternate icons out, so the setting did not show
