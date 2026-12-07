@@ -48,11 +48,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/spotify.apk
-          key: stock-spotify-apk-${{ github.event.inputs.apk_url || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
+          key: stock-spotify-apk-${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
 
       - name: Download stock Spotify APK
         env:
-          APK_URL: ${{ github.event.inputs.apk_url || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
+          APK_URL: ${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
         run: |
           set -euo pipefail
           if [ -s /tmp/spotify.apk ]; then
@@ -72,6 +72,7 @@ jobs:
                   echo "LimeWire try $try failed"; rm -f /tmp/spotify.apk; sleep 20
                 done
                 ;;
+              # Any direct link (a Dropbox link ending in dl=1, for one): a plain download.
               *) curl -fsSL --retry 3 -o /tmp/spotify.apk "$APK_URL" ;;
             esac
           fi
