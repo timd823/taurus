@@ -23,8 +23,8 @@ A no-jailbreak Theos tweak that rebuilds Spotify for iOS in Liquid Glass, inject
 decrypted IPA and signed with your own certificate.
 
 > **Experimental Spotify 9.2.2 build in this fork:** The 9.2.2 IPA can be passed to
-> `make release` or the GitHub Actions build workflow. The tweak has not been tested
-> on 9.2.2, and Spotify's private classes may have changed. The native Downloads
+> `make release` or the GitHub Actions build workflow. The tweak has been Tested on 9.2.2!
+> , and Spotify's private classes may have changed. The native Downloads
 > patch checks the exact 9.1.90 executable and is skipped for 9.2.2; do not
 > remove that guard. This branch does not claim 9.2.2 compatibility.
 
@@ -54,8 +54,8 @@ Mod Settings → **Downloads** controls Spotify's offline downloads: download or
 or album, cancel a download, inspect quotas and device slots, and review status. Spotify's own download
 buttons also work; downloaded songs stay in Spotify's offline storage and play in Spotify.
 
-Downloads patching is verified for **Spotify 9.1.90**. Other versions build without the executable
-patch; pass `--no-downloads` to skip it explicitly. The engine is
+Downloads patching is verified for **Spotify 9.1.90** (There will be an Update for the Downloads. 
+Other versions build without the executable patch; pass `--no-downloads` to skip it explicitly. The engine is
 [Pixie](https://github.com/Glongq/Vitrine-Pixie), by Glongq; see `extension/Downloads/`.
 
 ## Install it
