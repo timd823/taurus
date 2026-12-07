@@ -22,8 +22,8 @@ env:
 
 jobs:
   build:
-    # Apple silicon: Xcode 26 and its iOS 26 SDK as on the Intel image, the build about twice as fast.
-    runs-on: macos-15
+    # Intel: the Apple silicon runners (macos-15) can queue for many minutes, these start at once.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
