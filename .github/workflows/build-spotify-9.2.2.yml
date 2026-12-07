@@ -29,7 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15-intel, macos-15]
+        # macos-15 (Apple silicon) is off while GitHub queues arm64 jobs for long stretches ("capacity
+        # constraints"); add it back here to race it again.
+        runner: [macos-15-intel]
     name: build (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     steps:
