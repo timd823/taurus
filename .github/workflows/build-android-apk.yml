@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: Stock Spotify APK (9.2.8.2982), a LimeWire share link or a direct URL
-        default: "https://limewire.com/d/x8idD#w6KSpj8yEC"
+        description: Stock Spotify APK (9.2.8.2982), a LimeWire share link or a direct URL; empty for the repository's SPOTIFY_APK_URL (cached)
+        default: ""
   push:
     branches: [Taurus-AndroidApp]
     paths: ["android/**", ".github/workflows/build-android-apk.yml"]
