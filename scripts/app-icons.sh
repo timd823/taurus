@@ -75,8 +75,11 @@ compile_icons() {
     break
   done
   [ "$MERGED" = 1 ] || skip "every name collided with one of Spotify's"
-  xcrun assetutil -U "$WORK/merged.car" -o "$WORK/indexed.car" >/dev/null
-  xcrun assetutil -Z "$WORK/indexed.car" >/dev/null || skip "the merged catalog did not validate"
+  xcrun assetutil -U "$WORK/merged.car" -o "$WORK/indexed.car" > "$WORK/index.log" 2>&1 \
+    || { tail -20 "$WORK/index.log" >&2; skip "assetutil could not index the merged catalog"; }
+  # What assetutil found wrong goes to the log, so a failure here can be read in CI.
+  xcrun assetutil -Z "$WORK/indexed.car" > "$WORK/validate.log" 2>&1 \
+    || { grep -v "^CoreUI: Expecting a kCSIElementSignature" "$WORK/validate.log" | tail -30 >&2; skip "the merged catalog did not validate"; }
   mv "$WORK/indexed.car" "$CAR"
 }
 
