@@ -19,7 +19,13 @@ OUT_ABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
 APP_DIR="$(unzip -Z1 "$OUT" | grep -oE '^Payload/[^/]+\.app/' | sort -u | head -1)"
 ICTOOL="$(xcode-select -p 2>/dev/null)/../Applications/Icon Composer.app/Contents/Executables/ictool"
 
-skip() { echo "    $1: no alternate app icons in this build"; exit 0; }
+HIT=""
+# A failure is kept in the cache too: the same inputs fail the same way, so a later build skips at once.
+skip() {
+  echo "    $1: no alternate app icons in this build"
+  [ -n "$HIT" ] && mkdir -p "$HIT" && echo "$1" > "$HIT/skipped"
+  exit 0
+}
 [ -x "$ICTOOL" ] || skip "no Icon Composer (Xcode 26 or newer)"
 xcrun --find actool >/dev/null 2>&1 || skip "no actool"
 
@@ -82,7 +88,10 @@ KEY="$( { shasum -a 256 "$CAR"; (cd "$ROOT" && find icons -type f | LC_ALL=C sor
   shasum -a 256 "$ROOT/scripts/car-tool.m" "$ROOT/scripts/app-icons.sh"; xcodebuild -version 2>/dev/null; } \
   | sed "s#$WORK##" | shasum -a 256 | cut -c1-16 )"
 HIT="${APP_ICONS_CACHE:+$APP_ICONS_CACHE/$KEY}"
-if [ -n "$HIT" ] && [ -f "$HIT/Assets.car" ] && [ -f "$HIT/names" ]; then
+if [ -n "$HIT" ] && [ -f "$HIT/skipped" ]; then
+  echo "    $(cat "$HIT/skipped") (cached, $KEY): no alternate app icons in this build"
+  exit 0
+elif [ -n "$HIT" ] && [ -f "$HIT/Assets.car" ] && [ -f "$HIT/names" ]; then
   cp "$HIT/Assets.car" "$CAR"
   mkdir -p "$PREVIEWS" && cp "$HIT"/previews/*.png "$PREVIEWS/"
   SUFFIX="$(sed -n 1p "$HIT/names")"

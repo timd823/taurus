@@ -11,6 +11,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 env:
   THEOS: ${{ github.workspace }}/theos
@@ -22,25 +23,39 @@ env:
 
 jobs:
   build:
-    # Intel: the Apple silicon runners (macos-15) can queue for many minutes, these start at once.
-    runs-on: macos-15-intel
+    # A race: the same build on an Intel runner, which starts at once, and on Apple silicon, about twice
+    # as fast but sometimes queued for minutes. Whichever gets to publishing first publishes; the other
+    # sees that (scripts/ci-race.sh) and stops, before building when it starts that late.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-15]
+    name: build (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
+      - name: Already published by the other runner?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-race.sh
       - uses: maxim-lobanov/setup-xcode@v1
+        if: env.SKIP != 'true'
         with:
           xcode-version: latest-stable
       # Theos with its submodules and the Swift tools it builds once, kept until Theos moves on.
       - name: Theos revision
+        if: env.SKIP != 'true'
         id: theos
         run: echo "sha=$(git ls-remote https://github.com/theos/theos HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
       - name: Cache Theos
+        if: env.SKIP != 'true'
         id: theos-cache
         uses: actions/cache@v4
         with:
           path: theos
           key: theos-${{ runner.os }}-${{ runner.arch }}-${{ steps.theos.outputs.sha }}
       - uses: actions/checkout@v5
-        if: steps.theos-cache.outputs.cache-hit != 'true'
+        if: env.SKIP != 'true' && steps.theos-cache.outputs.cache-hit != 'true'
         with:
           repository: theos/theos
           path: theos
@@ -48,21 +63,25 @@ jobs:
       # Spotify's flag table (extract-flags.py, a minute and a half) only changes with the base or the
       # extractor; the app icons (scripts/app-icons.sh, a minute) are keyed inside the script on their inputs.
       - name: Cache the flag table
+        if: env.SKIP != 'true'
         uses: actions/cache@v4
         with:
           path: tweak/Sources/Shared/Flags/SGFlagList.m
           key: flags-${{ hashFiles('scripts/extract-flags.py') }}-${{ env.BASE_IPA }}
       - name: Cache the app icons
+        if: env.SKIP != 'true'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/app-icons
           key: app-icons-${{ runner.arch }}-${{ hashFiles('icons/**', 'scripts/app-icons.sh', 'scripts/car-tool.m') }}
           restore-keys: app-icons-${{ runner.arch }}-
       - name: Install build tools
+        if: env.SKIP != 'true'
         run: |
           brew install make dpkg ldid
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
       - name: Download verified Spotify 9.2.2 base
+        if: env.SKIP != 'true'
         run: |
           mkdir -p ipa
           curl -fLsS "$BASE_IPA" -o ipa/spotify.ipa
@@ -74,10 +93,12 @@ jobs:
               assert info['CFBundleShortVersionString'] == '9.2.2'
           PY
       - name: Build Taurus IPA
+        if: env.SKIP != 'true'
         env:
           APP_ICONS_CACHE: ${{ runner.temp }}/app-icons
         run: make release IPA=ipa/spotify.ipa
       - name: Verify IPA
+        if: env.SKIP != 'true'
         run: |
           python3 - <<'PY'
           import pathlib, plistlib, struct, zipfile
@@ -105,15 +126,22 @@ jobs:
           assert loads.count('@rpath/SpotifyGlassAppGroups.dylib') == 1, loads
           PY
           shasum -a 256 out/Taurus-*.ipa > out/Taurus-$(cat version.txt).sha256
+      - name: Still the first?
+        if: env.SKIP != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-race.sh
       - uses: actions/upload-artifact@v5
+        if: env.SKIP != 'true'
         with:
-          name: Taurus-Spotify-9.2.2
+          name: Taurus-Spotify-9.2.2-${{ matrix.runner }}
           path: |
             out/Taurus-*.ipa
             out/Taurus-*.sha256
           if-no-files-found: error
           retention-days: 7
       - name: Publish prerelease
+        if: env.SKIP != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -143,6 +171,7 @@ jobs:
       # committed to the branch, so FlareStore and the others show the new build as an update. A commit made
       # with this run's token starts no run of its own.
       - name: Update the Taurus source
+        if: env.SKIP != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
