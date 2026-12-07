@@ -43,22 +43,38 @@ jobs:
           javac -encoding UTF-8 -d /tmp/t -cp "/tmp/stub:$ANDROID_JAR" $(find Shared -name '*.java') tests/*.java
           for t in MoreSourcesTest LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest PaletteTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
 
+      # The stock APK only changes with its link: kept between runs, so LimeWire is asked once.
+      - name: Cache stock Spotify APK
+        uses: actions/cache@v4
+        with:
+          path: /tmp/spotify.apk
+          key: stock-spotify-apk-${{ github.event.inputs.apk_url || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
+
       - name: Download stock Spotify APK
         env:
           APK_URL: ${{ github.event.inputs.apk_url || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
         run: |
           set -euo pipefail
-          case "$APK_URL" in
-            https://limewire.com/*)
-              # LimeWire decrypts in the browser, so a headless one fetches it.
-              mkdir -p /tmp/lw && cd /tmp/lw
-              npm init -y >/dev/null
-              npm install --no-audit --no-fund playwright@1
-              npx playwright install --with-deps chromium
-              NODE_PATH=/tmp/lw/node_modules node "$GITHUB_WORKSPACE/android/scripts/fetch_limewire.js" "$APK_URL" /tmp/spotify.apk
-              ;;
-            *) curl -fsSL -o /tmp/spotify.apk "$APK_URL" ;;
-          esac
+          if [ -s /tmp/spotify.apk ]; then
+            echo "stock APK from the cache"
+          else
+            case "$APK_URL" in
+              https://limewire.com/*)
+                # LimeWire decrypts in the browser, so a headless one fetches it. It sometimes hangs:
+                # each try is cut off after 8 minutes, three tries.
+                mkdir -p /tmp/lw && cd /tmp/lw
+                npm init -y >/dev/null
+                npm install --no-audit --no-fund playwright@1
+                npx playwright install --with-deps chromium
+                for try in 1 2 3; do
+                  if NODE_PATH=/tmp/lw/node_modules timeout 480 node "$GITHUB_WORKSPACE/android/scripts/fetch_limewire.js" "$APK_URL" /tmp/spotify.apk \
+                      && [ -s /tmp/spotify.apk ]; then break; fi
+                  echo "LimeWire try $try failed"; rm -f /tmp/spotify.apk; sleep 20
+                done
+                ;;
+              *) curl -fsSL --retry 3 -o /tmp/spotify.apk "$APK_URL" ;;
+            esac
+          fi
           ls -la /tmp/spotify.apk
           BADGE="$("$GITHUB_WORKSPACE/android/.tools/android-14/aapt2" dump badging /tmp/spotify.apk | grep -E "^package")"
           echo "$BADGE"
