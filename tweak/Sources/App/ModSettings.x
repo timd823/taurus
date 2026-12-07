@@ -21,6 +21,9 @@
 #import "App/About/About.h"
 #import "Pages.h"
 #import "Shared/AutoMix/AutoMix.h"
+#import "Shared/Queues/Queues.h"
+#import "Shared/SilenceSkip/SilenceSkip.h"
+#import "Shared/OfflineLyrics/OfflineLyrics.h"
 
 static const CGFloat kRowHeight = 56;
 static char kRowKey, kInsetKey;
@@ -239,6 +242,15 @@ static UIViewController *modSettingsPage(void) {
     SGModRow *autoMix = pageRow(@"AutoMix", @"waveform.path", ^UIViewController *{ return SGAutoMixSettingsPage(); });
     autoMix.value = ^NSString *{ return SGFlag(SGKeyAutoMix, NO) ? SGAutoMixStatus() : @"Off"; };
     autoMix.refreshOn = SGAutoMixStatusDidChangeNotification;
+    SGModRow *silence = pageRow(@"Skip Silence", @"waveform.path.badge.minus", ^UIViewController *{ return SGSilenceSkipSettingsPage(); });
+    silence.value = ^NSString *{ return SGSilenceSkipSummary(); };
+    silence.refreshOn = SGSilenceSkipDidChangeNotification;
+    SGModRow *offlineLyrics = pageRow(@"Offline Lyrics", @"text.quote", ^UIViewController *{ return SGOfflineLyricsPage(); });
+    offlineLyrics.value = ^NSString *{ return SGOfflineLyricsSummary(); };
+    offlineLyrics.refreshOn = SGOfflineLyricsDidChangeNotification;
+    SGModRow *queues = pageRow(@"Saved Queues", @"list.bullet.rectangle", ^UIViewController *{ return SGSavedQueuesPage(); });
+    queues.value = ^NSString *{ return SGSavedQueuesSummary(); };
+    queues.refreshOn = SGQueuesDidChangeNotification;
     SGModRow *performance = pageRow(@"Performance", @"gauge.high", ^UIViewController *{ return SGPerformanceSettingsPage(); });
     performance.value = ^NSString *{ return SGPerformanceSummary(); };
     performance.refreshOn = SGPerformanceDidChangeNotification;
@@ -247,11 +259,14 @@ static UIViewController *modSettingsPage(void) {
         performance,
         pageRow(@"Navbar", @"dock.rectangle", ^UIViewController *{ return SGNavbarPage(); }),
         pageRow(@"Player", @"play.circle", ^UIViewController *{ return SGPlayerSettingsPage(); }),
+        queues,
         pageRow(@"Lyrics", @"quote.bubble", ^UIViewController *{ return SGLyricsSettingsPage(); }),
+        offlineLyrics,
         downloads,
         pageRow(@"Lock Screen", @"lock.iphone", ^UIViewController *{ return SGLockScreenSettingsPage(); }),
         audioEffects,
         autoMix,
+        silence,
         pageRow(@"Vibrations", @"iphone.radiowaves.left.and.right", ^UIViewController *{ return SGVibrationsSettingsPage(); }),
     ]];
     if (@available(iOS 17.0, *)) {

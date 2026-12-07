@@ -6,6 +6,7 @@
 #import "Shared/LockScreenLyrics/LockScreenLyrics.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/LyricsSources/LyricsSources.h"
+#import "Shared/OfflineLyrics/OfflineLyrics.h"
 #import "Headers/SPTPlayer.h"
 
 SGModSection *SGLyricsSourcesSection(BOOL namingSource) {
@@ -22,7 +23,9 @@ SGModSection *SGLyricsSourcesSection(BOOL namingSource) {
         NSUInteger count = SGImportedLRCFiles().count;
         return count ? @(count).stringValue : @"None";
     };
-    NSMutableArray<SGModRow *> *rows = [NSMutableArray arrayWithObjects:sources, imported,
+    SGModRow *offline = SGPageRow(@"Offline Lyrics", ^UIViewController *{ return SGOfflineLyricsPage(); });
+    offline.value = ^NSString *{ return SGOfflineLyricsSummary(); };
+    NSMutableArray<SGModRow *> *rows = [NSMutableArray arrayWithObjects:sources, imported, offline,
         SGSwitchRow(@"Lyrics for every track", @"Even where Spotify has none", SGKeyLyricsAllTracks), nil];
     [rows addObject:SGSpicyLyricsKeyRow()];
     if (namingSource) [rows addObject:SGOptionRow(@"Show source", nil, SGKeyLyricsCredit)];

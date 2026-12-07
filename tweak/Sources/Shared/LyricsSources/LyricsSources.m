@@ -12,6 +12,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LocalFiles/LocalFiles.h"
 #import "Shared/LocalFiles/LocalLyrics.h"
+#import "Shared/OfflineLyrics/OfflineLyrics.h"
 #import "Settings/SGSourcesPage.h"
 #import "Settings/SGPageStyle.h"
 #import "Headers/SPTPlayer.h"
@@ -422,15 +423,58 @@ void SGLyricsOpenCreditLinks(NSArray<SGLyricsLink *> *links, UIView *from) {
 @property (nonatomic, strong) NSMutableArray<NSString *> *passedOver;
 // sg_failures when the walk started. Another walk's failure counts too, which at worst asks again.
 @property (nonatomic) NSUInteger failuresAtStart;
+// A lookup's (SGLyricsLookUp): the answer goes here alone, neither kept nor handed to the track's waiters.
+@property (nonatomic, copy) void (^alone)(SGLyricsResult *result, BOOL failed);
 @end
 
 @implementation SGLyricsWalk
 @end
 
+static void keepAnswer(NSString *trackID, id answer) {
+    if (sg_kept.count >= kKeptTracks) [sg_kept removeAllObjects];
+    sg_kept[trackID] = answer;
+}
+
+static void deliver(NSString *trackID, SGLyricsResult *lyrics) {
+    NSArray *waiting = sg_waiting[trackID];
+    [sg_waiting removeObjectForKey:trackID];
+    for (void (^done)(SGLyricsResult *) in waiting) done(lyrics);
+}
+
+// A walk a change of source overtook goes no further; a lookup's caller still hears back, so Save Now moves on.
+static BOOL overtaken(SGLyricsWalk *walk) {
+    if (walk.generation == sg_generation[walk.query.trackID].unsignedIntegerValue) return NO;
+    void (^alone)(SGLyricsResult *, BOOL) = walk.alone;
+    walk.alone = nil;
+    if (alone) alone(nil, YES);
+    return YES;
+}
+
+static void whenNamed(NSString *trackID, NSTimeInterval waited);
+
+// Answers the track's waiters with the copy saved for offline, kept for the session as any answer is. A copy that
+// cannot be read leaves it to the sources: asked now with `thenWalk`, else the waiters hear nothing, as the walk ended.
+static void useSaved(NSString *trackID, NSUInteger generation, BOOL thenWalk) {
+    SGOfflineLyricsLoad(trackID, ^(SGLyricsResult *saved) {
+        if (generation != sg_generation[trackID].unsignedIntegerValue) return;
+        if (!saved && thenWalk) {
+            whenNamed(trackID, 0);
+            return;
+        }
+        if (saved) {
+            noteCredit(saved);
+            keepAnswer(trackID, saved);
+            SGLog(@"lyrics: %@ answered from the copy saved for offline, %lu %@ lines from %@", trackID,
+                  (unsigned long)saved.karaokeLines.count, timingName(saved.karaokeLines), saved.provider);
+        }
+        deliver(trackID, saved);
+    });
+}
+
 // Musixmatch's community translations are not waited for here: the lines take them as they are kept
 // for the lyrics view (Shared/Lyrics/KaraokeSource.x), whichever source won, Spotify included.
 static void finish(SGLyricsWalk *walk) {
-    if (walk.generation != sg_generation[walk.query.trackID].unsignedIntegerValue) return;
+    if (overtaken(walk)) return;
     SGLyricsQuery *query = walk.query;
     SGLyricsResult *merged = walk.merged;
     NSString *trackID = query.trackID;
@@ -442,9 +486,26 @@ static void finish(SGLyricsWalk *walk) {
     // server's 503 read as "no lyrics" hid a track's lyrics until Spotify was restarted.
     BOOL everyoneAsked = !walk.passedOver.count;
     BOOL failed = atomic_load(&sg_failures) != walk.failuresAtStart;
+    if (lyrics) SGOfflineLyricsSave(trackID, lyrics, query);
+    if (walk.alone) {
+        SGLog(@"lyrics: looked %@ up for offline, %@", trackID, lyrics
+              ? [NSString stringWithFormat:@"%lu %@ lines from %@", (unsigned long)lyrics.karaokeLines.count,
+                 timingName(lyrics.karaokeLines), lyrics.provider]
+              : failed ? @"nothing, a request failed on the way" : @"nothing");
+        void (^alone)(SGLyricsResult *, BOOL) = walk.alone;
+        walk.alone = nil;
+        alone(lyrics, !lyrics && (failed || !everyoneAsked));
+        return;
+    }
+    // Where the walk could not say, the copy saved for offline stands in: with no connection every source fails.
+    if (!lyrics && !merged.instrumental && !(everyoneAsked && !failed) && SGOfflineLyricsHas(trackID)) {
+        SGLog(@"lyrics: %@ ends with nothing, %@; the copy saved for offline stands in", trackID,
+              failed ? @"a request failed on the way" : @"a source never knew its name");
+        useSaved(trackID, walk.generation, NO);
+        return;
+    }
     if (lyrics || (everyoneAsked && !failed) || merged.instrumental) {
-        if (sg_kept.count >= kKeptTracks) [sg_kept removeAllObjects];
-        sg_kept[trackID] = lyrics ?: NSNull.null;
+        keepAnswer(trackID, lyrics ?: NSNull.null);
         if (!lyrics) {
             @synchronized (sg_missing) { [sg_missing addObject:trackID]; }
         }
@@ -457,13 +518,11 @@ static void finish(SGLyricsWalk *walk) {
           : everyoneAsked ? @"nothing"
           : [NSString stringWithFormat:@"nothing, %@ never knowing its name; not kept, so the next request asks again",
              [walk.passedOver componentsJoinedByString:@", "]]);
-    NSArray *waiting = sg_waiting[trackID];
-    [sg_waiting removeObjectForKey:trackID];
-    for (void (^done)(SGLyricsResult *) in waiting) done(lyrics);
+    deliver(trackID, lyrics);
 }
 
 static void step(SGLyricsWalk *walk) {
-    if (walk.generation != sg_generation[walk.query.trackID].unsignedIntegerValue) return;
+    if (overtaken(walk)) return;
     SGLyricsQuery *query = walk.query;
     SGLyricsResult *merged = walk.merged;
     // A source higher in the order has answered with timed lyrics: that is the answer.
@@ -493,7 +552,7 @@ static void step(SGLyricsWalk *walk) {
         return;
     }
     provider.ask(query, ^(SGLyricsResult *fresh) {
-        if (walk.generation != sg_generation[query.trackID].unsignedIntegerValue) return;
+        if (overtaken(walk)) return;
         learnFrom(query, fresh);
         noteCredit(fresh);
         if (fresh.instrumental) {
@@ -519,7 +578,7 @@ static void step(SGLyricsWalk *walk) {
     });
 }
 
-static void startWalk(NSString *trackID, SGLyricsQuery *query) {
+static SGLyricsWalk *newWalk(NSString *trackID, SGLyricsQuery *query) {
     NSString *selected = SGLyricsProviderForTrack(trackID);
     NSArray<NSString *> *order = selected ? @[selected] : SGLyricsOrder();
     SGLog(@"lyrics: asking %@ for %@ as \"%@\" by \"%@\", album \"%@\", %lds",
@@ -531,7 +590,11 @@ static void startWalk(NSString *trackID, SGLyricsQuery *query) {
     walk.merged = [SGLyricsResult new];
     walk.passedOver = [NSMutableArray array];
     walk.failuresAtStart = atomic_load(&sg_failures);
-    step(walk);
+    return walk;
+}
+
+static void startWalk(NSString *trackID, SGLyricsQuery *query) {
+    step(newWalk(trackID, query));
 }
 
 // Starts the walk as soon as the player has named the track, or once it has waited long enough
@@ -566,7 +629,34 @@ void SGLyricsFetch(NSString *trackID, void (^done)(SGLyricsResult *result)) {
             return;
         }
         sg_waiting[trackID] = [NSMutableArray arrayWithObject:[done copy]];
+        // With no connection no source can answer: the copy saved for offline does, at once.
+        if (!SGOfflineLyricsOnline() && SGOfflineLyricsHas(trackID)) {
+            useSaved(trackID, sg_generation[trackID].unsignedIntegerValue, YES);
+            return;
+        }
         whenNamed(trackID, 0);
+    });
+}
+
+void SGLyricsLookUp(SGLyricsQuery *query, void (^done)(SGLyricsResult *result, BOOL failed)) {
+    setUp();
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSString *trackID = query.trackID;
+        if (!trackID.length) {
+            done(nil, NO);
+            return;
+        }
+        // An answer this session already has needs no walk.
+        id kept = sg_kept[trackID];
+        if (kept) {
+            SGLyricsResult *lyrics = kept == NSNull.null ? nil : kept;
+            if (lyrics) SGOfflineLyricsSave(trackID, lyrics, query);
+            done(lyrics, NO);
+            return;
+        }
+        SGLyricsWalk *walk = newWalk(trackID, query);
+        walk.alone = done;
+        step(walk);
     });
 }
 

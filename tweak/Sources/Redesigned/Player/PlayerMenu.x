@@ -6,6 +6,7 @@
 #import "Shared/LyricsSources/LyricsSources.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/LocalFiles/LocalFiles.h"
+#import "Shared/Queues/Queues.h"
 #import "Player.h"
 #import "SGRPlayerMenu.h"
 
@@ -636,6 +637,22 @@ static SGRPlayerMenuItem *editInfoItem(SGRPlayerMenuTakeover *takeover) {
     return item;
 }
 
+// Save Queue: what plays now and everything after it, kept in Mod Settings > Saved Queues. The card and Spotify's
+// sheet under it go, so the confirmation rises over the player.
+static SGRPlayerMenuItem *saveQueueItem(SGRPlayerMenuTakeover *takeover) {
+    __weak SGRPlayerMenuTakeover *weak = takeover;
+    SGRPlayerMenuItem *item = [SGRPlayerMenuItem itemWithTitle:@"Save Queue" image:symbol(@"text.badge.plus") action:^{
+        SGRPlayerMenuTakeover *strong = weak;
+        if (strong) {
+            closeCard(strong);
+            [strong.sheet dismissViewControllerAnimated:YES completion:nil];
+        }
+        SGSaveCurrentQueue();
+    }];
+    item.key = @"spotifyglass.saveQueue";
+    return item;
+}
+
 static NSArray<SGRPlayerMenuSection *> *sectionsFor(SGRPlayerMenuTakeover *t, NSArray<SGRPlayerMenuSpotifyRow *> *rows) {
     NSMutableArray<SGRPlayerMenuItem *> *tiles = [NSMutableArray array], *main = [NSMutableArray array],
                                   *feedback = [NSMutableArray array], *more = [NSMutableArray array],
@@ -660,6 +677,7 @@ static NSArray<SGRPlayerMenuSection *> *sectionsFor(SGRPlayerMenuTakeover *t, NS
         [main insertObject:tiles.lastObject atIndex:0];
         [tiles removeLastObject];
     }
+    [main addObject:saveQueueItem(t)];
     [main addObject:speedAndPitchItem()];
     [main addObject:lockScreenStyleItem(t)];
     [main addObject:backgroundStyleItem(t)];

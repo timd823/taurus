@@ -56,6 +56,8 @@
 @property (nonatomic, copy) NSString *trackID;   // Spotify's base62 id
 @property (nonatomic, copy) NSString *title, *artist, *album;
 @property (nonatomic) NSInteger seconds;
+// The track's cover, which no source asks for: kept with an offline copy, for its list (Shared/OfflineLyrics).
+@property (nonatomic, copy) NSString *artwork;
 @end
 
 // The lines as Spotify's own page takes them, ♪ over a break and an empty line at the end.
@@ -87,8 +89,14 @@ void SGLyricsSetProviderForTrack(NSString *trackID, NSString *providerKey);
 void SGLyricsForgetTrack(NSString *trackID);
 BOOL SGLyricsEnabled(void);   // any source at all is on
 
-// Asks the sources in order and merges what they give, on the main queue. nil when none had lyrics.
+// Asks the sources in order and merges what they give, on the main queue. nil when none had lyrics. Every answer
+// with lyrics is saved for offline (Shared/OfflineLyrics); with no connection the saved copy answers at once, and
+// online it stands in when the walk could not say, a request failed or a source never had the track's name.
 void SGLyricsFetch(NSString *trackID, void (^done)(SGLyricsResult *result));
+// A walk of its own for a track that is not playing, named by the query, for Offline Lyrics' Save Now and the songs
+// up next: the answer is saved as every walk's is, but neither kept for the session nor shared with a walk running for
+// the track. `failed` says a request was lost on the way, so nothing found may not mean nothing there. Main queue.
+void SGLyricsLookUp(SGLyricsQuery *query, void (^done)(SGLyricsResult *result, BOOL failed));
 // NO once every source has said it has nothing for the track; safe from any thread.
 BOOL SGLyricsMayHave(NSString *trackID);
 // Starts the walk for a track before anyone has asked, so the answer is in when Spotify's request

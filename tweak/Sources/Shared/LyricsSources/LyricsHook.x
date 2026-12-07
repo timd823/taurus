@@ -3,6 +3,7 @@
 #import "LyricsSources.h"
 #import "Shared/AdBlock/Protobuf.h"
 #import "Headers/SPTPlayer.h"
+#import "Shared/OfflineLyrics/OfflineLyrics.h"
 #import <os/lock.h>
 
 // Its lyrics are offered wherever Spotify offers lyrics at all.
@@ -467,10 +468,63 @@ static void finishDonor(id delegate, NSURLSession *session, NSURLSessionDataTask
     forward(nil);
 }
 
+// The errors that mean the request never reached spclient for want of a connection.
+static BOOL lostToConnection(NSError *error) {
+    if (![error.domain isEqualToString:NSURLErrorDomain]) return NO;
+    switch (error.code) {
+        case NSURLErrorNotConnectedToInternet:
+        case NSURLErrorNetworkConnectionLost:
+        case NSURLErrorCannotFindHost:
+        case NSURLErrorCannotConnectToHost:
+        case NSURLErrorDNSLookupFailed:
+        case NSURLErrorTimedOut:
+        case NSURLErrorInternationalRoamingOff:
+        case NSURLErrorCallIsActive:
+        case NSURLErrorDataNotAllowed:
+            return YES;
+        default:
+            return NO;
+    }
+}
+
+// Spotify's lyrics request ended without any reply for want of a connection: the copy saved for offline answers it,
+// a 200 with the page built from the copy as the sources' lines are, so the lyrics show where they would have failed.
+// Only a request nothing of which reached Spotify's delegate yet, which a task with no state is.
+static BOOL answerOffline(id delegate, NSURLSession *session, NSURLSessionTask *task, NSError *error, SGForwardEnd forward) {
+    if (!lostToConnection(error) || objc_getAssociatedObject(task, &kStateKey) || ![task isKindOfClass:NSURLSessionDataTask.class]) return NO;
+    NSURLRequest *original = SGURLSessionTaskRequest(task, YES), *current = SGURLSessionTaskRequest(task, NO);
+    NSURLRequest *request = current ?: original;
+    if (!request || [NSURLProtocol propertyForKey:SGLyricsOwnRequestKey inRequest:request]) return NO;
+    NSString *donor = donorFor(original) ?: donorFor(current);
+    NSString *track = donor ?: lyricsTrack(original.URL) ?: lyricsTrack(current.URL);
+    if (!track || !SGOfflineLyricsHas(track)) return NO;
+    NSURL *url = urlOf(task) ?: request.URL;
+    objc_setAssociatedObject(task, &kStateKey, NSNull.null, OBJC_ASSOCIATION_RETAIN);
+    NSURLSessionDataTask *dataTask = (NSURLSessionDataTask *)task;
+    SGOfflineLyricsLoad(track, ^(SGLyricsResult *saved) {
+        NSData *page = saved ? decide(track, saved, nil, donor != nil, nil) : nil;
+        if (!page || !url) {
+            forward(error);
+            return;
+        }
+        SGLog(@"lyrics: no connection for %@, Spotify's request answered from the copy saved for offline", track);
+        NSDictionary<NSString *, NSString *> *headers = @{
+            @"Content-Type": @"application/protobuf",
+            @"Content-Length": [NSString stringWithFormat:@"%lu", (unsigned long)page.length],
+        };
+        NSHTTPURLResponse *found = [[NSHTTPURLResponse alloc] initWithURL:url statusCode:200 HTTPVersion:@"HTTP/2.0" headerFields:headers];
+        answerAs(dataTask, found);
+        [delegate URLSession:session dataTask:dataTask didReceiveResponse:found completionHandler:^(NSURLSessionResponseDisposition disposition) {}];
+        [delegate URLSession:session dataTask:dataTask didReceiveData:page];
+        forward(nil);
+    });
+    return YES;
+}
+
 static void completed(id delegate, NSURLSession *session, NSURLSessionTask *task, NSError *error, SGForwardEnd forward) {
     SGLyricsTaskState *state = stateOf(task);
     if (!state) {
-        forward(error);
+        if (!answerOffline(delegate, session, task, error, forward)) forward(error);
         return;
     }
     NSURLSessionDataTask *dataTask = (NSURLSessionDataTask *)task;
