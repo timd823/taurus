@@ -14,7 +14,7 @@ import java.util.List;
  *
  * - noteTrack: Spotify asks whether a track has lyrics (forced to yes); the walk through the sources
  *   starts there, ahead of the request.
- * - wrap: Spotify's color-lyrics request. When it fails (Spotify has none), the sources answer instead.
+ * - wrap / wrapV2: Spotify's color-lyrics request (v3, or v2, which 9.2.8's lyrics screen asks). When it fails (Spotify has none), the sources answer instead.
  *   When it succeeds with line-timed lyrics and "word by word" is on, a source's word-timed lyrics take
  *   their place, as Taurus iOS swaps them into Spotify's own 200.
  */
@@ -43,15 +43,24 @@ public final class LyricsHook {
         }
     }
 
-    // Wraps the Single<LyricsWrapperResponse> of Spotify's lyrics request.
+    // Wraps the Single<LyricsWrapperResponse> of Spotify's color-lyrics v3 request.
     public static Object wrap(Object single, String trackId) {
-        LyricsLog.add("request " + trackId + (enabled ? "" : " (lyrics off)")
+        return wrap(single, trackId, false);
+    }
+
+    // Wraps the Single<ColorLyricsResponse> of Spotify's color-lyrics v2 request, the one 9.2.8's lyrics ask.
+    public static Object wrapV2(Object single, String trackId) {
+        return wrap(single, trackId, true);
+    }
+
+    private static Object wrap(Object single, String trackId, boolean v2) {
+        LyricsLog.add("request " + trackId + (v2 ? " (v2)" : " (v3)") + (enabled ? "" : " (lyrics off)")
                 + " word by word " + (wordByWord ? "on" : "off") + ", simulate " + (SpotifyLyricsEncoder.simulateWords ? "on" : "off"));
         if (!enabled || !(single instanceof Single)) return single;
         try {
             Single s = (Single) single;
-            if (wordByWord || Translator.active()) s = s.map(new Upgrade(trackId));
-            return s.onErrorResumeNext(new Fallback(trackId));
+            if (wordByWord || Translator.active()) s = s.map(new Upgrade(trackId, v2));
+            return s.onErrorResumeNext(new Fallback(trackId, v2));
         } catch (Throwable t) {
             // Spotify's own request, untouched
             return single;
@@ -60,9 +69,11 @@ public final class LyricsHook {
 
     private static final class Fallback implements Function {
         private final String trackId;
+        private final boolean v2;
 
-        Fallback(String trackId) {
+        Fallback(String trackId, boolean v2) {
             this.trackId = trackId;
+            this.v2 = v2;
         }
 
         @Override
@@ -72,16 +83,18 @@ public final class LyricsHook {
             Lyrics l = LyricsSources.get(trackId, lastTrack, WAIT_NONE_MS);
             LyricsLog.add(l == null ? "  no source answered in time" : "  sent " + describe(l));
             if (l == null) return Single.error(original);
-            Object parsed = encodeWithTranslation(trackId, l);
+            Object parsed = encodeWithTranslation(trackId, l, v2, null);
             return parsed == null ? Single.error(original) : Single.just(parsed);
         }
     }
 
     private static final class Upgrade implements Function {
         private final String trackId;
+        private final boolean v2;
 
-        Upgrade(String trackId) {
+        Upgrade(String trackId, boolean v2) {
             this.trackId = trackId;
+            this.v2 = v2;
         }
 
         @Override
@@ -94,25 +107,32 @@ public final class LyricsHook {
                     boolean picked = l != null && l.source != null && l.source.equals(LyricsSources.chosen(trackId));
                     LyricsLog.add("  sources so far: " + (l == null ? "none" : describe(l)) + (picked ? " (picked)" : ""));
                     if (l != null && (l.wordTimed || picked)) {
-                        Object parsed = encodeWithTranslation(trackId, l);
+                        Object parsed = encodeWithTranslation(trackId, l, v2, response);
                         LyricsLog.add(parsed != null ? "  sent " + describe(l) : "  could not encode " + describe(l));
-                        if (parsed != null) return parsed;
+                        if (parsed != null) {
+                            if (v2) keepSpotifysExtrasV2(response, parsed, false);
+                            return parsed;
+                        }
                     }
                 }
                 // No source has the words' times: Spotify's own lines, swept word by word, as iOS simulates.
                 if (wordByWord && type == 1 && SpotifyLyricsEncoder.simulateWords) {
                     Lyrics own = fromSpotify(response);
                     if (own != null) {
-                        Object parsed = encodeWithTranslation(trackId, own);
+                        Object parsed = encodeWithTranslation(trackId, own, v2, response);
                         LyricsLog.add(parsed != null ? "  sent Spotify's own with simulated words (" + own.lines.size() + " lines)"
                                 : "  could not encode Spotify's own");
                         if (parsed != null) {
-                            keepSpotifysExtras(response, parsed);
+                            if (v2) keepSpotifysExtrasV2(response, parsed, true);
+                            else keepSpotifysExtras(response, parsed);
                             return parsed;
                         }
                     }
                 }
-                if (Translator.active()) addTranslation(trackId, response);
+                if (Translator.active()) {
+                    if (v2) addTranslationV2(trackId, response);
+                    else addTranslation(trackId, response);
+                }
             } catch (Throwable t) {
                 LyricsLog.add("  upgrade failed: " + t);
             }
@@ -121,14 +141,82 @@ public final class LyricsHook {
         }
     }
 
-    private static Object encodeWithTranslation(String trackId, Lyrics l) {
+    /** @param spotifys Spotify's own v2 response, whose colours the lyrics keep, or null */
+    private static Object encodeWithTranslation(String trackId, Lyrics l, boolean v2, Object spotifys) {
         List<String> tr = null;
         if (Translator.active()) {
             List<String> texts = new ArrayList<String>();
             for (Lyrics.Line line : l.lines) texts.add(line.text);
             tr = Translator.translate(trackId, texts, WAIT_TRANSLATION_MS);
         }
-        return parseWrapper(SpotifyLyricsEncoder.encode(l, tr, tr == null ? null : Translator.language()));
+        String language = tr == null ? null : Translator.language();
+        if (v2) return parseV2(SpotifyLyricsEncoder.encodeV2(l, tr, language, spotifys == null ? null : colors(spotifys)));
+        return parseWrapper(SpotifyLyricsEncoder.encode(l, tr, language));
+    }
+
+    /** The colours of Spotify's v2 card (background, text, highlight), or null when it sent none. */
+    private static int[] colors(Object response) {
+        try {
+            Object c = field(response, "colors_");
+            if (c == null) return null;
+            Object bg = field(c, "background_");
+            Object text = field(c, "text_");
+            Object hi = field(c, "highlightText_");
+            if (!(bg instanceof Integer) || !(text instanceof Integer) || !(hi instanceof Integer)) return null;
+            if ((Integer) bg == 0 && (Integer) text == 0 && (Integer) hi == 0) return null;
+            return new int[] {(Integer) bg, (Integer) text, (Integer) hi};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * v2: Spotify's vocal removal and language carried over to the lyrics put in its place, and when the
+     * lines are its own (same count), its translations (alternatives) and their languages too.
+     */
+    private static void keepSpotifysExtrasV2(Object from, Object to, boolean sameLines) {
+        try {
+            set(to, "hasVocalRemoval_", field(from, "hasVocalRemoval_"));
+            Object a = field(from, "lyrics_");
+            Object b = field(to, "lyrics_");
+            if (a == null || b == null) return;
+            Object language = field(a, "language_");
+            if (language != null && language.toString().length() > 0) set(b, "language_", language);
+            set(b, "isRtlLanguage_", field(a, "isRtlLanguage_"));
+            set(b, "capStatus_", field(a, "capStatus_"));
+            Object ours = field(b, "alternatives_");
+            boolean haveOurs = ours instanceof List && !((List<?>) ours).isEmpty();
+            if (sameLines && !haveOurs && sameSize(field(a, "lines_"), field(b, "lines_"))) {
+                set(b, "alternatives_", field(a, "alternatives_"));
+                set(b, "translationLanguages_", field(a, "translationLanguages_"));
+            }
+        } catch (Throwable ignored) {
+            // the lyrics without Spotify's extras still show
+        }
+    }
+
+    private static boolean sameSize(Object x, Object y) {
+        return x instanceof List && y instanceof List && ((List<?>) x).size() == ((List<?>) y).size();
+    }
+
+    /** v2: Gemini's translation as an alternative of Spotify's own lyrics, unless Spotify has one. */
+    private static void addTranslationV2(String trackId, Object response) throws Exception {
+        Object lyrics = field(response, "lyrics_");
+        if (lyrics == null) return;
+        Object have = field(lyrics, "alternatives_");
+        if (have instanceof List && !((List<?>) have).isEmpty()) return;
+        Object lines = field(lyrics, "lines_");
+        if (!(lines instanceof List) || ((List<?>) lines).isEmpty()) return;
+        List<String> texts = new ArrayList<String>();
+        for (Object line : (List<?>) lines) {
+            Object words = field(line, "words_");
+            texts.add(words == null ? "" : words.toString());
+        }
+        List<String> tr = Translator.translate(trackId, texts, WAIT_TRANSLATION_MS);
+        if (tr == null) return;
+        Object carrier = parseV2(SpotifyLyricsEncoder.translationOnlyV2(tr, Translator.language()));
+        Object carried = carrier == null ? null : field(field(carrier, "lyrics_"), "alternatives_");
+        if (carried != null) set(lyrics, "alternatives_", carried);
     }
 
     /**
@@ -165,7 +253,11 @@ public final class LyricsHook {
         return SpotifyLyricsEncoder.translationOnly(tr, language);
     }
 
-    /** Spotify's own line-timed lyrics as ours, to be encoded again (with simulated word timing). */
+    /**
+     * Spotify's own line-timed lyrics as ours, to be encoded again (with simulated word timing). v3 lines
+     * have an end time and a provider message; v2 lines end where the next begins and name the provider
+     * in two strings.
+     */
     static Lyrics fromSpotify(Object wrapper) throws Exception {
         Object lyrics = field(wrapper, "lyrics_");
         Object lines = lyrics == null ? null : field(lyrics, "lines_");
@@ -176,7 +268,7 @@ public final class LyricsHook {
             Object line = raw.get(i);
             Object words = field(line, "words_");
             long start = asLong(field(line, "startTimeMs_"));
-            long end = asLong(field(line, "endTimeMs_"));
+            long end = hasField(line, "endTimeMs_") ? asLong(field(line, "endTimeMs_")) : 0;
             if (end <= start) {
                 end = i + 1 < raw.size() ? asLong(field(raw.get(i + 1), "startTimeMs_")) : start + 4000;
             }
@@ -188,13 +280,17 @@ public final class LyricsHook {
         String name = null;
         String display = null;
         Object provider = field(lyrics, "provider_");
-        if (provider != null) {
+        if (provider instanceof String) {
+            name = (String) provider;
+            Object d = hasField(lyrics, "providerDisplayName_") ? field(lyrics, "providerDisplayName_") : null;
+            display = d == null ? null : d.toString();
+        } else if (provider != null) {
             Object n = field(provider, "name_");
             Object d = field(provider, "displayName_");
             name = n == null ? null : n.toString();
             display = d == null ? null : d.toString();
         }
-        return new Lyrics(out, true, false, name == null ? "spotify" : name, display == null ? "" : display);
+        return new Lyrics(out, true, false, name == null || name.isEmpty() ? "spotify" : name, display == null ? "" : display);
     }
 
     /**
@@ -254,9 +350,26 @@ public final class LyricsHook {
         return f.get(target);
     }
 
-    static Object parseWrapper(byte[] bytes) {
+    private static boolean hasField(Object target, String name) {
         try {
-            Class<?> wrapper = Class.forName("com.spotify.lyrics.serviceretrofit.proto.v3.LyricsWrapperResponse");
+            target.getClass().getDeclaredField(name);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
+        }
+    }
+
+    static Object parseWrapper(byte[] bytes) {
+        return parse("com.spotify.lyrics.serviceretrofit.proto.v3.LyricsWrapperResponse", bytes);
+    }
+
+    static Object parseV2(byte[] bytes) {
+        return parse("com.spotify.lyrics.serviceretrofit.proto.ColorLyricsResponse", bytes);
+    }
+
+    private static Object parse(String className, byte[] bytes) {
+        try {
+            Class<?> wrapper = Class.forName(className);
             Object parser = wrapper.getMethod("parser").invoke(null);
             for (Method m : parser.getClass().getMethods()) {
                 Class<?>[] p = m.getParameterTypes();

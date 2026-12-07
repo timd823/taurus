@@ -8,9 +8,12 @@ survive R8):
    boolean, that reads the metadata key "has_lyrics". Patched to remember the track
    (LyricsHook.noteTrack) and, if the Lyrics toggle is on, answer true so Spotify always tries the
    lyrics request instead of hiding lyrics up front.
-2. The lyrics request: the Retrofit interface whose method carries the annotation value
-   "color-lyrics/v3/track/{trackId}". Every call site of that method gets the returned Single
-   wrapped in LyricsHook.wrap(single, trackId), which falls back to LRCLIB when the request fails.
+2. The lyrics requests: the Retrofit interfaces whose methods carry the annotation values
+   "color-lyrics/v3/track/{trackId}" and "color-lyrics/v2/track/{trackId}" (and their download/
+   twins, which keep lyrics for offline). Every call site gets the returned Single wrapped in
+   LyricsHook.wrap (v3's LyricsWrapperResponse) or LyricsHook.wrapV2 (v2's ColorLyricsResponse),
+   which put the sources' lyrics in when Spotify has none or only line-timed ones. Spotify 9.2.8's
+   lyrics screen asks v2; v3 has no caller there that runs, so both are wrapped.
 
 Usage: patch_lyrics.py <decompiled-apktool-dir> [--apply]
 """
@@ -20,9 +23,14 @@ from pathlib import Path
 
 HAS_LYRICS = '"has_lyrics"'
 ENDPOINT = "color-lyrics/v3/track/{trackId}"
-# The request Spotify makes to keep a song's lyrics for offline (downloaded songs): wrapped the same way,
-# so what it stores is the word-timed or simulated lyrics too. Optional: older builds may lack it.
-DOWNLOAD_ENDPOINT = "color-lyrics/v3/download/track/{trackId}"
+# (endpoint, LyricsHook method). The download ones are the requests Spotify makes to keep a song's lyrics
+# for offline (downloaded songs): wrapped the same way, so what it stores is word timed too.
+ENDPOINTS = [
+    (ENDPOINT, "wrap"),
+    ("color-lyrics/v3/download/track/{trackId}", "wrap"),
+    ("color-lyrics/v2/track/{trackId}", "wrapV2"),
+    ("color-lyrics/v2/download/track/{trackId}", "wrapV2"),
+]
 
 METHOD_RE = re.compile(r'^(\.method\b[^\n]*)\n(.*?)\n(\.end method)$', re.MULTILINE | re.DOTALL)
 LOCALS_RE = re.compile(r'^(\s*\.locals )(\d+)\s*$', re.MULTILINE)
@@ -76,7 +84,7 @@ def reg_num(token: str, locals_count: int, params: int) -> int:
     return int(token[1:]) if token[0] == 'v' else locals_count + int(token[1:])
 
 
-def patch_call_sites(root: Path, cls: str, name_desc: str, apply: bool) -> int:
+def patch_call_sites(root: Path, cls: str, name_desc: str, apply: bool, hook: str = "wrap") -> int:
     target = f"{cls}->{name_desc}"
     call_re = re.compile(
         r'^(\s*invoke-interface(?:/range)? \{([^}]*)\}, ' + re.escape(target) + r')\n(?:\s*\.line \d+\n)*\s*move-result-object (\S+)\n',
@@ -107,7 +115,7 @@ def patch_call_sites(root: Path, cls: str, name_desc: str, apply: bool) -> int:
                 if reg_num(r, loc, 0) > 15:
                     raise SystemExit(f"{f}: register {r} is above v15, invoke-static would not encode; patch needs /range handling")
             wrap = (
-                f"    invoke-static {{{dest}, {second}}}, Lcom/taurus/mod/lyrics/LyricsHook;->wrap(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;\n\n"
+                f"    invoke-static {{{dest}, {second}}}, Lcom/taurus/mod/lyrics/LyricsHook;->{hook}(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/Object;\n\n"
                 f"    move-result-object {dest}\n\n"
                 f"    check-cast {dest}, Lio/reactivex/rxjava3/core/Single;\n\n"
             )
@@ -137,19 +145,17 @@ def main() -> None:
         if apply:
             f.write_text(patch_has_lyrics(text, m))
 
-    ep = find_endpoint_method(root)
-    if not ep:
-        raise SystemExit("lyrics endpoint interface not found")
-    print(f"lyrics endpoint: {ep[0]}->{ep[1]}")
-    n = patch_call_sites(root, ep[0], ep[1], apply)
-    print(f"{n} call site(s) {'patched' if apply else 'found (dry run)'}")
-    dl = find_endpoint_method(root, DOWNLOAD_ENDPOINT)
-    if dl:
-        print(f"lyrics download endpoint: {dl[0]}->{dl[1]}")
-        d = patch_call_sites(root, dl[0], dl[1], apply)
-        print(f"{d} download call site(s) {'patched' if apply else 'found (dry run)'}")
-    else:
-        print("lyrics download endpoint: none in this build")
+    n = 0
+    for endpoint, hook in ENDPOINTS:
+        ep = find_endpoint_method(root, endpoint)
+        if not ep:
+            print(f"{endpoint}: none in this build")
+            continue
+        print(f"{endpoint}: {ep[0]}->{ep[1]}")
+        c = patch_call_sites(root, ep[0], ep[1], apply, hook)
+        print(f"  {c} call site(s) {'patched' if apply else 'found (dry run)'} with LyricsHook.{hook}")
+        if "/download/" not in endpoint:
+            n += c
     if len(hits) != 1 or n < 1:
         raise SystemExit("unexpected match count; refusing to treat this as a clean patch")
 

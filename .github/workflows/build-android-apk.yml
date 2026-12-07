@@ -113,6 +113,7 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Word-by-word lyrics really reach the lyrics screen now: Spotify 9.2.8 asks its lyrics through an older request (color-lyrics v2) that Taurus didn't catch, so every lyrics option did nothing. Both requests are caught now; the lyrics log shows a "request … (v2)" line for each song.
           - Lyrics of downloaded songs: the request Spotify makes to keep lyrics for offline is upgraded too (word timing, simulated words).
           - Mod → Developer: recording now catches every screen opened inside Spotify (player, lyrics, playlists), "Save recordings as a file" saves them with the lyrics log, "Share the lyrics log" shares what happened to the last songs' lyrics.
           - Word by word: the lyrics sources are walked on past lyrics timed by the line until one has every word's time, and with Simulate word timing (now on by default) Spotify's own lyrics are swept word by word too.

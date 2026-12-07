@@ -15,6 +15,17 @@ import java.util.List;
  * syncType: UNSYNCED 0, LINE_SYNCED 1, SYLLABLE_SYNCED 2. A line's syllables tile its text in order:
  * Spotify adds their numChars up to find where each ends (p/wgh in 9.2.2), so every character of the
  * text, spaces included, belongs to one of them.
+ *
+ * Spotify 9.2.8's lyrics screen asks color-lyrics v2 instead, whose ColorLyricsResponse has its own
+ * layout (encodeV2), mapped by Spotify into the same lyrics model as v3 (p/fei and p/saj0 both build
+ * p/ksi0 lines of p/msi0 syllables), so a syllable means the same in both:
+ *   color{1:lyrics, 2:colors, 3:hasVocalRemoval}
+ *   lyrics{1:syncType, 2:lines (repeated), 3:provider, 5:providerDisplayName, 9:alternatives (repeated),
+ *          10:language}
+ *   line{1:startTimeMs, 2:words, 3:syllables (repeated)}   (no end time: a line lasts to the next)
+ *   syllable{1:startTimeMs, 2:numChars, 3:endTimeMs}
+ *   colors{1:background, 2:text, 3:highlightText} (ARGB ints)
+ *   alternative{1:language, 2:lines (repeated string), 3:isRtlLanguage}   (a translation)
  */
 public final class SpotifyLyricsEncoder {
     public static final String KEY_DELAY = "lyrics_delay_ms";
@@ -115,6 +126,68 @@ public final class SpotifyLyricsEncoder {
             lyrics.message(5, translation(translation, translationLanguage));
         }
         return new ProtoWriter().message(1, lyrics).toByteArray();
+    }
+
+    /** Spotify's colours for lyrics it has none of: grey card, dark lines, white for the sung one. */
+    static final int[] DEFAULT_COLORS = {0xFF4E4E4E, 0xFF000000, 0xFFFFFFFF};
+
+    /**
+     * The same lyrics as a color-lyrics v2 ColorLyricsResponse.
+     * @param colors background, text, highlightText (ARGB), or null for DEFAULT_COLORS
+     */
+    public static byte[] encodeV2(Lyrics original, List<String> translation, String translationLanguage, int[] colors) {
+        Lyrics l = prepare(original, delayMs, simulateWords);
+        ProtoWriter lyrics = new ProtoWriter();
+        lyrics.varint(1, l.wordTimed ? 2 : l.synced ? 1 : 0);
+        for (Lyrics.Line line : l.lines) {
+            ProtoWriter w = new ProtoWriter();
+            w.varint(1, l.synced ? line.start : 0);
+            if (l.wordTimed && !line.words.isEmpty()) {
+                StringBuilder text = new StringBuilder();
+                List<ProtoWriter> syllables = new ArrayList<ProtoWriter>();
+                for (int i = 0; i < line.words.size(); i++) {
+                    Lyrics.Word word = line.words.get(i);
+                    boolean spaceAfter = i + 1 < line.words.size() && !line.words.get(i + 1).joined;
+                    String chunk = word.text + (spaceAfter ? " " : "");
+                    text.append(chunk);
+                    ProtoWriter s = new ProtoWriter();
+                    s.varint(1, word.start);
+                    s.varint(2, chunk.length());
+                    s.varint(3, Math.max(word.end, word.start));
+                    syllables.add(s);
+                }
+                w.string(2, text.toString());
+                for (ProtoWriter s : syllables) w.message(3, s);
+            } else {
+                w.string(2, line.text);
+            }
+            lyrics.message(2, w);
+        }
+        lyrics.string(3, l.source);
+        lyrics.string(5, l.sourceName);
+        if (translation != null && translation.size() == l.lines.size() && translationLanguage != null) {
+            lyrics.message(9, alternative(translation, translationLanguage));
+        }
+        int[] c = colors != null && colors.length == 3 ? colors : DEFAULT_COLORS;
+        ProtoWriter colorData = new ProtoWriter();
+        colorData.varint(1, c[0]);
+        colorData.varint(2, c[1]);
+        colorData.varint(3, c[2]);
+        return new ProtoWriter().message(1, lyrics).message(2, colorData).toByteArray();
+    }
+
+    /** A v2 response whose lyrics hold only a translation (an alternative), for LyricsHook to take out. */
+    public static byte[] translationOnlyV2(List<String> translation, String language) {
+        ProtoWriter lyrics = new ProtoWriter();
+        lyrics.message(9, alternative(translation, language));
+        return new ProtoWriter().message(1, lyrics).toByteArray();
+    }
+
+    private static ProtoWriter alternative(List<String> lines, String language) {
+        ProtoWriter a = new ProtoWriter();
+        a.string(1, language);
+        for (String s : lines) a.string(2, s == null ? "" : s);
+        return a;
     }
 
     /** A response whose lyrics hold only a translation: the carrier LyricsHook takes the message out of. */
