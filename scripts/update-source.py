@@ -25,7 +25,7 @@ TAG_RE = re.compile(r"^taurus-(\d+(?:\.\d+)*)-spotify-")
 IPA_RE = re.compile(r"^Taurus-.*\.ipa$")
 ICON = "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
 TINT = "0A4B00"
-BUNDLE = "com.spotify.client"
+BUNDLE = "app.lake9674.aquila8809"  # the IPA's, as the workflow sets it (BUNDLE_ID)
 MIN_OS = "16.1"
 DESCRIPTION = ("Spotify 9.2.2 with the Taurus tweak. The Redesigned UI requires iOS 26; the native UI supports "
                "iOS 16.1 and later.")

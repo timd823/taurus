@@ -17,6 +17,9 @@ env:
   THEOS: ${{ github.workspace }}/theos
   # The Spotify base every release is built on; the caches below are keyed on it.
   BASE_IPA: https://github.com/timd823/taurus/releases/download/taurus-0.60.7-spotify-9.2.2/Taurus-0.60.7.ipa
+  # The owner's App ID: the IPA's bundle id (pipeline.sh hands it to cyan -b), so it matches the profile
+  # of the certificate FlareStore signs with. Spotify's own base keeps com.spotify.client.
+  BUNDLE_ID: app.lake9674.aquila8809
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_ENV_HINTS: "1"
@@ -126,7 +129,7 @@ jobs:
           assert output.is_file(), output
           with zipfile.ZipFile(output) as archive:
               info = plistlib.loads(archive.read('Payload/Spotify.app/Info.plist'))
-              assert info['CFBundleIdentifier'] == 'com.spotify.client'
+              assert info['CFBundleIdentifier'] == 'app.lake9674.aquila8809', info['CFBundleIdentifier']
               # Taurus's version for the sideloaders, Spotify's kept for the tweak to give back to Spotify.
               assert info['CFBundleShortVersionString'] == version, info['CFBundleShortVersionString']
               assert info['TaurusSpotifyVersion'] == '9.2.2', info.get('TaurusSpotifyVersion')
