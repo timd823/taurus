@@ -59,45 +59,6 @@ static NSInteger positionMsOf(SPTPlayerState *state) {
 
 @end
 
-@implementation SGQueueKeeper {
-    SGSavedQueue *_latest;
-    NSString *_track, *_context;
-    NSUInteger _reading;   // the read under way, so an older answer arriving late is dropped
-}
-
-- (void)playerStateDidChange:(SPTPlayerState *)state {
-    if (!SGFlag(SGKeyQueuesKeepPrevious, YES)) return;
-    NSString *track = SGURIString(state.track.URI);
-    NSString *context = SGURIString(state.contextURI);
-    if (!track.length || [track hasPrefix:@"spotify:ad:"]) return;
-    BOOL contextChanged = _context.length && context.length && ![context isEqualToString:_context];
-    if (contextChanged && _latest.tracks.count > 1) {
-        SGLog(@"saved queues: %@ gave way to %@, its queue of %lu kept as Previous Queue", _context, context,
-              (unsigned long)_latest.tracks.count);
-        SGSavedQueuesKeepPrevious(_latest);
-        _latest = nil;
-    }
-    if (context.length) _context = context;
-    if (!contextChanged && [track isEqualToString:_track]) {
-        // The same track paused, played or moved: where it is now is where the queue would start again.
-        if ([_latest.tracks.firstObject.uri isEqualToString:track] && [state respondsToSelector:@selector(position)]) {
-            double position = state.position;
-            if (isfinite(position) && position > 0) _latest.positionMs = (NSInteger)llround(position * 1000);
-        }
-        return;
-    }
-    _track = track;
-    NSUInteger reading = ++_reading;
-    __weak SGQueueKeeper *weakSelf = self;
-    SGQueueCapture(kAhead, ^(SGSavedQueue *queue, NSString *problem) {
-        SGQueueKeeper *keeper = weakSelf;
-        if (!keeper || reading != keeper->_reading || !queue) return;
-        keeper->_latest = queue;
-    });
-}
-
-@end
-
 static SGQueueKeeper *sg_keeper;
 
 %ctor {
