@@ -266,6 +266,8 @@ final class PlayerButton {
             page.addView(Ui.section(activity, "Speed, pitch and reverb"));
             SpeedPanel.addTo(activity, page);
 
+            BackgroundOptions.addToSheet(activity, page, dialog);
+
             page.addView(Ui.section(activity, "This song"));
             String id = trackId(track);
             if (id != null) {
@@ -304,6 +306,18 @@ final class PlayerButton {
                 w.setNavigationBarColor(0xFF121212);
             }
             dialog.show();
+        }
+    }
+
+    /** The sheet from the lyrics page's ⋯ (KaraokePage), where the player's button is out of sight. */
+    static final class FromLyrics implements com.taurus.mod.lyrics.KaraokePage.Menu {
+        @Override
+        public void open(Activity activity) {
+            try {
+                Sheet.show(activity, null);
+            } catch (Throwable t) {
+                CrashGuard.caught("player sheet from lyrics", t);
+            }
         }
     }
 
@@ -358,7 +372,7 @@ final class PlayerButton {
                 names[i] = keys.get(i) == null ? "Automatic (the order in Mod Settings)" : LyricsSources.name(keys.get(i));
                 if (keys.get(i) != null && keys.get(i).equals(picked)) checked = i;
             }
-            new AlertDialog.Builder(activity)
+            Ui.dialog(activity)
                     .setTitle("Lyrics source for this song")
                     .setSingleChoiceItems(names, checked, this)
                     .setNegativeButton("Cancel", null)
@@ -390,7 +404,7 @@ final class PlayerButton {
 
         @Override
         public void onClick(View v) {
-            new AlertDialog.Builder(activity)
+            Ui.dialog(activity)
                     .setTitle("Block " + name + "?")
                     .setMessage("Their songs are skipped as they start. Unblock them under Mod Settings → Player → Blocked artists.")
                     .setPositiveButton("Block", this)
@@ -414,7 +428,7 @@ final class PlayerButton {
 
         @Override
         public void onDismiss(DialogInterface d) {
-            watch.refreshIcon();
+            if (watch != null) watch.refreshIcon();
         }
     }
 }

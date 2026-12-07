@@ -54,7 +54,9 @@ echo "== mod classes"
 "$SCRIPTS/build_mod_dex.sh" "$WORK/built.apk"
 
 echo "== align + sign"
-KS="$TOOLS/debug.keystore"
+# TAURUS_KEYSTORE: the project's own key (the workflow's "Signing key" step), the same for every build so
+# a new APK installs over the last one. Without it a key made here, which a later build won't share.
+KS="${TAURUS_KEYSTORE:-$TOOLS/debug.keystore}"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -alias taurus -keyalg RSA -keysize 2048 -validity 10000 \
     -storepass taurus123 -keypass taurus123 -dname "CN=Taurus,O=Taurus,C=US" >/dev/null 2>&1

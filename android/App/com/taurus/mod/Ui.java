@@ -40,6 +40,14 @@ import com.taurus.mod.look.Palette;
  * Icons are Spotify's own Encore drawables, looked up by name (resource names survive R8).
  */
 final class Ui {
+    /**
+     * A dialog in the phone's own current style (One UI on a Galaxy, Material elsewhere), dark like
+     * Spotify, instead of the old one Spotify's theme (Theme.Glue) hands every AlertDialog.
+     */
+    static android.app.AlertDialog.Builder dialog(Context c) {
+        return new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+    }
+
     /** The look's accent: Spotify's green or the colour picked for the look in Appearance. */
     static int ACCENT = 0xFF1ED760;
     static final int GREY = 0xFFB3B3B3;

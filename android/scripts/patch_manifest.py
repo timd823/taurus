@@ -51,6 +51,19 @@ def ensure_settings_activity(text: str) -> tuple[str, str]:
     return text.replace("</application>", SETTINGS_ACTIVITY, 1), "ADDED"
 
 
+INSTALL_PERMISSION = "android.permission.REQUEST_INSTALL_PACKAGES"
+
+
+def ensure_install_permission(text: str) -> tuple[str, str]:
+    """Taurus installs its own updates (App/Updater.java, PackageInstaller): Android asks for this."""
+    if INSTALL_PERMISSION in text:
+        return text, "SKIP (already present)"
+    if "<application" not in text:
+        return text, "SKIP (<application not found)"
+    tag = f'<uses-permission android:name="{INSTALL_PERMISSION}"/>\n    <application'
+    return text.replace("<application", tag, 1), "ADDED"
+
+
 def main() -> None:
     args = sys.argv[1:]
     apply = "--apply" in args
@@ -66,6 +79,9 @@ def main() -> None:
 
     text, status = ensure_settings_activity(text)
     print(f"{status}: com.taurus.mod.SettingsActivity activity entry")
+
+    text, status = ensure_install_permission(text)
+    print(f"{status}: {INSTALL_PERMISSION}")
 
     if apply:
         manifest_path.write_text(text)

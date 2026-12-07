@@ -22,6 +22,7 @@ import com.taurus.mod.look.Palette;
 import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
+import com.taurus.mod.lyrics.KaraokeCard;
 import com.taurus.mod.lyrics.KaraokePage;
 import com.taurus.mod.lyrics.KaraokeView;
 import com.taurus.mod.lyrics.LyricsHook;
@@ -166,11 +167,11 @@ public final class SettingsActivity extends Activity {
         String newer = UpdateCheck.newerBuild(this);
         if (newer != null) {
             root.addView(Ui.link(this, "encore_icon_arrow_down_24", "Taurus update available",
-                    "Built " + newer + ". Opens the download page.", null, new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+                    "Built " + newer + ". Tap to download and install it here.", null, new StartUpdate(this)));
         }
         UpdateCheck.refresh(this, new Redraw(this));
         root.addView(Ui.link(this, "encore_icon_repeat_24", "Search for updates",
-                "The newest Taurus for Android on GitHub", null, new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+                "Installs the newest Taurus for Android right here", null, new StartUpdate(this)));
 
         root.addView(Ui.section(this, ""));
         root.addView(Ui.link(this, "encore_icon_image_24", "Appearance", null,
@@ -230,6 +231,7 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.switchRow(this, "encore_icon_playback_speed_1x_24", "Taurus button on the player",
                 "Left of ⋯: speed, pitch, reverb, the song's lyrics source and more",
                 prefs.getBoolean(PlayerButton.KEY, true), new RestartToggle(this, PlayerButton.KEY)));
+        BackgroundOptions.addTo(this, root);
 
         root.addView(Ui.section(this, ""));
         int blocked = ArtistBlock.list(this).size();
@@ -255,6 +257,8 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.section(this, "Display"));
         root.addView(Ui.switchRow(this, "Apple Music style", "Taurus draws the full screen lyrics itself: big lines, words filling in, the rest dimmed",
                 prefs.getBoolean(KaraokePage.KEY, true), new LyricsToggle(prefs, KaraokePage.KEY)));
+        root.addView(Ui.switchRow(this, "Lyrics card in the player", "The player's lyrics preview in the same style, the sung word lit",
+                prefs.getBoolean(KaraokeCard.KEY, true), new LyricsToggle(prefs, KaraokeCard.KEY)));
         root.addView(Ui.switchRow(this, "Blur lines further away", "In the Apple Music style lyrics, as on iOS",
                 prefs.getBoolean(KaraokePage.KEY_BLUR, true), new LyricsToggle(prefs, KaraokePage.KEY_BLUR)));
         root.addView(Ui.switchRow(this, "Word by word", "Sweep each word as it is sung, where the source has the timing",
@@ -389,7 +393,7 @@ public final class SettingsActivity extends Activity {
         @Override
         public void onCheckedChanged(CompoundButton button, boolean on) {
             owner.prefs.edit().putBoolean(key, on).apply();
-            new AlertDialog.Builder(owner)
+            Ui.dialog(owner)
                     .setTitle("Restart Spotify")
                     .setMessage("This applies when Spotify starts again.")
                     .setPositiveButton("Restart now", new RestartNow(owner))
@@ -472,7 +476,7 @@ public final class SettingsActivity extends Activity {
     }
 
     void pickAccent() {
-        new AlertDialog.Builder(this).setTitle("Accent colour").setItems(Palette.ACCENT_NAMES, new AccentChosen(this))
+        Ui.dialog(this).setTitle("Accent colour").setItems(Palette.ACCENT_NAMES, new AccentChosen(this))
                 .show();
     }
 
@@ -483,7 +487,7 @@ public final class SettingsActivity extends Activity {
             hex.setSingleLine(true);
             int current = prefs.getInt(accentKey(), Palette.SPOTIFY_GREEN);
             if (current >= 0) hex.setText(String.format("#%06X", current));
-            new AlertDialog.Builder(this).setTitle("Your own accent").setView(hex)
+            Ui.dialog(this).setTitle("Your own accent").setView(hex)
                     .setPositiveButton("Use", new HexEntered(this, hex)).setNegativeButton("Cancel", null).show();
             return;
         }
@@ -562,7 +566,7 @@ public final class SettingsActivity extends Activity {
     }
 
     void pickFont() {
-        new AlertDialog.Builder(this).setTitle("Font").setItems(AppFont.NAMES, new FontChosen(this)).show();
+        Ui.dialog(this).setTitle("Font").setItems(AppFont.NAMES, new FontChosen(this)).show();
     }
 
     void setFont(int index) {
@@ -665,7 +669,7 @@ public final class SettingsActivity extends Activity {
     void pickPreset() {
         String[] names = new String[AudioPreset.BUILT_IN.length];
         for (int i = 0; i < names.length; i++) names[i] = AudioPreset.BUILT_IN[i].name;
-        new AlertDialog.Builder(this).setTitle("Preset").setItems(names, new PresetChosen(this)).show();
+        Ui.dialog(this).setTitle("Preset").setItems(names, new PresetChosen(this)).show();
     }
 
     void setPreset(int index) {
@@ -781,7 +785,7 @@ public final class SettingsActivity extends Activity {
     }
 
     void confirmReset() {
-        new AlertDialog.Builder(this)
+        Ui.dialog(this)
                 .setTitle("Reset all settings?")
                 .setMessage("Every Taurus setting goes back to how it was installed, blocked artists included. "
                         + "Listening stats are kept.")
@@ -815,6 +819,23 @@ public final class SettingsActivity extends Activity {
         @Override
         public void run() {
             if (!owner.isFinishing() && owner.getIntent().getStringExtra(EXTRA_PAGE) == null) owner.redraw();
+        }
+    }
+
+    private static final class StartUpdate implements View.OnClickListener {
+        private final SettingsActivity owner;
+
+        StartUpdate(SettingsActivity owner) {
+            this.owner = owner;
+        }
+
+        @Override
+        public void onClick(View v) {
+            try {
+                Updater.start(owner);
+            } catch (Throwable t) {
+                CrashGuard.caught("updater", t);
+            }
         }
     }
 
@@ -881,7 +902,9 @@ public final class SettingsActivity extends Activity {
         SpotifyLyricsEncoder.simulateWords = p.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, true);
         SpotifyLyricsEncoder.delayMs = p.getInt(SpotifyLyricsEncoder.KEY_DELAY, 0);
         KaraokePage.enabled = p.getBoolean(KaraokePage.KEY, true);
-        KaraokeView.blurDistance = p.getBoolean(KaraokePage.KEY_BLUR, true);
+        KaraokeCard.enabled = p.getBoolean(KaraokeCard.KEY, true);
+        KaraokeView.setBlurDistance(p.getBoolean(KaraokePage.KEY_BLUR, true));
+        BackgroundOptions.apply(p);
     }
 
     private static final class LyricsToggle implements CompoundButton.OnCheckedChangeListener {

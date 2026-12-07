@@ -243,7 +243,7 @@ final class StatsPage {
 
         @Override
         public void onClick(View v) {
-            new AlertDialog.Builder(page.activity)
+            Ui.dialog(page.activity)
                     .setTitle("Erase all plays?")
                     .setMessage("The counted plays and everything imported are deleted from this phone.")
                     .setPositiveButton("Erase", this)

@@ -15,6 +15,8 @@ public final class Track {
     public final String album;
     public final String albumUri;
     public final long durationMs;
+    /** The cover ("spotify:image:…" or a URL) from the metadata, largest first; null when it has none. */
+    public String image;
     public final boolean advertisement;
     /** The track's artists, the main one first. */
     public final List<String> artistUris;
@@ -76,8 +78,16 @@ public final class Track {
                 // left at 0: unknown
             }
         }
-        return new Track(uri, str(meta, "title"), str(meta, "album_title"), str(meta, "album_uri"), duration,
+        Track t = new Track(uri, str(meta, "title"), str(meta, "album_title"), str(meta, "album_uri"), duration,
                 "true".equals(str(meta, "is_advertisement")), uris, names);
+        for (String key : new String[] {"image_xlarge_url", "image_large_url", "image_url", "image_small_url"}) {
+            String v = str(meta, key);
+            if (v != null && !v.isEmpty()) {
+                t.image = v;
+                break;
+            }
+        }
+        return t;
     }
 
     private static String str(Map<?, ?> meta, String key) {

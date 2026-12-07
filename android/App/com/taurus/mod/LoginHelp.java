@@ -67,7 +67,7 @@ final class LoginHelp {
 
     private static void show(Activity a) {
         if (a.isFinishing()) return;
-        new AlertDialog.Builder(a)
+        Ui.dialog(a)
                 .setTitle("Google login doesn't work in Taurus")
                 .setMessage("Google only signs in the original Spotify app: it checks the app's signature, "
                         + "which a modded app can't carry. Your account works all the same:\n\n"
@@ -75,8 +75,32 @@ final class LoginHelp {
                         + "2. Type the Gmail address of your Google account.\n"
                         + "3. Spotify emails you a code (\"Enter the code we emailed you\"); if it asks for a "
                         + "password instead, choose \"Email a login link\" and open the link on this phone.\n\n"
-                        + "You stay logged in afterwards; this is only needed once.")
+                        + "You stay logged in afterwards; this is only needed once.\n\n"
+                        + "Or give your Google account a Spotify password once (Spotify's \"Set device password\" page, "
+                        + "logged in with Google in the browser) and log in here with your Gmail address and that password.")
                 .setPositiveButton("OK", null)
+                .setNeutralButton("Set a password", new OpenPasswordPage(a))
                 .show();
+    }
+
+    /** Spotify's page that gives an account made with Google or Facebook a password for devices. */
+    static final String PASSWORD_PAGE = "https://www.spotify.com/account/set-device-password/";
+
+    private static final class OpenPasswordPage implements android.content.DialogInterface.OnClickListener {
+        private final Activity activity;
+
+        OpenPasswordPage(Activity activity) {
+            this.activity = activity;
+        }
+
+        @Override
+        public void onClick(android.content.DialogInterface d, int which) {
+            try {
+                activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(PASSWORD_PAGE)));
+            } catch (Throwable t) {
+                CrashGuard.caught("login help: password page", t);
+            }
+        }
     }
 }

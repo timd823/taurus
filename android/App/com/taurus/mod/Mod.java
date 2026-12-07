@@ -127,7 +127,13 @@ public final class Mod {
             case 21: if (app != null && redesigned) Redesign.install(app); break;
             case 22: if (app != null && prefs.getBoolean(PlayerButton.KEY, true)) PlayerButton.install(app); break;
             case 23: if (app != null) LoginHelp.install(app); break;
-            case 24: if (app != null && lyrics) com.taurus.mod.lyrics.KaraokePage.install(app); break;
+            case 24:
+                if (app != null && lyrics) {
+                    com.taurus.mod.lyrics.KaraokePage.menu = new PlayerButton.FromLyrics();
+                    com.taurus.mod.lyrics.KaraokePage.install(app);
+                    com.taurus.mod.lyrics.KaraokeCard.install(app);
+                }
+                break;
             default: break;
         }
     }

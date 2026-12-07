@@ -84,6 +84,37 @@ jobs:
           echo "SPOTIFY=$SPOTIFY" >> "$GITHUB_ENV"
           echo "TAURUS=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/android/version.txt")" >> "$GITHUB_ENV"
 
+      # One signing key for every build, so an update installs over the installed Taurus instead of
+      # "App not installed". The key lives encrypted (AES-256, PBKDF2) as an asset of the release
+      # taurus-signing; the passphrase is the repository secret TAURUS_SIGNING_PASS and never leaves
+      # Actions. The first build with the secret makes the key and keeps it there. Without the secret
+      # each build gets a key of its own, as before.
+      - name: Signing key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASS: ${{ secrets.TAURUS_SIGNING_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PASS" ]; then
+            echo "::warning::No TAURUS_SIGNING_PASS secret: this APK gets a key of its own and won't install over an earlier one."
+            exit 0
+          fi
+          KS="$RUNNER_TEMP/taurus.keystore"
+          ENC="$RUNNER_TEMP/taurus.keystore.enc"
+          if gh release download taurus-signing --repo "$GITHUB_REPOSITORY" --pattern taurus.keystore.enc --dir "$RUNNER_TEMP" 2>/dev/null; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$ENC" -out "$KS" -pass env:PASS
+            echo "Signing with the project's key"
+          else
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias taurus -keyalg RSA -keysize 3072 -validity 20000 \
+              -storepass taurus123 -keypass taurus123 -dname "CN=Taurus,O=Taurus,C=US" >/dev/null
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$KS" -out "$ENC" -pass env:PASS
+            gh release create taurus-signing "$ENC" --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Taurus Android signing key (encrypted)" \
+              --notes "The key every Taurus Android build is signed with, encrypted with a passphrase only the build knows. Not something to download."
+            echo "Made the project's key and kept it encrypted in the release taurus-signing"
+          fi
+          echo "TAURUS_KEYSTORE=$KS" >> "$GITHUB_ENV"
+
       - name: Patch, rebuild, sign
         env:
           TAURUS_CRASH_TOKEN: ${{ secrets.TAURUS_CRASH_TOKEN }}
@@ -108,11 +139,17 @@ jobs:
           NOTES="$(cat <<NOTES
           Taurus $TAURUS for Android, built on Spotify $SPOTIFY. **Pre-release.**
 
-          **Log in with your email, not Google:** choose "Continue with email", type your Gmail address and get a code or a login link by email. "Continue with Google" can't work in a modded app.
+          **Log in with your email, not Google:** choose "Continue with email", type your Gmail address and get a code or a login link by email, or set a device password for your Google account at spotify.com/account/set-device-password and log in with it. "Continue with Google" can't work in a modded app.
 
-          Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
+          Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. From 1.6.0 on every build is signed with the same key, so updates install over the last one (Mod Settings → Mod → Update installs them in the app); coming from 1.5.0 or older, uninstall one last time.
 
           New in $TAURUS:
+          - One signing key for every build from now on: updates install over the old version, no uninstalling, no logging in again. Mod Settings → Mod → Update downloads and installs them right in the app (allow Spotify to install apps once when asked).
+          - Taurus's own full screen lyrics page, like the iPhone's: the song's cover as the background, cover, title and artist at the top, the lines with the sung word lit and glowing, a thin time bar with elapsed and remaining time, ◀◀ ❚❚ ▶▶ and ⋯ for the player menu. No more red bar under the lyrics.
+          - Background styles for it, as in Taurus iOS (Mod Settings → Player → Lyrics page background, or Background Style in the player's Taurus menu): Still, Colors, Fluid, Animated and Fill, Lyrics background blur, the Animated fallback and the blurred and fill artwork opacity.
+          - The lyrics card in the player in the same style: the sung word lit and glowing instead of Spotify's preview (Mod Settings → Lyrics → Lyrics card in the player).
+          - Dialogs and menus in the current Android look instead of the old one.
+          - Google login: Taurus now links to Spotify's "Set device password" page, so a Google account can log in with its email and a password.
           - Apple Music style lyrics, as in Taurus iOS: the full screen lyrics are drawn by Taurus, big bold lines with each word filling in as it is sung, the other lines dimmed and blurred with distance, three breathing dots in instrumental breaks, the lines gliding up one after another. Drag to look around, tap a line to play from it. Mod Settings → Lyrics → Apple Music style (on by default) and Blur lines further away.
           - Word-by-word lyrics really reach the lyrics screen now: Spotify 9.2.8 asks its lyrics through an older request (color-lyrics v2) that Taurus didn't catch, so every lyrics option did nothing. Both requests are caught now; the lyrics log shows a "request … (v2)" line for each song.
           - Lyrics of downloaded songs: the request Spotify makes to keep lyrics for offline is upgraded too (word timing, simulated words).

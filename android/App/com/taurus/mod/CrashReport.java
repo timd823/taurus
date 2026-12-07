@@ -73,7 +73,7 @@ final class CrashReport implements Application.ActivityLifecycleCallbacks {
     }
 
     private static void ask(Activity a, String report) {
-        new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        Ui.dialog(a)
                 .setTitle("Spotify closed unexpectedly")
                 .setMessage("Send the error report to Taurus on GitHub so it can be fixed? It holds the error, the "
                         + "Taurus, Spotify and Android versions and the phone model, nothing else."

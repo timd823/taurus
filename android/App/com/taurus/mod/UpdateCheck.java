@@ -22,6 +22,7 @@ final class UpdateCheck {
     private static final String KEY_AT = "update_checked_at";
     private static final String KEY_SHA = "update_latest_commit";
     private static final String KEY_DATE = "update_latest_date";
+    static final String KEY_APK = "update_latest_apk";
     private static final Pattern COMMIT = Pattern.compile("Commit: ([0-9a-f]{7,40})");
 
     private UpdateCheck() {}
@@ -35,6 +36,16 @@ final class UpdateCheck {
         return date.length() >= 10 ? date.substring(0, 10) : "?";
     }
 
+    /** The newest APK's download address, from the last answer kept, or null. */
+    static String apkUrl(Context c) {
+        return prefs(c).getString(KEY_APK, null);
+    }
+
+    /** Asks GitHub now, whenever it was asked last. */
+    static void refreshNow(Context context, Runnable done) {
+        new Asker(context.getApplicationContext(), done, true).start();
+    }
+
     static String ownBuild() {
         return BuildInfo.COMMIT.length() > 7 ? BuildInfo.COMMIT.substring(0, 7) : BuildInfo.COMMIT;
     }
@@ -43,7 +54,7 @@ final class UpdateCheck {
     static void refresh(Context context, Runnable done) {
         SharedPreferences p = prefs(context);
         if (System.currentTimeMillis() - p.getLong(KEY_AT, 0) < EVERY_MS) return;
-        new Asker(context.getApplicationContext(), done).start();
+        new Asker(context.getApplicationContext(), done, false).start();
     }
 
     private static SharedPreferences prefs(Context c) {
@@ -53,10 +64,13 @@ final class UpdateCheck {
     private static final class Asker extends Thread {
         private final Context context;
         private final Runnable done;
+        /** Run done once GitHub answered or failed, not only when the answer changed. */
+        private final boolean always;
 
-        Asker(Context context, Runnable done) {
+        Asker(Context context, Runnable done, boolean always) {
             this.context = context;
             this.done = done;
+            this.always = always;
         }
 
         @Override
@@ -82,12 +96,21 @@ final class UpdateCheck {
                 String date = Json.str(release, "published_at");
                 SharedPreferences p = prefs(context);
                 boolean changed = !m.group(1).equals(p.getString(KEY_SHA, null));
+                String apk = null;
+                java.util.List<?> assets = Json.list(release, "assets");
+                if (assets != null) {
+                    for (Object asset : assets) {
+                        String name = Json.str(asset, "name");
+                        if (name != null && name.endsWith(".apk")) apk = Json.str(asset, "browser_download_url");
+                    }
+                }
                 p.edit().putLong(KEY_AT, System.currentTimeMillis()).putString(KEY_SHA, m.group(1))
-                        .putString(KEY_DATE, date == null ? "" : date).apply();
-                if (changed && done != null) done.run();
+                        .putString(KEY_DATE, date == null ? "" : date).putString(KEY_APK, apk).apply();
+                if (changed && done != null && !always) done.run();
             } catch (Throwable ignored) {
                 // offline or GitHub unreachable: asked again next time
             }
+            if (always && done != null) done.run();
         }
     }
 }
