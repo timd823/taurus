@@ -82,6 +82,25 @@ public final class MoreSourcesTest {
         check("musixmatch".equals(old.get(0)[0]) && "0".equals(old.get(1)[1]) && old.size() == 8,
                 "order: a stored order is kept and the new sources join it");
 
+        // The encoder's options: the general delay and simulated word timing, as on iOS.
+        java.util.List<Lyrics.Line> plain = new java.util.ArrayList<Lyrics.Line>();
+        plain.add(new Lyrics.Line(1000, 3000, "Hello big world", null));
+        Lyrics lineSynced = new Lyrics(plain, true, false, "lrclib", "LRCLIB");
+        Method prep = Class.forName("com.taurus.mod.lyrics.SpotifyLyricsEncoder")
+                .getDeclaredMethod("prepare", Lyrics.class, long.class, boolean.class);
+        prep.setAccessible(true);
+        Lyrics same = (Lyrics) prep.invoke(null, lineSynced, 0L, false);
+        check(same == lineSynced, "encoder: nothing asked, nothing changed");
+        Lyrics later = (Lyrics) prep.invoke(null, lineSynced, 250L, false);
+        check(later.lines.get(0).start == 1250 && later.lines.get(0).end == 3250 && !later.wordTimed, "encoder: the delay");
+        Lyrics swept = (Lyrics) prep.invoke(null, lineSynced, 0L, true);
+        Lyrics.Line sw = swept.lines.get(0);
+        check(swept.wordTimed && sw.words.size() == 3 && "Hello big world".equals(sw.text), "encoder: simulated words");
+        check(sw.words.get(0).start == 1000 && sw.words.get(2).end == 3000
+                && sw.words.get(1).start == sw.words.get(0).end, "encoder: the words tile the line");
+        check(sw.words.get(0).end - sw.words.get(0).start > sw.words.get(1).end - sw.words.get(1).start,
+                "encoder: a longer word gets longer");
+
         if (fails > 0) {
             System.out.println(fails + " FAILED");
             System.exit(1);

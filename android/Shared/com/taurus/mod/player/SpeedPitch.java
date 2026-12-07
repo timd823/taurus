@@ -2,6 +2,8 @@ package com.taurus.mod.player;
 
 import android.media.AudioTrack;
 import android.media.PlaybackParams;
+import android.media.audiofx.EnvironmentalReverb;
+import android.media.audiofx.PresetReverb;
 import android.util.Log;
 import java.lang.ref.WeakReference;
 
@@ -20,6 +22,8 @@ public final class SpeedPitch {
     public static final String KEY_SPEED = "speed_percent";
     public static final String KEY_PITCH = "pitch_percent";
     public static final String KEY_FOLLOW = "pitch_follows_speed";
+    /** Reverb, 0 to 100, as the iOS player menu's third slider. */
+    public static final String KEY_REVERB = "reverb_percent";
     public static final float MIN = 0.5f;
     public static final float MAX = 2.0f;
 
@@ -29,6 +33,12 @@ public final class SpeedPitch {
     private static volatile boolean follow = true;
     private static volatile boolean changed;
     private static volatile WeakReference<AudioTrack> track;
+    private static volatile int reverb;
+    // The room the track sends to (an auxiliary effect on the output mix), or, where the track
+    // refuses a send, a preset reverb on its session.
+    private static EnvironmentalReverb room;
+    private static PresetReverb insert;
+    private static int insertSession = -1;
 
     private SpeedPitch() {}
 
@@ -39,6 +49,7 @@ public final class SpeedPitch {
         try {
             track = new WeakReference<AudioTrack>(audioTrack);
             apply(audioTrack);
+            applyReverb(audioTrack);
         } catch (Throwable e) {
             Log.w(TAG, "speed and pitch: could not take the new track", e);
         }
@@ -56,6 +67,22 @@ public final class SpeedPitch {
         WeakReference<AudioTrack> ref = track;
         AudioTrack t = ref == null ? null : ref.get();
         if (t != null) apply(t);
+    }
+
+    /** Reverb from 0 (none) to 100; applies at once. */
+    public static void configureReverb(int percent) {
+        reverb = Math.max(0, Math.min(100, percent));
+        WeakReference<AudioTrack> ref = track;
+        AudioTrack t = ref == null ? null : ref.get();
+        try {
+            if (t != null) applyReverb(t);
+        } catch (Throwable e) {
+            Log.w(TAG, "reverb: could not apply " + percent, e);
+        }
+    }
+
+    public static int reverb() {
+        return reverb;
     }
 
     public static boolean usingOboe() {
@@ -92,6 +119,66 @@ public final class SpeedPitch {
             t.setPlaybackParams(params);
         } catch (Throwable e) {
             Log.w(TAG, "speed and pitch: the track refused " + s + "x / " + p + "x", e);
+        }
+    }
+
+    private static synchronized void applyReverb(AudioTrack t) {
+        int r = reverb;
+        if (r == 0 && room == null && insert == null) return;
+        if (insert != null) {
+            // A send worked out once already failed for this phone: keep to the preset on the session.
+            applyInsert(t, r);
+            return;
+        }
+        try {
+            if (room == null) {
+                room = new EnvironmentalReverb(0, 0);
+                room.setDecayTime(2400);
+                room.setDecayHFRatio((short) 830);
+                room.setDiffusion((short) 1000);
+                room.setDensity((short) 1000);
+                room.setRoomLevel((short) 0);
+                room.setReverbLevel((short) 0);
+                room.setReflectionsLevel((short) -1000);
+            }
+            room.setEnabled(r > 0);
+            int attached = t.attachAuxEffect(r > 0 ? room.getId() : 0);
+            if (attached != AudioTrack.SUCCESS) throw new IllegalStateException("attachAuxEffect " + attached);
+            // The send level is linear; a curve keeps the low end of the slider usable.
+            float level = r / 100f;
+            t.setAuxEffectSendLevel(level * level);
+        } catch (Throwable e) {
+            Log.w(TAG, "reverb: no auxiliary send, using a preset on the session", e);
+            if (room != null) {
+                try {
+                    room.release();
+                } catch (Throwable ignored) {
+                    // released with the process anyway
+                }
+                room = null;
+            }
+            applyInsert(t, r);
+        }
+    }
+
+    private static void applyInsert(AudioTrack t, int r) {
+        try {
+            int session = t.getAudioSessionId();
+            if (insert != null && (insertSession != session || r == 0)) {
+                insert.release();
+                insert = null;
+            }
+            if (r == 0) return;
+            if (insert == null) {
+                insert = new PresetReverb(0, session);
+                insertSession = session;
+            }
+            insert.setPreset(r < 34 ? PresetReverb.PRESET_SMALLROOM : r < 67 ? PresetReverb.PRESET_MEDIUMHALL
+                    : PresetReverb.PRESET_LARGEHALL);
+            insert.setEnabled(true);
+        } catch (Throwable e) {
+            Log.w(TAG, "reverb: the session refused a preset too", e);
+            insert = null;
         }
     }
 }

@@ -93,6 +93,8 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Speed, pitch and reverb in the player, as in the iOS player menu: a speed button left of ⋯ in the player opens the three sliders (pitch in semitones, or with the speed like a record). Also under Mod Settings → Player.
+          - Lyrics options from iOS: Simulate word timing (line-timed lyrics swept word by word) and General delay.
           - Mod Settings rebuilt in the iOS style: rounded cards, icons, the "taurus" masthead, and split into pages (Appearance, Player, Lyrics, Audio effects, Vibrations, Listening stats, Premium/ads & privacy, Labs & flags, Mod).
           - Switches work again: a tap anywhere on the row flips them, with the iOS switch look.
           - Eight lyrics sources, as on iOS: Spicy Lyrics, BiniLyrics, Musixmatch, Unison, NetEase, LRCLIB, QQ Music and KuGou, in iOS's order, reorderable under Lyrics → Sources.

@@ -22,7 +22,9 @@ import com.taurus.mod.look.Palette;
 import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
+import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
+import com.taurus.mod.lyrics.SpotifyLyricsEncoder;
 import com.taurus.mod.redesign.Redesign;
 import com.taurus.mod.tree.TreeRecorder;
 import java.io.ByteArrayOutputStream;
@@ -50,10 +52,6 @@ public final class SettingsActivity extends Activity {
 
     private SharedPreferences prefs;
     private TextView presetValue;
-    private TextView speedValue;
-    private TextView pitchValue;
-    private SeekBar speedBar;
-    private SeekBar pitchBar;
     private StatsPage statsPage;
     private LocalLyricsPage localLyricsPage;
     private EditInfoPage editInfoPage;
@@ -223,7 +221,10 @@ public final class SettingsActivity extends Activity {
         LinearLayout root = Ui.column(this);
         root.addView(Ui.title(this, "Player"));
         root.addView(Ui.section(this, "Speed & pitch"));
-        addSpeedPitch(root);
+        SpeedPanel.addTo(this, root);
+        root.addView(Ui.switchRow(this, "encore_icon_playback_speed_1x_24", "Speed button on the player",
+                "Left of ⋯ in the player, opens speed, pitch and reverb",
+                prefs.getBoolean(PlayerButton.KEY, true), new RestartToggle(this, PlayerButton.KEY)));
 
         root.addView(Ui.section(this, ""));
         int blocked = ArtistBlock.list(this).size();
@@ -248,7 +249,20 @@ public final class SettingsActivity extends Activity {
                 null, new Open(this, PAGE_LOCAL_LYRICS)));
         root.addView(Ui.section(this, "Display"));
         root.addView(Ui.switchRow(this, "Word by word", "Sweep each word as it is sung, where the source has the timing",
-                prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true), new PlainToggle(prefs, LyricsPage.KEY_WORD_BY_WORD)));
+                prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true), new LyricsToggle(prefs, LyricsPage.KEY_WORD_BY_WORD)));
+        root.addView(Ui.switchRow(this, "Simulate word timing", "Lyrics timed by the line swept word by word too",
+                prefs.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, false),
+                new LyricsToggle(prefs, SpotifyLyricsEncoder.KEY_SIMULATE)));
+        root.addView(Ui.section(this, "Timing"));
+        SeekBar delay = new SeekBar(this);
+        delay.setMax(40);
+        delay.setProgress(Math.max(0, Math.min(40, prefs.getInt(SpotifyLyricsEncoder.KEY_DELAY, 0) / 25)));
+        LinearLayout delayRow = Ui.slider(this, "General delay", delay);
+        TextView delayValue = Ui.sliderValue(delayRow);
+        delayValue.setText(delay.getProgress() * 25 + " ms");
+        delay.setOnSeekBarChangeListener(new DelayChange(prefs, delayValue));
+        root.addView(delayRow);
+        root.addView(Ui.note(this, "Shows every line later, for headphones that lag. Applies to the lyrics of the mod's sources, from the next song."));
         root.addView(Ui.link(this, null, "Meanings", "What Genius says about the lines of the song playing now",
                 null, new Open(this, PAGE_MEANINGS)));
         root.addView(Ui.note(this, "Turning lyrics on or off applies after you restart Spotify."));
@@ -393,63 +407,6 @@ public final class SettingsActivity extends Activity {
         public void onClick(View v) {
             CrashReport.reportNow(activity);
         }
-    }
-
-    // --- speed and pitch -----------------------------------------------------------------------
-
-    private void addSpeedPitch(LinearLayout root) {
-        boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
-        speedBar = bar(prefs.getInt(SpeedPitch.KEY_SPEED, 100));
-        LinearLayout speedRow = Ui.slider(this, "Speed", speedBar);
-        speedValue = Ui.sliderValue(speedRow);
-        root.addView(speedRow);
-        root.addView(Ui.switchRow(this, "Pitch follows speed", "Like a record: faster is higher", follow,
-                new FollowToggle(this)));
-        pitchBar = bar(prefs.getInt(SpeedPitch.KEY_PITCH, 100));
-        LinearLayout pitchRow = Ui.slider(this, "Pitch", pitchBar);
-        pitchValue = Ui.sliderValue(pitchRow);
-        root.addView(pitchRow);
-        root.addView(Ui.button(this, "Reset speed and pitch", new ResetSpeed(this)));
-        if (SpeedPitch.usingOboe()) {
-            root.addView(Ui.note(this, "Spotify plays through Oboe on this phone, which speed and pitch cannot reach."));
-        }
-        speedBar.setOnSeekBarChangeListener(new SpeedChange(this));
-        pitchBar.setOnSeekBarChangeListener(new SpeedChange(this));
-        refreshSpeed();
-    }
-
-    // 50 % to 200 % in steps of 5.
-    private SeekBar bar(int percent) {
-        SeekBar b = new SeekBar(this);
-        b.setMax(30);
-        b.setProgress(Math.max(0, Math.min(30, (percent - 50) / 5)));
-        return b;
-    }
-
-    private static int percentOf(SeekBar b) {
-        return 50 + b.getProgress() * 5;
-    }
-
-    void speedChanged() {
-        prefs.edit().putInt(SpeedPitch.KEY_SPEED, percentOf(speedBar)).putInt(SpeedPitch.KEY_PITCH, percentOf(pitchBar)).apply();
-        refreshSpeed();
-    }
-
-    void refreshSpeed() {
-        boolean follow = prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true);
-        int speed = percentOf(speedBar);
-        int pitch = follow ? speed : percentOf(pitchBar);
-        speedValue.setText(speed / 100f + "×");
-        pitchValue.setText(pitch / 100f + "×" + (follow ? " · follows" : ""));
-        pitchBar.setEnabled(!follow);
-        pitchBar.setAlpha(follow ? 0.4f : 1f);
-        SpeedPitch.configure(speed, percentOf(pitchBar), follow);
-    }
-
-    void resetSpeed() {
-        speedBar.setProgress(10);
-        pitchBar.setProgress(10);
-        speedChanged();
     }
 
     // --- music haptics -------------------------------------------------------------------------
@@ -824,6 +781,53 @@ public final class SettingsActivity extends Activity {
         }
     }
 
+    /** The lyrics options the hook and the encoder read, from the stored choices; at launch and on a change. */
+    static void applyLyricsOptions(SharedPreferences p) {
+        LyricsHook.wordByWord = p.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
+        SpotifyLyricsEncoder.simulateWords = p.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, false);
+        SpotifyLyricsEncoder.delayMs = p.getInt(SpotifyLyricsEncoder.KEY_DELAY, 0);
+    }
+
+    private static final class LyricsToggle implements CompoundButton.OnCheckedChangeListener {
+        private final SharedPreferences prefs;
+        private final String key;
+
+        LyricsToggle(SharedPreferences prefs, String key) {
+            this.prefs = prefs;
+            this.key = key;
+        }
+
+        @Override
+        public void onCheckedChanged(CompoundButton button, boolean isChecked) {
+            prefs.edit().putBoolean(key, isChecked).apply();
+            applyLyricsOptions(prefs);
+        }
+    }
+
+    private static final class DelayChange implements SeekBar.OnSeekBarChangeListener {
+        private final SharedPreferences prefs;
+        private final TextView value;
+
+        DelayChange(SharedPreferences prefs, TextView value) {
+            this.prefs = prefs;
+            this.value = value;
+        }
+
+        @Override
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+            value.setText(progress * 25 + " ms");
+            if (!fromUser) return;
+            prefs.edit().putInt(SpotifyLyricsEncoder.KEY_DELAY, progress * 25).apply();
+            applyLyricsOptions(prefs);
+        }
+
+        @Override
+        public void onStartTrackingTouch(SeekBar bar) {}
+
+        @Override
+        public void onStopTrackingTouch(SeekBar bar) {}
+    }
+
     private static final class PlainToggle implements CompoundButton.OnCheckedChangeListener {
         private final SharedPreferences prefs;
         private final String key;
@@ -852,39 +856,6 @@ public final class SettingsActivity extends Activity {
         public void onClick(View v) {
             owner.open(page);
         }
-    }
-
-    private static final class FollowToggle implements CompoundButton.OnCheckedChangeListener {
-        private final SettingsActivity owner;
-
-        FollowToggle(SettingsActivity owner) {
-            this.owner = owner;
-        }
-
-        @Override
-        public void onCheckedChanged(CompoundButton button, boolean isChecked) {
-            owner.prefs.edit().putBoolean(SpeedPitch.KEY_FOLLOW, isChecked).apply();
-            owner.refreshSpeed();
-        }
-    }
-
-    private static final class SpeedChange implements SeekBar.OnSeekBarChangeListener {
-        private final SettingsActivity owner;
-
-        SpeedChange(SettingsActivity owner) {
-            this.owner = owner;
-        }
-
-        @Override
-        public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-            if (fromUser) owner.speedChanged();
-        }
-
-        @Override
-        public void onStartTrackingTouch(SeekBar bar) {}
-
-        @Override
-        public void onStopTrackingTouch(SeekBar bar) {}
     }
 
     private static final class HapticsToggle implements CompoundButton.OnCheckedChangeListener {
@@ -917,19 +888,6 @@ public final class SettingsActivity extends Activity {
 
         @Override
         public void onStopTrackingTouch(SeekBar bar) {}
-    }
-
-    private static final class ResetSpeed implements View.OnClickListener {
-        private final SettingsActivity owner;
-
-        ResetSpeed(SettingsActivity owner) {
-            this.owner = owner;
-        }
-
-        @Override
-        public void onClick(View v) {
-            owner.resetSpeed();
-        }
     }
 
     private static final class AudioToggle implements CompoundButton.OnCheckedChangeListener {

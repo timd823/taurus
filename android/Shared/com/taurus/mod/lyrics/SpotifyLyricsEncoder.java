@@ -1,5 +1,6 @@
 package com.taurus.mod.lyrics;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -16,7 +17,59 @@ import java.util.List;
  * text, spaces included, belongs to one of them.
  */
 public final class SpotifyLyricsEncoder {
+    public static final String KEY_DELAY = "lyrics_delay_ms";
+    public static final String KEY_SIMULATE = "lyrics_simulate_words";
+    /** iOS's "General delay": positive shows every line later, in ms. */
+    public static volatile long delayMs;
+    /** iOS's "Simulate word timing": line-timed lyrics swept word by word, each word timed by its length. */
+    public static volatile boolean simulateWords;
+
     private SpotifyLyricsEncoder() {}
+
+    /** The lyrics as they are sent: the delay added, and words spread over lines timed by the line alone. */
+    static Lyrics prepare(Lyrics l, long delay, boolean simulate) {
+        if (l == null || !l.synced) return l;
+        boolean spread = simulate && !l.wordTimed;
+        if (delay == 0 && !spread) return l;
+        List<Lyrics.Line> lines = new ArrayList<Lyrics.Line>();
+        for (Lyrics.Line line : l.lines) {
+            long start = Math.max(0, line.start + delay);
+            long end = Math.max(start, line.end + delay);
+            List<Lyrics.Word> words = new ArrayList<Lyrics.Word>();
+            if (l.wordTimed) {
+                for (Lyrics.Word w : line.words) {
+                    long ws = Math.max(0, w.start + delay);
+                    words.add(new Lyrics.Word(ws, Math.max(ws, w.end + delay), w.text, w.joined));
+                }
+            } else if (spread) {
+                words = spreadWords(line.text, start, end);
+            }
+            lines.add(words.isEmpty() ? new Lyrics.Line(start, end, line.text, null) : new Lyrics.Line(start, end, null, words));
+        }
+        return new Lyrics(lines, true, l.wordTimed || spread, l.source, l.sourceName);
+    }
+
+    /** A line's words, each given a share of the line's time by its length, as iOS simulates them. */
+    static List<Lyrics.Word> spreadWords(String text, long start, long end) {
+        List<Lyrics.Word> words = new ArrayList<Lyrics.Word>();
+        if (text == null) return words;
+        String[] parts = text.trim().split("\\s+");
+        int letters = 0;
+        for (String p : parts) letters += p.length();
+        if (letters == 0) return words;
+        // The last words of a line are often held: leave the line's final tenth to the last word.
+        long span = Math.max(1, end - start);
+        long sweep = parts.length > 1 ? span * 9 / 10 : span;
+        long at = start;
+        int seen = 0;
+        for (int i = 0; i < parts.length; i++) {
+            seen += parts[i].length();
+            long wordEnd = i == parts.length - 1 ? end : start + sweep * seen / letters;
+            words.add(new Lyrics.Word(at, Math.max(at, wordEnd), parts[i], false));
+            at = wordEnd;
+        }
+        return words;
+    }
 
     /** The old LRC-only entry point. */
     public static byte[] encode(List<LyricLine> lines, long durationMs) {
@@ -27,7 +80,8 @@ public final class SpotifyLyricsEncoder {
      * @param translation one line of translation per lyrics line, or null
      * @param translationLanguage its language code ("de"), with translation
      */
-    public static byte[] encode(Lyrics l, List<String> translation, String translationLanguage) {
+    public static byte[] encode(Lyrics original, List<String> translation, String translationLanguage) {
+        Lyrics l = prepare(original, delayMs, simulateWords);
         ProtoWriter lyrics = new ProtoWriter();
         lyrics.varint(1, l.wordTimed ? 2 : l.synced ? 1 : 0);
         for (Lyrics.Line line : l.lines) {

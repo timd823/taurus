@@ -63,7 +63,7 @@ public final class Mod {
     private static final String[] STEPS = {"retrofit gate", "flags", "lyrics", "lyrics sources", "translation",
             "audio effects", "music haptics", "trees", "speed and pitch", "artist block", "listening stats",
             "player watch", "track edits", "tree recorder", "counters", "font", "palette", "control haptics",
-            "crash report", "settings entry", "welcome", "redesign"};
+            "crash report", "settings entry", "welcome", "redesign", "player button"};
 
     private static void start(int step, SharedPreferences prefs) {
         android.app.Application app = appContext instanceof android.app.Application
@@ -77,6 +77,7 @@ public final class Mod {
                 break;
             case 3:
                 com.taurus.mod.lyrics.MoreSources.spicyKey = prefs.getString(LyricsSources.KEY_SPICY, null);
+                SettingsActivity.applyLyricsOptions(prefs);
                 LyricsSources.configure(prefs.getString(LyricsSources.KEY_ORDER, null),
                         new java.io.File(appContext.getFilesDir(), "taurus"));
                 break;
@@ -91,6 +92,7 @@ public final class Mod {
             case 8:
                 SpeedPitch.configure(prefs.getInt(SpeedPitch.KEY_SPEED, 100), prefs.getInt(SpeedPitch.KEY_PITCH, 100),
                         prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true));
+                SpeedPitch.configureReverb(prefs.getInt(SpeedPitch.KEY_REVERB, 0));
                 break;
             case 9: ArtistBlock.install(appContext); break;
             case 10:
@@ -122,6 +124,7 @@ public final class Mod {
             case 19: if (app != null) SettingsEntry.install(app); break;
             case 20: if (app != null) Welcome.install(app); break;
             case 21: if (app != null && redesigned) Redesign.install(app); break;
+            case 22: if (app != null && prefs.getBoolean(PlayerButton.KEY, true)) PlayerButton.install(app); break;
             default: break;
         }
     }
