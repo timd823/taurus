@@ -77,15 +77,19 @@ compile_icons() {
   [ "$MERGED" = 1 ] || skip "every name collided with one of Spotify's"
   xcrun assetutil -U "$WORK/merged.car" -o "$WORK/indexed.car" > "$WORK/index.log" 2>&1 \
     || { tail -20 "$WORK/index.log" >&2; skip "assetutil could not index the merged catalog"; }
-  # What assetutil found wrong goes to the log, so a failure here can be read in CI.
-  xcrun assetutil -Z "$WORK/indexed.car" > "$WORK/validate.log" 2>&1 \
-    || { grep -v "^CoreUI: Expecting a kCSIElementSignature" "$WORK/validate.log" | tail -30 >&2
-         # The same check on Spotify's catalog as shipped and on actool's own output: tells a merge that
-         # breaks blocks from a check that rejects what actool writes anyway.
-         for C in "$CAR" "$WORK/car/Assets.car"; do
-           echo "    check of ${C#$WORK/}: $(xcrun assetutil -Z "$C" 2>&1 | grep -v kCSIElementSignature | grep -E "error|invalid|valid" | tr '\n' ' ')" >&2
-         done
-         skip "the merged catalog did not validate"; }
+  # assetutil -Z flags image blocks it cannot read as invalid, and the CI Macs' CoreUI cannot read the
+  # iOS 26 icon formats: it finds 7 in Spotify's catalog as shipped and dozens in what actool itself just
+  # wrote. So the merge passes when it adds no invalid block of its own, the count no higher than those
+  # of the two catalogs it was made from.
+  invalid() { { xcrun assetutil -Z "$1" 2>&1 || true; } | sed -nE 's/.*found ([0-9]+) invalid image blocks.*/\1/p' | tail -1; }
+  xcrun assetutil -Z "$WORK/indexed.car" > "$WORK/validate.log" 2>&1 || true
+  grep -qE "valid bitmapindex" "$WORK/validate.log" && grep -qE "valid keyformat" "$WORK/validate.log" \
+    || { grep -v kCSIElementSignature "$WORK/validate.log" | tail -30 >&2; skip "the merged catalog did not validate"; }
+  MERGED_BAD="$(sed -nE 's/.*found ([0-9]+) invalid image blocks.*/\1/p' "$WORK/validate.log" | tail -1)"
+  BASE_BAD="$(invalid "$CAR")"
+  ICONS_BAD="$(invalid "$WORK/car/Assets.car")"
+  [ "${MERGED_BAD:-0}" -le $(( ${BASE_BAD:-0} + ${ICONS_BAD:-0} )) ] \
+    || skip "the merge broke image blocks (${MERGED_BAD:-0} unreadable, ${BASE_BAD:-0} + ${ICONS_BAD:-0} before)"
   mv "$WORK/indexed.car" "$CAR"
 }
 
