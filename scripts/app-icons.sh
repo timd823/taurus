@@ -79,7 +79,13 @@ compile_icons() {
     || { tail -20 "$WORK/index.log" >&2; skip "assetutil could not index the merged catalog"; }
   # What assetutil found wrong goes to the log, so a failure here can be read in CI.
   xcrun assetutil -Z "$WORK/indexed.car" > "$WORK/validate.log" 2>&1 \
-    || { grep -v "^CoreUI: Expecting a kCSIElementSignature" "$WORK/validate.log" | tail -30 >&2; skip "the merged catalog did not validate"; }
+    || { grep -v "^CoreUI: Expecting a kCSIElementSignature" "$WORK/validate.log" | tail -30 >&2
+         # The same check on Spotify's catalog as shipped and on actool's own output: tells a merge that
+         # breaks blocks from a check that rejects what actool writes anyway.
+         for C in "$CAR" "$WORK/car/Assets.car"; do
+           echo "    check of ${C#$WORK/}: $(xcrun assetutil -Z "$C" 2>&1 | grep -v kCSIElementSignature | grep -E "error|invalid|valid" | tr '\n' ' ')" >&2
+         done
+         skip "the merged catalog did not validate"; }
   mv "$WORK/indexed.car" "$CAR"
 }
 
