@@ -48,13 +48,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/spotify.apk
-          key: stock-spotify-apk-${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
+          key: stock-spotify-apk-${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || secrets.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
 
       - name: Download stock Spotify APK
         env:
-          APK_URL: ${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
+          APK_URL: ${{ github.event.inputs.apk_url || vars.SPOTIFY_APK_URL || secrets.SPOTIFY_APK_URL || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
         run: |
           set -euo pipefail
+          echo "stock APK link host: $(echo "$APK_URL" | cut -d/ -f3)"
           if [ -s /tmp/spotify.apk ]; then
             echo "stock APK from the cache"
           else
