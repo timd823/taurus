@@ -53,7 +53,7 @@ final class Welcome implements Application.ActivityLifecycleCallbacks {
         root.addView(Ui.title(a, "Welcome to Taurus"));
         root.addView(Ui.note(a, "Spotify with Ad Block, Privacy, lyrics for every song, audio effects, speed and pitch, "
                 + "blocked artists and your own listening stats. Everything is in Mod Settings: the "
-                + "Taurus row at the top of Spotify's own Settings, or the \"Taurus Mod\" icon on your home screen."));
+                + "Taurus Settings row at the top of the profile menu (tap your avatar), or the \"Taurus Mod\" icon on your home screen."));
 
         root.addView(Ui.section(a, "Pick a look"));
         LinearLayout look = Ui.switchRow(a, "Redesigned UI",

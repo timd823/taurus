@@ -11,13 +11,21 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.taurus.mod.look.Palette;
 
 /**
- * Puts a "Taurus" row at the top of Spotify's own Settings, where the iOS mod has its Mod Settings
- * row, so the mod's settings are found without the home-screen icon.
+ * Puts a "Taurus Settings" row where the iOS mod has its Mod Settings: at the top of the profile menu
+ * (the side drawer the avatar opens, above "View profile" and "Add account"), and at the top of
+ * Spotify's own Settings, so the mod's settings are found without the home-screen icon.
+ *
+ * The profile menu is one ComposeView, id sidedrawer_compose_view, that Spotify adds as the first
+ * child of a FrameLayout (p.m0e1.a makes it, p.i1e1 adds it with addView(view, 0)). Compose takes no
+ * views in, so the row goes into that FrameLayout above it and the ComposeView gets a top margin as
+ * tall as the row: the menu starts below it.
  *
  * Spotify's Settings page is the layout settings_page: a ConstraintLayout holding recycler_view and
  * quickscroll_container (resource names survive R8; the classes inflating it do not). The only other
@@ -58,16 +66,25 @@ final class SettingsEntry implements Application.ActivityLifecycleCallbacks {
         private final Activity activity;
         private final int quickscrollId;
         private final int recyclerId;
+        private final int drawerId;
+        // Menus already moved down: Spotify may make a new ComposeView in the same FrameLayout.
+        private final java.util.WeakHashMap<View, Boolean> moved = new java.util.WeakHashMap<View, Boolean>();
 
         Watch(Activity activity) {
             this.activity = activity;
             String pkg = activity.getPackageName();
             quickscrollId = activity.getResources().getIdentifier("quickscroll_container", "id", pkg);
             recyclerId = activity.getResources().getIdentifier("recycler_view", "id", pkg);
+            drawerId = activity.getResources().getIdentifier("sidedrawer_compose_view", "id", pkg);
         }
 
         @Override
         public void onGlobalLayout() {
+            try {
+                drawer();
+            } catch (Throwable t) {
+                CrashGuard.caught("profile menu entry", t);
+            }
             if (quickscrollId == 0 || recyclerId == 0) return;
             try {
                 View quick = activity.getWindow().getDecorView().findViewById(quickscrollId);
@@ -83,9 +100,36 @@ final class SettingsEntry implements Application.ActivityLifecycleCallbacks {
             }
         }
 
+        /** The profile menu: the row above the menu's ComposeView, the ComposeView moved down by it. */
+        private void drawer() {
+            if (drawerId == 0) return;
+            View menu = activity.getWindow().getDecorView().findViewById(drawerId);
+            if (menu == null || !(menu.getParent() instanceof FrameLayout)) return;
+            FrameLayout host = (FrameLayout) menu.getParent();
+            if (moved.containsKey(menu) || !(menu.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return;
+            moved.put(menu, Boolean.TRUE);
+            int height = Ui.dp(activity, ROW_DP);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) menu.getLayoutParams();
+            lp.topMargin += height;
+            menu.setLayoutParams(lp);
+            if (host.findViewWithTag(TAG) != null) return;
+            // The menu draws under the status bar and keeps its content below it; the row does the same.
+            int top = 0;
+            WindowInsets insets = activity.getWindow().getDecorView().getRootWindowInsets();
+            if (insets != null) {
+                int[] at = new int[2];
+                host.getLocationInWindow(at);
+                top = Math.max(0, insets.getSystemWindowInsetTop() - at[1]);
+            }
+            View row = row(activity, height, "Taurus Settings", "Look, lyrics, ads, audio and more");
+            row.setPadding(row.getPaddingLeft(), top, row.getPaddingRight(), 0);
+            row.setMinimumHeight(top + height);
+            host.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, top + height, Gravity.TOP));
+        }
+
         private void add(ViewGroup page, View list) {
             int height = Ui.dp(activity, ROW_DP);
-            View row = row(activity, height);
+            View row = row(activity, height, "Taurus", "Mod settings, look, lyrics, ads and more");
             page.addView(row, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
             Pad pad = new Pad(row, height);
             pad.apply(list);
@@ -123,7 +167,7 @@ final class SettingsEntry implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    static View row(Activity a, int height) {
+    static View row(Activity a, int height, String name, String detail) {
         LinearLayout row = new LinearLayout(a);
         row.setTag(TAG);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -143,12 +187,12 @@ final class SettingsEntry implements Application.ActivityLifecycleCallbacks {
         LinearLayout texts = new LinearLayout(a);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(a);
-        title.setText("Taurus");
+        title.setText(name);
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView subtitle = new TextView(a);
-        subtitle.setText("Mod settings, look, lyrics, ads and more");
+        subtitle.setText(detail);
         subtitle.setTextColor(0xFFB3B3B3);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subtitle.setSingleLine(true);

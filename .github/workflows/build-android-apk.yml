@@ -95,7 +95,7 @@ jobs:
           New in $TAURUS:
           - Fixed: Spotify crashed in the background (NullPointerException on TargetingResponse) because Ad Block answered Spotify's ad calls with nothing; it now answers them with an empty response.
           - Built on Spotify $SPOTIFY.
-          - Mod Settings in Spotify's own Settings: a **Taurus** row at the top, as on iOS.
+          - Mod Settings where iOS has it: a **Taurus Settings** row at the top of the profile menu (tap your avatar), above View profile and Add account; also at the top of Spotify's Settings.
           - Fewer crashes: an error in the mod's own code is written down and Spotify keeps running.
           - Crash reports: after a crash, the next start offers to send the report to Taurus on GitHub, no sign-in needed. Mod Settings → Report a problem sends the errors caught.
 
