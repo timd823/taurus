@@ -90,9 +90,12 @@ jobs:
           NOTES="$(cat <<NOTES
           Taurus $TAURUS for Android, built on Spotify $SPOTIFY. **Pre-release.**
 
+          **Log in with your email, not Google:** choose "Continue with email", type your Gmail address and get a code or a login link by email. "Continue with Google" can't work in a modded app.
+
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Google login: Google signs in only the original Spotify app (it checks the app's signature), so "Continue with Google" cannot work in a modded APK. After a Google attempt Taurus now explains the way that works: log in with your Gmail address and a code or link Spotify emails you.
           - Speed, pitch and reverb in the player, as in the iOS player menu: a speed button left of ⋯ in the player opens the three sliders (pitch in semitones, or with the speed like a record). Also under Mod Settings → Player.
           - Lyrics options from iOS: Simulate word timing (line-timed lyrics swept word by word) and General delay.
           - Mod Settings rebuilt in the iOS style: rounded cards, icons, the "taurus" masthead, and split into pages (Appearance, Player, Lyrics, Audio effects, Vibrations, Listening stats, Premium/ads & privacy, Labs & flags, Mod).
