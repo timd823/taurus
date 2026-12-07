@@ -19,3 +19,4 @@ tweak/Sources/App/About/SGWhatsNewNotes.h
 harness/*/build/
 vendor/*/build/
 /video
+/.ccache/

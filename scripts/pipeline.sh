@@ -110,9 +110,17 @@ if ! xcrun -sdk iphoneos --find clang >/dev/null 2>&1; then
   export TARGET_CC=clang TARGET_CXX=clang++ TARGET_LD=clang++ \
          TARGET_STRIP=strip TARGET_LIPO=lipo TARGET_CODESIGN_ALLOCATE=codesign_allocate TARGET_LIBTOOL=libtool
 fi
+# TAURUS_CCACHE=1 (CI) compiles through ccache, so a build recompiles only the files that changed since
+# the cached one. The compilers are named by path: ccache hashes the real clang, and Theos adds the SDK.
+if [ "${TAURUS_CCACHE:-}" = 1 ] && command -v ccache >/dev/null 2>&1 && xcrun -sdk iphoneos --find clang >/dev/null 2>&1; then
+  export TARGET_CC="ccache $(xcrun -sdk iphoneos --find clang)" TARGET_CXX="ccache $(xcrun -sdk iphoneos --find clang++)"
+  ccache -z >/dev/null
+  echo "    compiling through ccache"
+fi
 # Theos builds its Swift support tools only at MAKELEVEL 0, and `make release` hands this script MAKELEVEL 1.
 env -u MAKELEVEL gmake -C "$ROOT/tweak" clean package >/dev/null
 TWEAK_DEB="$(ls -t "$ROOT"/tweak/packages/*.deb | head -1)"
+[ -n "${TARGET_CC:-}" ] && case "$TARGET_CC" in ccache*) ccache -s 2>/dev/null | grep -iE "hits|misses|cacheable" | sed 's/^/    /' || true ;; esac
 echo "    $TWEAK_DEB"
 
 FILES=("$TWEAK_DEB")

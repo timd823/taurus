@@ -20,6 +20,15 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_INSTALL_CLEANUP: "1"
   HOMEBREW_NO_ENV_HINTS: "1"
+  # ccache for the tweak's Objective-C (scripts/pipeline.sh): Theos builds with clang modules, which ccache
+  # caches only in depend mode with modules sloppiness; paths under the workspace are made relative.
+  TAURUS_CCACHE: "1"
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_DEPEND: "1"
+  CCACHE_SLOPPINESS: modules,include_file_mtime,include_file_ctime,time_macros,pch_defines,system_headers,clang_index_store
+  CCACHE_MAXSIZE: 1G
+  CCACHE_COMPRESS: "1"
 
 jobs:
   build:
@@ -77,10 +86,18 @@ jobs:
           path: ${{ runner.temp }}/app-icons
           key: app-icons-${{ runner.arch }}-${{ hashFiles('icons/**', 'scripts/app-icons.sh', 'scripts/car-tool.m') }}
           restore-keys: app-icons-${{ runner.arch }}-
+      # The compiled tweak files from the last build; a run saves its own under a new key.
+      - name: Cache the compiled tweak (ccache)
+        if: env.SKIP != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.arch }}-
       - name: Install build tools
         if: env.SKIP != 'true'
         run: |
-          brew install make dpkg ldid
+          brew install make dpkg ldid ccache
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
       - name: Download verified Spotify 9.2.2 base
         if: env.SKIP != 'true'
