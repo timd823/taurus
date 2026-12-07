@@ -44,8 +44,38 @@ public final class LyricsSources {
     private static volatile List<String> order = ALL;
     private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
     private static final Map<String, FutureTask<Lyrics>> walks = new LinkedHashMap<String, FutureTask<Lyrics>>();
+    // The walk behind each task, for what it has found so far while it goes on looking.
+    private static final Map<String, Walk> walkers = new LinkedHashMap<String, Walk>();
+
+    // The source picked for a song in the player's menu (iOS's "Lyrics Source"): asked first, and its
+    // lyrics used however they are timed. Kept in memory for the session.
+    private static final Map<String, String> chosen = new LinkedHashMap<String, String>();
 
     private LyricsSources() {}
+
+    /** Picks a source for one song, or null for the order; the next time its lyrics load they come from it. */
+    public static void choose(String trackId, String key) {
+        if (trackId == null) return;
+        synchronized (walks) {
+            if (key == null) chosen.remove(trackId);
+            else chosen.put(trackId, key);
+            if (chosen.size() > KEPT_TRACKS) chosen.remove(chosen.keySet().iterator().next());
+            walks.remove(trackId);
+            walkers.remove(trackId);
+        }
+    }
+
+    /** The source picked for a song, or null. */
+    public static String chosen(String trackId) {
+        synchronized (walks) {
+            return trackId == null ? null : chosen.get(trackId);
+        }
+    }
+
+    /** The sources on, in their order, for the player's menu. */
+    public static List<String> order() {
+        return order;
+    }
 
     public static String name(String key) {
         if (MUSIXMATCH.equals(key)) return "Musixmatch";
@@ -114,6 +144,7 @@ public final class LyricsSources {
         if (stateDir != null) MusixmatchClient.tokenFile = new File(stateDir, "musixmatch-token");
         synchronized (walks) {
             walks.clear();
+            walkers.clear();
         }
     }
 
@@ -123,9 +154,12 @@ public final class LyricsSources {
         if (id == null || order.isEmpty()) return;
         synchronized (walks) {
             if (walks.containsKey(id)) return;
-            FutureTask<Lyrics> walk = new FutureTask<Lyrics>(new Walk(track, order));
+            Walk walker = new Walk(track, order, chosen.get(id));
+            FutureTask<Lyrics> walk = new FutureTask<Lyrics>(walker);
             walks.put(id, walk);
+            walkers.put(id, walker);
             if (walks.size() > KEPT_TRACKS) walks.remove(walks.keySet().iterator().next());
+            if (walkers.size() > KEPT_TRACKS) walkers.remove(walkers.keySet().iterator().next());
             POOL.execute(walk);
         }
     }
@@ -149,7 +183,12 @@ public final class LyricsSources {
         try {
             return walk.get(waitMs, TimeUnit.MILLISECONDS);
         } catch (Throwable timeoutOrFailure) {
-            return null;
+            // Still looking for word timing: the best found so far.
+            Walk walker;
+            synchronized (walks) {
+                walker = walkers.get(trackId);
+            }
+            return walker == null ? null : walker.best;
         }
     }
 
@@ -177,18 +216,38 @@ public final class LyricsSources {
     }
 
     private static final class Walk implements Callable<Lyrics> {
+        volatile Lyrics best;
         private final Track track;
         private final List<String> order;
+        private final String preferred;
 
-        Walk(Track track, List<String> order) {
+        Walk(Track track, List<String> order, String preferred) {
             this.track = track;
             this.order = order;
+            this.preferred = preferred;
         }
 
         @Override
         public Lyrics call() {
+            // As iOS: the first source in the order that answers, but lyrics timed by the line keep the
+            // walk going for a later source with every word's time; the first such wins.
+            if (preferred != null) {
+                Lyrics mine = null;
+                try {
+                    mine = ask(preferred, track);
+                } catch (Throwable ignored) {
+                    // then the order
+                }
+                if (mine != null && !mine.lines.isEmpty()) {
+                    Log.i(TAG, "lyrics: " + track.uri + " from " + preferred + ", picked for the song");
+                    best = mine;
+                    return mine;
+                }
+            }
+            Lyrics synced = null;
             Lyrics untimed = null;
             for (String key : order) {
+                if (key.equals(preferred)) continue;
                 Lyrics l;
                 try {
                     l = ask(key, track);
@@ -196,14 +255,25 @@ public final class LyricsSources {
                     l = null;
                 }
                 if (l == null || l.lines.isEmpty()) continue;
-                if (l.synced) {
-                    Log.i(TAG, "lyrics: " + track.uri + " from " + key + (l.wordTimed ? " (word timed)" : " (line timed)"));
+                if (l.wordTimed) {
+                    Log.i(TAG, "lyrics: " + track.uri + " from " + key + " (word timed)");
+                    best = l;
                     return l;
                 }
-                if (untimed == null) untimed = l;
+                if (l.synced) {
+                    if (synced == null) {
+                        synced = l;
+                        best = l;
+                    }
+                } else if (untimed == null) {
+                    untimed = l;
+                    if (best == null) best = l;
+                }
             }
-            if (untimed != null) Log.i(TAG, "lyrics: " + track.uri + " untimed from " + untimed.source);
-            return untimed;
+            Lyrics found = synced != null ? synced : untimed;
+            if (found != null) Log.i(TAG, "lyrics: " + track.uri + " from " + found.source
+                    + (found.synced ? " (line timed)" : " (untimed)"));
+            return found;
         }
     }
 }

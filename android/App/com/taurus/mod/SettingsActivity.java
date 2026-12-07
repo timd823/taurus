@@ -222,8 +222,8 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.title(this, "Player"));
         root.addView(Ui.section(this, "Speed & pitch"));
         SpeedPanel.addTo(this, root);
-        root.addView(Ui.switchRow(this, "encore_icon_playback_speed_1x_24", "Speed button on the player",
-                "Left of ⋯ in the player, opens speed, pitch and reverb",
+        root.addView(Ui.switchRow(this, "encore_icon_playback_speed_1x_24", "Taurus button on the player",
+                "Left of ⋯: speed, pitch, reverb, the song's lyrics source and more",
                 prefs.getBoolean(PlayerButton.KEY, true), new RestartToggle(this, PlayerButton.KEY)));
 
         root.addView(Ui.section(this, ""));
@@ -251,7 +251,7 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.switchRow(this, "Word by word", "Sweep each word as it is sung, where the source has the timing",
                 prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true), new LyricsToggle(prefs, LyricsPage.KEY_WORD_BY_WORD)));
         root.addView(Ui.switchRow(this, "Simulate word timing", "Lyrics timed by the line swept word by word too",
-                prefs.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, false),
+                prefs.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, true),
                 new LyricsToggle(prefs, SpotifyLyricsEncoder.KEY_SIMULATE)));
         root.addView(Ui.section(this, "Timing"));
         SeekBar delay = new SeekBar(this);
@@ -784,7 +784,7 @@ public final class SettingsActivity extends Activity {
     /** The lyrics options the hook and the encoder read, from the stored choices; at launch and on a change. */
     static void applyLyricsOptions(SharedPreferences p) {
         LyricsHook.wordByWord = p.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
-        SpotifyLyricsEncoder.simulateWords = p.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, false);
+        SpotifyLyricsEncoder.simulateWords = p.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, true);
         SpotifyLyricsEncoder.delayMs = p.getInt(SpotifyLyricsEncoder.KEY_DELAY, 0);
     }
 

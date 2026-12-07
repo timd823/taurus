@@ -2,9 +2,11 @@ package com.taurus.mod;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -23,6 +25,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.taurus.mod.artistblock.ArtistBlock;
+import com.taurus.mod.lyrics.LyricsSources;
+import com.taurus.mod.player.PlayerWatch;
+import com.taurus.mod.player.Track;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -144,7 +152,7 @@ final class PlayerButton {
             button.setBackground(bg);
             button.setTranslationZ(Ui.dp(c, 6));
             button.setOutlineProvider(null);
-            button.setContentDescription("Speed, pitch and reverb");
+            button.setContentDescription("Taurus: speed, pitch, reverb, lyrics source");
             glyph = new ImageView(c);
             glyph.setColorFilter(Color.WHITE);
             button.addView(glyph, new FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER));
@@ -162,7 +170,9 @@ final class PlayerButton {
             if (button == null) return;
             SharedPreferences prefs = activity.getSharedPreferences(Mod.PREFS, Context.MODE_PRIVATE);
             float speed = SpeedPanel.currentSpeed(prefs);
-            int id = activity.getResources().getIdentifier(speedIcon(speed), "drawable", activity.getPackageName());
+            // At normal speed the button is the menu's (Spotify's sparkle); changed, it shows the speed.
+            String icon = Math.abs(speed - 1f) < 0.001f ? "encore_icon_enhance_24" : speedIcon(speed);
+            int id = activity.getResources().getIdentifier(icon, "drawable", activity.getPackageName());
             if (id != 0) {
                 try {
                     glyph.setImageDrawable(activity.getDrawable(id));
@@ -208,7 +218,10 @@ final class PlayerButton {
         }
     }
 
-    /** The sheet: a grapple, the title, and the speed panel's rows on a card, from the bottom. */
+    /**
+     * The sheet: the iOS player menu's Taurus rows (Redesigned/Player/PlayerMenu.x) — speed, pitch and
+     * reverb, the lyrics source for this song, Edit info, Concerts, blocking the artist — from the bottom.
+     */
     static final class Sheet {
         private Sheet() {}
 
@@ -218,6 +231,7 @@ final class PlayerButton {
             LinearLayout page = Ui.column(activity);
             page.setBackground(null);
             page.setPadding(0, 0, 0, Ui.dp(activity, 12));
+            Track track = PlayerWatch.current();
 
             LinearLayout sheet = new LinearLayout(activity);
             sheet.setOrientation(LinearLayout.VERTICAL);
@@ -235,11 +249,44 @@ final class PlayerButton {
             glp.gravity = Gravity.CENTER_HORIZONTAL;
             glp.topMargin = Ui.dp(activity, 8);
             sheet.addView(grapple, glp);
-            TextView title = Ui.text(activity, "Speed & pitch", 20, Color.WHITE, Ui.dp(activity, 12), Ui.dp(activity, 4));
+            TextView title = Ui.text(activity, track != null && track.title != null ? track.title : "Taurus", 20,
+                    Color.WHITE, Ui.dp(activity, 12), 0);
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            title.setPadding(Ui.dp(activity, 20), title.getPaddingTop(), Ui.dp(activity, 20), title.getPaddingBottom());
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            title.setPadding(Ui.dp(activity, 20), title.getPaddingTop(), Ui.dp(activity, 20), 0);
             sheet.addView(title);
+            if (track != null && !track.artist().isEmpty()) {
+                TextView artist = Ui.text(activity, track.artist(), 14, Ui.GREY, 0, Ui.dp(activity, 4));
+                artist.setSingleLine(true);
+                artist.setPadding(Ui.dp(activity, 20), 0, Ui.dp(activity, 20), artist.getPaddingBottom());
+                sheet.addView(artist);
+            }
+
+            page.addView(Ui.section(activity, "Speed, pitch and reverb"));
             SpeedPanel.addTo(activity, page);
+
+            page.addView(Ui.section(activity, "This song"));
+            String id = trackId(track);
+            if (id != null) {
+                String picked = LyricsSources.chosen(id);
+                page.addView(Ui.link(activity, "encore_icon_subtitles_24", "Lyrics source",
+                        "Where this song's lyrics come from", picked == null ? "Automatic" : LyricsSources.name(picked),
+                        new PickSource(activity, dialog, id)));
+            }
+            page.addView(Ui.link(activity, "encore_icon_edit_24", "Edit info", "Your title, artist, album and cover",
+                    null, new OpenPage(activity, dialog, SettingsActivity.PAGE_EDIT_INFO)));
+            page.addView(Ui.link(activity, "encore_icon_events_24", "Concerts", "Upcoming concerts of this artist",
+                    null, new OpenPage(activity, dialog, SettingsActivity.PAGE_CONCERTS)));
+            if (track != null && !track.artistUris.isEmpty() && !track.artistNames.isEmpty()) {
+                page.addView(Ui.link(activity, "encore_icon_ban_24", "Block " + track.artistNames.get(0),
+                        "Their songs are skipped as they start", null,
+                        new BlockArtist(activity, dialog, track.artistUris.get(0), track.artistNames.get(0))));
+            }
+            page.addView(Ui.section(activity, ""));
+            page.addView(Ui.link(activity, "encore_icon_more_android_24", "Mod Settings", null, null,
+                    new OpenPage(activity, dialog, null)));
+
             ScrollView scroll = new ScrollView(activity);
             scroll.addView(page);
             sheet.addView(scroll);
@@ -257,6 +304,104 @@ final class PlayerButton {
                 w.setNavigationBarColor(0xFF121212);
             }
             dialog.show();
+        }
+    }
+
+    static String trackId(Track t) {
+        if (t == null || t.uri == null || !t.uri.startsWith("spotify:track:")) return null;
+        String id = t.uri.substring("spotify:track:".length());
+        return id.isEmpty() ? null : id;
+    }
+
+    private static final class OpenPage implements View.OnClickListener {
+        private final Activity activity;
+        private final Dialog dialog;
+        private final String page;
+
+        OpenPage(Activity activity, Dialog dialog, String page) {
+            this.activity = activity;
+            this.dialog = dialog;
+            this.page = page;
+        }
+
+        @Override
+        public void onClick(View v) {
+            dialog.dismiss();
+            Intent i = new Intent(activity, SettingsActivity.class);
+            if (page != null) i.putExtra(SettingsActivity.EXTRA_PAGE, page);
+            activity.startActivity(i);
+        }
+    }
+
+    /** iOS's "Lyrics Source": one source for this song, or the order. */
+    private static final class PickSource implements View.OnClickListener, DialogInterface.OnClickListener {
+        private final Activity activity;
+        private final Dialog sheet;
+        private final String trackId;
+        private List<String> keys;
+
+        PickSource(Activity activity, Dialog sheet, String trackId) {
+            this.activity = activity;
+            this.sheet = sheet;
+            this.trackId = trackId;
+        }
+
+        @Override
+        public void onClick(View v) {
+            keys = new ArrayList<String>();
+            keys.add(null);
+            keys.addAll(LyricsSources.order());
+            String[] names = new String[keys.size()];
+            String picked = LyricsSources.chosen(trackId);
+            int checked = 0;
+            for (int i = 0; i < keys.size(); i++) {
+                names[i] = keys.get(i) == null ? "Automatic (the order in Mod Settings)" : LyricsSources.name(keys.get(i));
+                if (keys.get(i) != null && keys.get(i).equals(picked)) checked = i;
+            }
+            new AlertDialog.Builder(activity)
+                    .setTitle("Lyrics source for this song")
+                    .setSingleChoiceItems(names, checked, this)
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        }
+
+        @Override
+        public void onClick(DialogInterface d, int which) {
+            d.dismiss();
+            LyricsSources.choose(trackId, keys.get(which));
+            sheet.dismiss();
+            android.widget.Toast.makeText(activity, "Applies the next time this song's lyrics load",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static final class BlockArtist implements View.OnClickListener, DialogInterface.OnClickListener {
+        private final Activity activity;
+        private final Dialog sheet;
+        private final String uri;
+        private final String name;
+
+        BlockArtist(Activity activity, Dialog sheet, String uri, String name) {
+            this.activity = activity;
+            this.sheet = sheet;
+            this.uri = uri;
+            this.name = name;
+        }
+
+        @Override
+        public void onClick(View v) {
+            new AlertDialog.Builder(activity)
+                    .setTitle("Block " + name + "?")
+                    .setMessage("Their songs are skipped as they start. Unblock them under Mod Settings → Player → Blocked artists.")
+                    .setPositiveButton("Block", this)
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        }
+
+        @Override
+        public void onClick(DialogInterface d, int which) {
+            ArtistBlock.block(activity, uri, name);
+            sheet.dismiss();
         }
     }
 
