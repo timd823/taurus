@@ -406,7 +406,12 @@ Strength (20 to 200%, 100% being how it first shipped) and Follows, Everything (
 snare and a rumble under the bass), Beat (the taps without the rumble) or Bass (the kicks' taps and the
 rumble), all applying straight away. Live Activity, on iOS 17 and up under either look: its switch and which view it
 shows, Lyrics, Queue or Control menu, both
-applying straight away, the row reading out the view or Off. Audio effects, in either look (Shared/AudioEffects/AudioEffectsPage.m):
+applying straight away, the row reading out the view or Off. CarPlay, under either look (Shared/CarPlay, on Apple's public
+CarPlay classes, as Spotify draws CarPlay with templates): Lyrics in the car (a Lyrics button on Now Playing
+opening a list of the lines that follows the song, the sung one carrying CarPlay's playing marker), Apple
+Music style (Shuffle, Lyrics and an Up Next list on Now Playing), the lock screen's line-for-artist switch,
+and a hide switch for each tab Spotify has shown in the car, listed once seen; tab changes apply at the next
+connection. Audio effects, in either look (Shared/AudioEffects/AudioEffectsPage.m):
 the effects' switch with what the engine is doing under it, then a card per effect, each opening out into its
 sliders, choices, curve or file library while its switch is on, everything applying as it changes; the row reads
 out Off, On or how many effects are on. Home & Library, in the native look only:

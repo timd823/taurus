@@ -13,6 +13,7 @@
 #import "Shared/Flags/Flags.h"
 #import "Shared/AudioEffects/AudioEffectsPage.h"
 #import "Shared/LiveActivity/LiveActivity.h"
+#import "Shared/CarPlay/CarPlay.h"
 #import "Shared/HeadGestures/HeadGestures.h"
 #import "Shared/Haptics/Haptics.h"
 #import "Shared/Downloads/Downloads.h"
@@ -274,6 +275,9 @@ static UIViewController *modSettingsPage(void) {
         liveActivity.value = ^NSString *{ return SGLiveActivitySummary(); };
         [parts addObject:liveActivity];
     }
+    SGModRow *carPlay = pageRow(@"CarPlay", @"car", ^UIViewController *{ return SGCarPlaySettingsPage(); });
+    carPlay.value = ^NSString *{ return SGCarPlaySummary(); };
+    [parts addObject:carPlay];
     [parts addObjectsFromArray:@[
         pageRow(@"AirPods gestures", @"airpods.pro", ^UIViewController *{ return SGHeadGesturesSettingsPage(); }),
         pageRow(@"Listening stats", @"chart.bar", ^UIViewController *{ return SGListeningStatsPage(); }),

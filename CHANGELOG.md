@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.0 (2026-12-07)
+
+### Features
+
+* CarPlay (Mod Settings → CarPlay): Lyrics in the car, a Lyrics button on CarPlay's Now Playing that opens the song's lines with the one being sung marked, following the song as it plays; tap a line to play from it. Apple Music style puts Shuffle, Lyrics and Up Next on Now Playing, Up Next listing the songs to come, tap one to play it. The line being sung can also stand in place of the artist on Now Playing, and each of Spotify's tabs in the car can be hidden. CarPlay shows Spotify only when the certificate that signed the IPA allows CarPlay
+
+### Fixes
+
+* App icons are back (Mod Settings → Mod → App icon): builds since 1.3.0 left the alternate icons out, so the setting did not show
+
 ## 1.3.0 (2026-12-07)
 
 ### Features
