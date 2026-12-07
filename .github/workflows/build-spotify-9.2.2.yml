@@ -14,20 +14,50 @@ permissions:
 
 env:
   THEOS: ${{ github.workspace }}/theos
+  # The Spotify base every release is built on; the caches below are keyed on it.
+  BASE_IPA: https://github.com/timd823/taurus/releases/download/taurus-0.60.7-spotify-9.2.2/Taurus-0.60.7.ipa
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_CLEANUP: "1"
+  HOMEBREW_NO_ENV_HINTS: "1"
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    # Apple silicon: Xcode 26 and its iOS 26 SDK as on the Intel image, the build about twice as fast.
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+      # Theos with its submodules and the Swift tools it builds once, kept until Theos moves on.
+      - name: Theos revision
+        id: theos
+        run: echo "sha=$(git ls-remote https://github.com/theos/theos HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+      - name: Cache Theos
+        id: theos-cache
+        uses: actions/cache@v4
+        with:
+          path: theos
+          key: theos-${{ runner.os }}-${{ runner.arch }}-${{ steps.theos.outputs.sha }}
       - uses: actions/checkout@v5
+        if: steps.theos-cache.outputs.cache-hit != 'true'
         with:
           repository: theos/theos
           path: theos
           submodules: recursive
+      # Spotify's flag table (extract-flags.py, a minute and a half) only changes with the base or the
+      # extractor; the app icons (scripts/app-icons.sh, a minute) are keyed inside the script on their inputs.
+      - name: Cache the flag table
+        uses: actions/cache@v4
+        with:
+          path: tweak/Sources/Shared/Flags/SGFlagList.m
+          key: flags-${{ hashFiles('scripts/extract-flags.py') }}-${{ env.BASE_IPA }}
+      - name: Cache the app icons
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/app-icons
+          key: app-icons-${{ runner.arch }}-${{ hashFiles('icons/**', 'scripts/app-icons.sh', 'scripts/car-tool.m') }}
+          restore-keys: app-icons-${{ runner.arch }}-
       - name: Install build tools
         run: |
           brew install make dpkg ldid
@@ -35,7 +65,7 @@ jobs:
       - name: Download verified Spotify 9.2.2 base
         run: |
           mkdir -p ipa
-          curl -fLsS 'https://github.com/timd823/taurus/releases/download/taurus-0.60.7-spotify-9.2.2/Taurus-0.60.7.ipa' -o ipa/spotify.ipa
+          curl -fLsS "$BASE_IPA" -o ipa/spotify.ipa
           python3 - <<'PY'
           import plistlib, zipfile
           with zipfile.ZipFile('ipa/spotify.ipa') as archive:
@@ -44,6 +74,8 @@ jobs:
               assert info['CFBundleShortVersionString'] == '9.2.2'
           PY
       - name: Build Taurus IPA
+        env:
+          APP_ICONS_CACHE: ${{ runner.temp }}/app-icons
         run: make release IPA=ipa/spotify.ipa
       - name: Verify IPA
         run: |
