@@ -93,6 +93,7 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Fixed: Spotify crashed in the background (NullPointerException on TargetingResponse) because Ad Block answered Spotify's ad calls with nothing; it now answers them with an empty response.
           - Built on Spotify $SPOTIFY.
           - Mod Settings in Spotify's own Settings: a **Taurus** row at the top, as on iOS.
           - Fewer crashes: an error in the mod's own code is written down and Spotify keeps running.

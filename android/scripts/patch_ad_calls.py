@@ -11,10 +11,16 @@ but the shape doesn't: a method matching the suspend-fun pattern that loads a li
 That literal string is the stable fingerprint — same idea as find_application_hook.py, just
 for ad calls instead of the app's entry point. This finds every such method across the whole
 decompiled tree and patches each to check com.taurus.mod.Mod.adBlock first, and if
-so, return null (no suspension, so a plain `return-object` of null before `callSingle` ever
-runs) instead of ever reaching the network. Downstream code already has to handle "no ad" as a
-normal outcome, so a null response is a safe, boring no-op — the actual ad backend is never
-contacted. Requires com/taurus/mod/Mod.smali (or its dex) to already be part of the build; run
+so, return an empty response before `callSingle` ever runs, so the ad backend is never contacted.
+
+The empty response is the method's own response message parsed from zero bytes, through the same
+static parse method (`Resp.p([B)`) the method already calls on the bytes callSingle hands back: a
+message with every field at its default, the answer "no ads" would be, and no new method reference
+in a dex that may be full. Not null: Kotlin callers take the response as non-null, and 9.2.8's
+targeting code crashed on a null TargetingResponse (NullPointerException in a coroutine worker).
+A method without such a parse call is left alone rather than given a null.
+
+Requires com/taurus/mod/Mod.smali (or its dex) to already be part of the build; run
 after whatever step adds that class, not before.
 
 Usage: patch_ad_calls.py <decompiled-apktool-dir> [--apply]
@@ -32,6 +38,8 @@ METHOD_RE = re.compile(
     r'^(\.method\b[^\n]*)\n(.*?)\n(\.end method)$', re.MULTILINE | re.DOTALL
 )
 LOCALS_RE = re.compile(r'^(\s*\.locals )(\d+)\s*$', re.MULTILINE)
+# The response parse after callSingle: invoke-static {pX}, LResp;->p([B)LResp;
+PARSE_RE = re.compile(r'invoke-static \{[vp]\d+\}, (L[^;]+;->\w+\(\[B\)L[^;]+;)')
 SERVICE_STRING_RE = re.compile(r'const-string\s+\S+,\s*"(' + re.escape(SERVICE_PREFIX) + r'[^"]*)"')
 
 
@@ -48,7 +56,13 @@ def find_candidate_methods(text: str):
         yield match, header, body, service_match.group(1)
 
 
-def patch_method(full_match_text: str, header: str, body: str) -> str:
+def parse_call(body: str):
+    after = body[body.index(CALL_SIGNATURE):]
+    found = PARSE_RE.search(after)
+    return found.group(1) if found else None
+
+
+def patch_method(full_match_text: str, header: str, body: str, parse: str) -> str:
     # .locals must stay the first statement in the method body, so the short-circuit goes
     # right after it, not before it.
     locals_match = LOCALS_RE.search(body)
@@ -69,6 +83,9 @@ def patch_method(full_match_text: str, header: str, body: str) -> str:
         "    add-int/lit8 v0, v0, 0x1\n\n"
         "    sput v0, Lcom/taurus/mod/adblock/Counters;->ads:I\n\n"
         "    const/4 v0, 0x0\n\n"
+        "    new-array v0, v0, [B\n\n"
+        f"    invoke-static {{v0}}, {parse}\n\n"
+        "    move-result-object v0\n\n"
         "    return-object v0\n\n"
         "    :taurus_ad_block_skip\n"
     )
@@ -92,9 +109,13 @@ def main() -> None:
         new_text = text
         for match, header, body, service in reversed(candidates):
             method_name = re.search(r'\.method\b.*?\b(\w+)\(', header).group(1)
-            print(f"{smali_file}: {method_name}(...) -> {service}")
+            parse = parse_call(body)
+            if parse is None:
+                print(f"{smali_file}: {method_name}(...) -> {service}: SKIPPED, no response parse to answer with")
+                continue
+            print(f"{smali_file}: {method_name}(...) -> {service}, answered {parse.split('->')[0]} empty")
             if apply:
-                replacement = patch_method(match.group(0), header, body)
+                replacement = patch_method(match.group(0), header, body, parse)
                 new_text = new_text[: match.start()] + replacement + new_text[match.end():]
             patched += 1
         if apply and new_text != text:
