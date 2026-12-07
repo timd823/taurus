@@ -8,13 +8,21 @@
   "apps": [
     {
       "name": "Taurus",
-      "bundleIdentifier": "com.spotify.client",
+      "bundleIdentifier": "app.lake9674.aquila8809",
       "developerName": "timd823",
       "subtitle": "Spotify 9.2.2 with Taurus",
       "localizedDescription": "Spotify 9.2.2 with the Taurus tweak. The Redesigned UI requires iOS 26; the native UI supports iOS 16.1 and later.",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png",
       "tintColor": "0A4B00",
       "versions": [
+        {
+          "version": "1.4.0",
+          "date": "2026-12-07T23:37:58Z",
+          "localizedDescription": "Pre-release.\n\nFeatures\n• CarPlay (Mod Settings → CarPlay): Lyrics in the car, a Lyrics button on CarPlay's Now Playing that opens the song's lines with the one being sung marked, following the song as it plays; tap a line to play from it. Apple Music style puts Shuffle, Lyrics and Up Next on Now Playing, Up Next listing the songs to come, tap one to play it. The line being sung can also stand in place of the artist on Now Playing, and each of Spotify's tabs in the car can be hidden. CarPlay shows Spotify only when the certificate that signed the IPA allows CarPlay\n• The app's bundle id is app.lake9674.aquila8809, the App ID of the certificate it is signed with, instead of Spotify's com.spotify.client. iOS treats it as a new app: install it once next to or in place of the old one and sign in again; updates after that install over it\n\nFixes\n• App icons are back (Mod Settings → Mod → App icon): builds since 1.3.0 left the alternate icons out, so the setting did not show",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.4.0-spotify-9.2.2/Taurus-1.4.0.ipa",
+          "size": 126221104,
+          "minOSVersion": "16.1"
+        },
         {
           "version": "1.3.0",
           "date": "2026-12-07T00:34:42Z",
@@ -136,11 +144,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.3.0",
-      "versionDate": "2026-12-07T00:34:42Z",
-      "versionDescription": "Pre-release.\n\nFeatures\n• Saved Queues (Mod Settings → Saved Queues): save what plays now with everything queued after it, and play it again later from the song and the second it was at. Laid out the way the Music app lays out a library: the queue playing now on a card with its Save button, the saved queues in a grid under their covers, and each queue's own page with Play, Shuffle and its songs, which can be swiped away. Previous Queue keeps the queue you had before you started something else, and the redesigned player's ⋯ menu has Save Queue\n• Skip Silence (Mod Settings → Skip Silence): long silences in a song, at its end or before a hidden track, are passed over. Find the Music listens ahead without being heard and plays from where the sound comes back; Play the Next Song moves straight on. How long a silence lasts before it is skipped (1 to 10 seconds) and how quiet counts as silence are yours to set, with a live level meter on the page and a count of what was skipped. Songs only, under both looks\n• Offline Lyrics (Mod Settings → Offline Lyrics, and under Lyrics): the lyrics your sources find, Spicy Lyrics and Apple Music's among them, are saved on the iPhone as songs play, and the next 5 songs in the queue ahead of time. With no connection they show by themselves under both looks, on the lyrics page, the lock screen and the Live Activity, and answer Spotify's own lyrics page when it asks. Save Now saves the queue playing now or your 100 most played songs in one go; the saved songs have a list of their own with search, and each one's lines can be looked through or deleted",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.3.0-spotify-9.2.2/Taurus-1.3.0.ipa",
-      "size": 126215686,
+      "version": "1.4.0",
+      "versionDate": "2026-12-07T23:37:58Z",
+      "versionDescription": "Pre-release.\n\nFeatures\n• CarPlay (Mod Settings → CarPlay): Lyrics in the car, a Lyrics button on CarPlay's Now Playing that opens the song's lines with the one being sung marked, following the song as it plays; tap a line to play from it. Apple Music style puts Shuffle, Lyrics and Up Next on Now Playing, Up Next listing the songs to come, tap one to play it. The line being sung can also stand in place of the artist on Now Playing, and each of Spotify's tabs in the car can be hidden. CarPlay shows Spotify only when the certificate that signed the IPA allows CarPlay\n• The app's bundle id is app.lake9674.aquila8809, the App ID of the certificate it is signed with, instead of Spotify's com.spotify.client. iOS treats it as a new app: install it once next to or in place of the old one and sign in again; updates after that install over it\n\nFixes\n• App icons are back (Mod Settings → Mod → App icon): builds since 1.3.0 left the alternate icons out, so the setting did not show",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.4.0-spotify-9.2.2/Taurus-1.4.0.ipa",
+      "size": 126221104,
       "appPermissions": {}
     }
   ],
