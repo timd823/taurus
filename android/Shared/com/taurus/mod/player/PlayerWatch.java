@@ -66,6 +66,16 @@ public final class PlayerWatch implements Runnable {
         return positionMs + (SystemClock.elapsedRealtime() - positionAt);
     }
 
+    /** Reads Spotify's latest state now rather than at the next second: for a page following the clock. */
+    public static void poll() {
+        if (handler == null) return;
+        try {
+            tick();
+        } catch (Throwable ignored) {
+            // the once-a-second read reports it
+        }
+    }
+
     @Override
     public void run() {
         try {

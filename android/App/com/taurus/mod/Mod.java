@@ -63,7 +63,8 @@ public final class Mod {
     private static final String[] STEPS = {"retrofit gate", "flags", "lyrics", "lyrics sources", "translation",
             "audio effects", "music haptics", "trees", "speed and pitch", "artist block", "listening stats",
             "player watch", "track edits", "tree recorder", "counters", "font", "palette", "control haptics",
-            "crash report", "settings entry", "welcome", "redesign", "player button", "login help"};
+            "crash report", "settings entry", "welcome", "redesign", "player button", "login help",
+            "apple music lyrics"};
 
     private static void start(int step, SharedPreferences prefs) {
         android.app.Application app = appContext instanceof android.app.Application
@@ -126,6 +127,7 @@ public final class Mod {
             case 21: if (app != null && redesigned) Redesign.install(app); break;
             case 22: if (app != null && prefs.getBoolean(PlayerButton.KEY, true)) PlayerButton.install(app); break;
             case 23: if (app != null) LoginHelp.install(app); break;
+            case 24: if (app != null && lyrics) com.taurus.mod.lyrics.KaraokePage.install(app); break;
             default: break;
         }
     }

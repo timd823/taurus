@@ -22,6 +22,8 @@ import com.taurus.mod.look.Palette;
 import com.taurus.mod.haptics.ControlHaptics;
 import com.taurus.mod.haptics.MusicHaptics;
 import com.taurus.mod.player.SpeedPitch;
+import com.taurus.mod.lyrics.KaraokePage;
+import com.taurus.mod.lyrics.KaraokeView;
 import com.taurus.mod.lyrics.LyricsHook;
 import com.taurus.mod.lyrics.LyricsSources;
 import com.taurus.mod.lyrics.SpotifyLyricsEncoder;
@@ -251,6 +253,10 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.link(this, null, "Imported LRC files", "Link an .lrc file to a local song",
                 null, new Open(this, PAGE_LOCAL_LYRICS)));
         root.addView(Ui.section(this, "Display"));
+        root.addView(Ui.switchRow(this, "Apple Music style", "Taurus draws the full screen lyrics itself: big lines, words filling in, the rest dimmed",
+                prefs.getBoolean(KaraokePage.KEY, true), new LyricsToggle(prefs, KaraokePage.KEY)));
+        root.addView(Ui.switchRow(this, "Blur lines further away", "In the Apple Music style lyrics, as on iOS",
+                prefs.getBoolean(KaraokePage.KEY_BLUR, true), new LyricsToggle(prefs, KaraokePage.KEY_BLUR)));
         root.addView(Ui.switchRow(this, "Word by word", "Sweep each word as it is sung, where the source has the timing",
                 prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true), new LyricsToggle(prefs, LyricsPage.KEY_WORD_BY_WORD)));
         root.addView(Ui.switchRow(this, "Simulate word timing", "Lyrics timed by the line swept word by word too",
@@ -874,6 +880,8 @@ public final class SettingsActivity extends Activity {
         LyricsHook.wordByWord = p.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
         SpotifyLyricsEncoder.simulateWords = p.getBoolean(SpotifyLyricsEncoder.KEY_SIMULATE, true);
         SpotifyLyricsEncoder.delayMs = p.getInt(SpotifyLyricsEncoder.KEY_DELAY, 0);
+        KaraokePage.enabled = p.getBoolean(KaraokePage.KEY, true);
+        KaraokeView.blurDistance = p.getBoolean(KaraokePage.KEY_BLUR, true);
     }
 
     private static final class LyricsToggle implements CompoundButton.OnCheckedChangeListener {

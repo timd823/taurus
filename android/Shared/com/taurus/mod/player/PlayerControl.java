@@ -10,6 +10,18 @@ import android.view.KeyEvent;
 public final class PlayerControl {
     private PlayerControl() {}
 
+    /** Moves the playing track to a point, through Spotify's MediaSession. False when there is none. */
+    public static boolean seekTo(long ms) {
+        MediaSession session = Captured.session;
+        if (session == null) return false;
+        try {
+            session.getController().getTransportControls().seekTo(Math.max(0, ms));
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static void skipToNext(Context context) {
         MediaSession session = Captured.session;
         if (session != null) {

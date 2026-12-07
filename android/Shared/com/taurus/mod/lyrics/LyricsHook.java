@@ -6,7 +6,9 @@ import io.reactivex.rxjava3.functions.Function;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Entry points called from smali patches (scripts/patch_lyrics.py). Both take Object so the patched
@@ -27,6 +29,41 @@ public final class LyricsHook {
     private static final long WAIT_UPGRADE_MS = 4000;
     private static final long WAIT_TRANSLATION_MS = 10000;
     private static volatile Track lastTrack;
+    /** What each track's lyrics screen shows, as sent (delay and simulated words in): KaraokePage draws it. */
+    private static final Map<String, Shown> shown = new LinkedHashMap<String, Shown>();
+
+    /** The lyrics of one track as Spotify's lyrics screen has them, and that screen's background. */
+    public static final class Shown {
+        public final Lyrics lyrics;
+        /** ARGB, or 0 when not known. */
+        public final int background;
+
+        Shown(Lyrics lyrics, int background) {
+            this.lyrics = lyrics;
+            this.background = background;
+        }
+    }
+
+    /** The lyrics sent to Spotify for this track (its bare id), or null when none passed through here. */
+    public static Shown shown(String trackId) {
+        synchronized (shown) {
+            return trackId == null ? null : shown.get(trackId);
+        }
+    }
+
+    static void remember(String trackId, Lyrics prepared, int background) {
+        if (trackId == null || prepared == null) return;
+        synchronized (shown) {
+            shown.remove(trackId);
+            shown.put(trackId, new Shown(prepared, background));
+            while (shown.size() > 24) shown.remove(shown.keySet().iterator().next());
+        }
+    }
+
+    /** The lyrics as encode() sends them, for a page that draws them itself. */
+    public static Lyrics prepared(Lyrics l) {
+        return SpotifyLyricsEncoder.prepare(l, SpotifyLyricsEncoder.delayMs, SpotifyLyricsEncoder.simulateWords);
+    }
 
     private LyricsHook() {}
 
@@ -137,6 +174,13 @@ public final class LyricsHook {
                 LyricsLog.add("  upgrade failed: " + t);
             }
             LyricsLog.add("  kept Spotify's own");
+            try {
+                Lyrics own = fromSpotify(response);
+                int[] c = v2 ? colors(response) : null;
+                if (own != null) remember(trackId, prepared(own), c != null ? c[0] : 0);
+            } catch (Throwable ignored) {
+                // the page falls back to the sources
+            }
             return response;
         }
     }
@@ -150,6 +194,8 @@ public final class LyricsHook {
             tr = Translator.translate(trackId, texts, WAIT_TRANSLATION_MS);
         }
         String language = tr == null ? null : Translator.language();
+        int[] c = v2 && spotifys != null ? colors(spotifys) : null;
+        remember(trackId, prepared(l), v2 ? (c != null ? c[0] : SpotifyLyricsEncoder.DEFAULT_COLORS[0]) : 0);
         if (v2) return parseV2(SpotifyLyricsEncoder.encodeV2(l, tr, language, spotifys == null ? null : colors(spotifys)));
         return parseWrapper(SpotifyLyricsEncoder.encode(l, tr, language));
     }
@@ -264,6 +310,7 @@ public final class LyricsHook {
         if (!(lines instanceof List) || ((List<?>) lines).isEmpty()) return null;
         List<Object> raw = new ArrayList<Object>((List<?>) lines);
         List<Lyrics.Line> out = new ArrayList<Lyrics.Line>();
+        boolean wordTimed = false;
         for (int i = 0; i < raw.size(); i++) {
             Object line = raw.get(i);
             Object words = field(line, "words_");
@@ -274,7 +321,9 @@ public final class LyricsHook {
             }
             String text = words == null ? "" : words.toString();
             if (text.trim().isEmpty()) continue;
-            out.add(new Lyrics.Line(start, Math.max(end, start + 1), text, null));
+            List<Lyrics.Word> timed = wordsOf(line, text);
+            if (!timed.isEmpty()) wordTimed = true;
+            out.add(new Lyrics.Line(start, Math.max(end, start + 1), timed.isEmpty() ? text : null, timed.isEmpty() ? null : timed));
         }
         if (out.isEmpty()) return null;
         String name = null;
@@ -290,7 +339,39 @@ public final class LyricsHook {
             name = n == null ? null : n.toString();
             display = d == null ? null : d.toString();
         }
-        return new Lyrics(out, true, false, name == null || name.isEmpty() ? "spotify" : name, display == null ? "" : display);
+        Object type = field(lyrics, "syncType_");
+        boolean synced = !(type instanceof Integer) || (Integer) type != 0;
+        return new Lyrics(out, synced, synced && wordTimed, name == null || name.isEmpty() ? "spotify" : name, display == null ? "" : display);
+    }
+
+    /**
+     * A line's own word timing: v2's syllables_ or v3's syncData_, each a run of numChars characters of
+     * the text (spaces included) with its start and end. Empty when Spotify timed the line alone.
+     */
+    private static List<Lyrics.Word> wordsOf(Object line, String text) throws Exception {
+        List<Lyrics.Word> out = new ArrayList<Lyrics.Word>();
+        String name = hasField(line, "syllables_") ? "syllables_" : hasField(line, "syncData_") ? "syncData_" : null;
+        Object parts = name == null ? null : field(line, name);
+        if (!(parts instanceof List) || ((List<?>) parts).isEmpty()) return out;
+        int at = 0;
+        boolean spaceBefore = true;
+        for (Object part : (List<?>) parts) {
+            int n = (int) asLong(field(part, "numChars_"));
+            if (n <= 0 || at >= text.length()) continue;
+            String chunk = text.substring(at, Math.min(text.length(), at + n));
+            at += n;
+            String word = chunk.trim();
+            if (word.isEmpty()) {
+                spaceBefore = true;
+                continue;
+            }
+            long ws = asLong(field(part, "startTimeMs_"));
+            long we = asLong(field(part, "endTimeMs_"));
+            boolean joined = !spaceBefore && !Character.isWhitespace(chunk.charAt(0));
+            out.add(new Lyrics.Word(ws, Math.max(we, ws), word, joined));
+            spaceBefore = Character.isWhitespace(chunk.charAt(chunk.length() - 1));
+        }
+        return out;
     }
 
     /**

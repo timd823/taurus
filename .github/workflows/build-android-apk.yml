@@ -113,6 +113,7 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Apple Music style lyrics, as in Taurus iOS: the full screen lyrics are drawn by Taurus, big bold lines with each word filling in as it is sung, the other lines dimmed and blurred with distance, three breathing dots in instrumental breaks, the lines gliding up one after another. Drag to look around, tap a line to play from it. Mod Settings → Lyrics → Apple Music style (on by default) and Blur lines further away.
           - Word-by-word lyrics really reach the lyrics screen now: Spotify 9.2.8 asks its lyrics through an older request (color-lyrics v2) that Taurus didn't catch, so every lyrics option did nothing. Both requests are caught now; the lyrics log shows a "request … (v2)" line for each song.
           - Lyrics of downloaded songs: the request Spotify makes to keep lyrics for offline is upgraded too (word timing, simulated words).
           - Mod → Developer: recording now catches every screen opened inside Spotify (player, lyrics, playlists), "Save recordings as a file" saves them with the lyrics log, "Share the lyrics log" shares what happened to the last songs' lyrics.
