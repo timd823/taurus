@@ -113,6 +113,14 @@ public final class AppFont {
     static final class Windows implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityResumed(Activity activity) {
+            try {
+                resumed(activity);
+            } catch (Throwable t) {
+                android.util.Log.w("Taurus", "font: could not watch a window", t);
+            }
+        }
+
+        private void resumed(Activity activity) {
             View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
             if (decor == null || decor.getTag(TAG) != null) return;
             Layout listener = new Layout(decor);
@@ -142,6 +150,14 @@ public final class AppFont {
 
         @Override
         public void onGlobalLayout() {
+            try {
+                relayout();
+            } catch (Throwable t) {
+                android.util.Log.w("Taurus", "font: could not apply", t);
+            }
+        }
+
+        private void relayout() {
             apply(root);
         }
     }

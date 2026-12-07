@@ -26,6 +26,17 @@ javac --release 8 -d "$WORK/stubs" $(find "$ROOT/android/stubs" -name '*.java')
 
 # The commit this build is made from, for the update check (App/UpdateCheck.java). GITHUB_SHA in CI.
 COMMIT="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)}"
+VERSION="$(tr -d '[:space:]' < "$ROOT/android/version.txt" 2>/dev/null || echo 0.0.0)"
+# Crash reports go to GitHub issues without a sign-in through a token of their own (CrashReport.java),
+# given to CI as the TAURUS_CRASH_TOKEN secret. Kept XOR-ed so it is not a plain string in the APK; that
+# hides it from casual scanning only, anyone can still take it out, so it must be a fine-grained token
+# that can do nothing but open issues on this repository. Without it, reports open GitHub's issue form.
+CRASH_KEY=93
+CRASH_TOKEN_CODES="$(python3 - "${TAURUS_CRASH_TOKEN:-}" "$CRASH_KEY" <<'PY'
+import sys
+print(",".join(str(ord(c) ^ int(sys.argv[2])) for c in sys.argv[1]))
+PY
+)"
 mkdir -p "$WORK/gen/com/taurus/mod"
 cat > "$WORK/gen/com/taurus/mod/BuildInfo.java" <<JAVA
 package com.taurus.mod;
@@ -34,6 +45,9 @@ package com.taurus.mod;
 public final class BuildInfo {
     public static final String COMMIT = "$COMMIT";
     public static final long BUILT = $(date +%s)L;
+    public static final String VERSION = "$VERSION";
+    static final int CRASH_KEY = $CRASH_KEY;
+    static final int[] CRASH_TOKEN = {$CRASH_TOKEN_CODES};
 
     private BuildInfo() {}
 }

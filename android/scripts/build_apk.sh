@@ -43,8 +43,9 @@ python3 "$SCRIPTS/make_palette.py" "$WORK/dec" "$WORK/palette"
 mkdir -p "$WORK/dec/assets"
 unzip -p "$WORK/palette/palette.apk" resources.arsc > "$WORK/dec/assets/taurus_palette.arsc"
 python3 "$SCRIPTS/patch_manifest.py" "$WORK/dec" --apply | tail -1
-# classes7.dex is exactly full; the lyrics hook needs a new method reference there.
-python3 "$SCRIPTS/make_room.py" "$WORK/dec" smali_classes7 smali_classes13 3 --apply
+# R8 fills Spotify's dex files to the 65536-method limit; the patches add references to some of them.
+# make_room counts every folder and moves big uninvolved classes out of the full ones.
+python3 "$SCRIPTS/make_room.py" "$WORK/dec" --auto --apply
 
 echo "== rebuild"
 apktool b "$WORK/dec" -o "$WORK/built.apk" >/dev/null

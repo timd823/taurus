@@ -1,13 +1,14 @@
 name: Build Taurus Android APK
 
 # Patches a stock Spotify Android APK with the Taurus mod (android/), uploads the signed result as a
-# workflow artifact and publishes it as a rolling pre-release, the same way the iOS IPAs ship.
+# workflow artifact and publishes it as a rolling pre-release (tag taurus-android), the same way the
+# iOS IPAs ship. The app's update check reads that tag.
 on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: Direct URL of the stock Spotify APK (9.2.2.2593)
-        default: https://files.catbox.moe/d23ryk.apk
+        description: Stock Spotify APK (9.2.8.2982), a LimeWire share link or a direct URL
+        default: "https://limewire.com/d/x8idD#w6KSpj8yEC"
   push:
     branches: [Taurus-AndroidApp]
     paths: ["android/**", ".github/workflows/build-android-apk.yml"]
@@ -43,18 +44,37 @@ jobs:
           for t in LyricsTest EncoderTest EqMapperTest StatsTest LyricsSourcesTest HapticsTest UpsellGateTest FlagsTest ConcertsTest MeaningsTest PaletteTest; do java -cp "/tmp/t:$ANDROID_JAR" $t; done
 
       - name: Download stock Spotify APK
+        env:
+          APK_URL: ${{ github.event.inputs.apk_url || 'https://limewire.com/d/x8idD#w6KSpj8yEC' }}
         run: |
-          curl -fsSL -o /tmp/spotify.apk "${{ github.event.inputs.apk_url || 'https://files.catbox.moe/d23ryk.apk' }}"
+          set -euo pipefail
+          case "$APK_URL" in
+            https://limewire.com/*)
+              # LimeWire decrypts in the browser, so a headless one fetches it.
+              mkdir -p /tmp/lw && cd /tmp/lw
+              npm init -y >/dev/null
+              npm install --no-audit --no-fund playwright@1
+              npx playwright install --with-deps chromium
+              NODE_PATH=/tmp/lw/node_modules node "$GITHUB_WORKSPACE/android/scripts/fetch_limewire.js" "$APK_URL" /tmp/spotify.apk
+              ;;
+            *) curl -fsSL -o /tmp/spotify.apk "$APK_URL" ;;
+          esac
           ls -la /tmp/spotify.apk
-          android/.tools/android-14/aapt2 dump badging /tmp/spotify.apk | grep -E "^package"
+          BADGE="$("$GITHUB_WORKSPACE/android/.tools/android-14/aapt2" dump badging /tmp/spotify.apk | grep -E "^package")"
+          echo "$BADGE"
+          SPOTIFY="$(echo "$BADGE" | sed -E "s/.*versionName='([^']+)'.*/\1/")"
+          echo "SPOTIFY=$SPOTIFY" >> "$GITHUB_ENV"
+          echo "TAURUS=$(tr -d '[:space:]' < "$GITHUB_WORKSPACE/android/version.txt")" >> "$GITHUB_ENV"
 
       - name: Patch, rebuild, sign
-        run: android/scripts/build_apk.sh /tmp/spotify.apk "$RUNNER_TEMP/Taurus-Spotify-9.2.2.2593.apk"
+        env:
+          TAURUS_CRASH_TOKEN: ${{ secrets.TAURUS_CRASH_TOKEN }}
+        run: android/scripts/build_apk.sh /tmp/spotify.apk "$RUNNER_TEMP/Taurus-$TAURUS-Spotify-$SPOTIFY.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Taurus-Spotify-9.2.2.2593-apk
-          path: ${{ runner.temp }}/Taurus-Spotify-9.2.2.2593.apk
+          name: Taurus-${{ env.TAURUS }}-Spotify-${{ env.SPOTIFY }}-apk
+          path: ${{ runner.temp }}/Taurus-${{ env.TAURUS }}-Spotify-${{ env.SPOTIFY }}.apk
           retention-days: 14
           compression-level: 0
 
@@ -63,15 +83,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="taurus-android-spotify-9.2.2.2593"
-          APK="$RUNNER_TEMP/Taurus-Spotify-9.2.2.2593.apk"
-          ( cd "$RUNNER_TEMP" && sha256sum Taurus-Spotify-9.2.2.2593.apk > Taurus-Spotify-9.2.2.2593.apk.sha256 )
+          TAG="taurus-android"
+          NAME="Taurus-$TAURUS-Spotify-$SPOTIFY.apk"
+          APK="$RUNNER_TEMP/$NAME"
+          ( cd "$RUNNER_TEMP" && sha256sum "$NAME" > "$NAME.sha256" )
           NOTES="$(cat <<NOTES
-          Taurus for Android, built on Spotify 9.2.2.2593. **Pre-release: not yet tested on a device.**
+          Taurus $TAURUS for Android, built on Spotify $SPOTIFY. **Pre-release.**
 
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
-          A second icon, **Taurus Mod**, opens the mod's settings:
+          New in $TAURUS:
+          - Built on Spotify $SPOTIFY.
+          - Mod Settings in Spotify's own Settings: a **Taurus** row at the top, as on iOS.
+          - Fewer crashes: an error in the mod's own code is written down and Spotify keeps running.
+          - Crash reports: after a crash, the next start offers to send the report to Taurus on GitHub, no sign-in needed. Mod Settings → Report a problem sends the errors caught.
+
+          Mod Settings opens from the **Taurus** row in Spotify's Settings or from the second icon, **Taurus Mod**:
           - Redesigned UI (Android 12+): glass tab bar and now playing bar, the page showing through, black throughout.
           - Ad Block: Spotify's ad requests are answered empty.
           - Hide upsells: Premium prompts, in-app messages and upsell offers answered empty.
@@ -101,12 +128,25 @@ jobs:
           NOTES
           )"
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # Earlier builds' APKs go, so the page holds only the current one.
+            for old in $(gh release view "$TAG" --json assets -q '.assets[].name'); do
+              case "$old" in "$NAME"|"$NAME.sha256") ;; *) gh release delete-asset "$TAG" "$old" -y ;; esac
+            done
             gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
-            gh release edit "$TAG" --notes "$NOTES" --prerelease
+            gh release edit "$TAG" --title "Taurus $TAURUS for Android (Spotify $SPOTIFY) - Pre-release" --notes "$NOTES" --prerelease
           else
             gh release create "$TAG" "$APK" "$APK.sha256" \
               --target Taurus-AndroidApp \
-              --title "Taurus for Android (Spotify 9.2.2.2593) - Pre-release" \
+              --title "Taurus $TAURUS for Android (Spotify $SPOTIFY) - Pre-release" \
               --notes "$NOTES" \
               --prerelease
+          fi
+          # Builds from before 1.1.0 check the old Spotify 9.2.2 release: point them here. The new commit
+          # in its notes makes their update check show that a newer build is out.
+          OLD="taurus-android-spotify-9.2.2.2593"
+          if gh release view "$OLD" >/dev/null 2>&1; then
+            gh release edit "$OLD" --title "Taurus for Android (Spotify 9.2.2.2593) - moved" --notes "$(printf '%s\n\n%s\n\n%s' \
+              "**Moved:** the current Taurus for Android is Taurus $TAURUS on Spotify $SPOTIFY: https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG" \
+              "Uninstall this build first (its settings can be backed up in Mod Settings), then install the new APK." \
+              "Commit: ${GITHUB_SHA}")"
           fi

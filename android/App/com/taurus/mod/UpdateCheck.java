@@ -16,8 +16,8 @@ import java.util.regex.Pattern;
  * that one is out of date. Asked at most every 6 hours, the answer kept in the settings.
  */
 final class UpdateCheck {
-    static final String RELEASE_PAGE = "https://github.com/timd823/taurus/releases/tag/taurus-android-spotify-9.2.2.2593";
-    private static final String API = "https://api.github.com/repos/timd823/taurus/releases/tags/taurus-android-spotify-9.2.2.2593";
+    static final String RELEASE_PAGE = "https://github.com/timd823/taurus/releases/tag/taurus-android";
+    private static final String API = "https://api.github.com/repos/timd823/taurus/releases/tags/taurus-android";
     private static final long EVERY_MS = 6L * 3600 * 1000;
     private static final String KEY_AT = "update_checked_at";
     private static final String KEY_SHA = "update_latest_commit";

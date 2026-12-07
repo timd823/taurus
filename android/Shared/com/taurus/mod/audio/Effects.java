@@ -52,9 +52,14 @@ public final class Effects {
         for (Session s : sessions) applyTo(s);
     }
 
+    // Called from Spotify's equalizer calls: nothing may escape, or Spotify's audio setup fails.
     public static void onSession(int sessionId, boolean open) {
-        if (open) open(sessionId);
-        else close(sessionId);
+        try {
+            if (open) open(sessionId);
+            else close(sessionId);
+        } catch (Throwable e) {
+            android.util.Log.w("Taurus", "audio effects: session " + sessionId + (open ? " open" : " close"), e);
+        }
         try {
             com.taurus.mod.haptics.MusicHaptics.onSession(sessionId, open);
         } catch (Throwable ignored) {

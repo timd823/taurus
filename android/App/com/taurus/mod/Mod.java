@@ -42,46 +42,86 @@ public final class Mod {
 
     public static void init(Context context) {
         appContext = context.getApplicationContext();
+        // First, so that an error in any step below is kept instead of taking Spotify down.
+        CrashGuard.install(appContext);
         SharedPreferences prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         adBlock = prefs.getBoolean(KEY_AD_BLOCK, true);
         privacy = prefs.getBoolean(KEY_PRIVACY, true);
         hideUpsells = prefs.getBoolean(KEY_HIDE_UPSELLS, true);
-        RetrofitGate.install(hideUpsells);
-        Flags.install(prefs, adBlock, hideUpsells);
         lyrics = prefs.getBoolean(KEY_LYRICS, true);
-        LyricsHook.enabled = lyrics;
-        LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
-        LyricsSources.configure(prefs.getString(LyricsSources.KEY_ORDER, null),
-                new java.io.File(appContext.getFilesDir(), "taurus"));
-        LyricsPage.applyTranslation(appContext);
-        Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7));
-        com.taurus.mod.haptics.MusicHaptics.install(appContext,
-                prefs.getBoolean(com.taurus.mod.haptics.MusicHaptics.KEY, false),
-                prefs.getInt(com.taurus.mod.haptics.MusicHaptics.KEY_STRENGTH, 70));
-        TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false);
         redesigned = prefs.getBoolean(KEY_REDESIGN, false) && Redesign.available();
-        SpeedPitch.configure(prefs.getInt(SpeedPitch.KEY_SPEED, 100), prefs.getInt(SpeedPitch.KEY_PITCH, 100),
-                prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true));
-        ListeningStats.enabled = prefs.getBoolean(ListeningStats.KEY, true);
-        ArtistBlock.install(appContext);
-        ListeningStats.install(appContext);
-        PlayerWatch.install();
-        com.taurus.mod.edits.TrackEdits.install(appContext, prefs);
-        if (appContext instanceof android.app.Application) {
-            android.app.Application app = (android.app.Application) appContext;
-            TreeRecorder.install(app);
-            Counters.install(app);
-            AppFont.install(app, prefs.getInt(AppFont.KEY, AppFont.SPOTIFY));
-            // The redesign is black throughout with its own accent; the native look has the switch.
-            if (redesigned) {
-                Palette.install(app, true, prefs.getInt(Palette.KEY_REDESIGN_ACCENT, Palette.SPOTIFY_GREEN));
-            } else {
-                Palette.install(app, prefs.getBoolean(Palette.KEY_AMOLED, false),
-                        prefs.getInt(Palette.KEY_ACCENT, Palette.SPOTIFY_GREEN));
+        // Each feature on its own: one that fails is written down and the others still start.
+        for (int step = 0; step < STEPS.length; step++) {
+            try {
+                start(step, prefs);
+            } catch (Throwable t) {
+                CrashGuard.caught("init: " + STEPS[step], t);
             }
-            com.taurus.mod.haptics.ControlHaptics.install(app, prefs.getBoolean(com.taurus.mod.haptics.ControlHaptics.KEY, false));
-            Welcome.install(app);
-            if (redesigned) Redesign.install(app);
+        }
+    }
+
+    private static final String[] STEPS = {"retrofit gate", "flags", "lyrics", "lyrics sources", "translation",
+            "audio effects", "music haptics", "trees", "speed and pitch", "artist block", "listening stats",
+            "player watch", "track edits", "tree recorder", "counters", "font", "palette", "control haptics",
+            "crash report", "settings entry", "welcome", "redesign"};
+
+    private static void start(int step, SharedPreferences prefs) {
+        android.app.Application app = appContext instanceof android.app.Application
+                ? (android.app.Application) appContext : null;
+        switch (step) {
+            case 0: RetrofitGate.install(hideUpsells); break;
+            case 1: Flags.install(prefs, adBlock, hideUpsells); break;
+            case 2:
+                LyricsHook.enabled = lyrics;
+                LyricsHook.wordByWord = prefs.getBoolean(LyricsPage.KEY_WORD_BY_WORD, true);
+                break;
+            case 3:
+                LyricsSources.configure(prefs.getString(LyricsSources.KEY_ORDER, null),
+                        new java.io.File(appContext.getFilesDir(), "taurus"));
+                break;
+            case 4: LyricsPage.applyTranslation(appContext); break;
+            case 5: Effects.configure(prefs.getBoolean(KEY_AUDIO, false), prefs.getInt(KEY_AUDIO_PRESET, 7)); break;
+            case 6:
+                com.taurus.mod.haptics.MusicHaptics.install(appContext,
+                        prefs.getBoolean(com.taurus.mod.haptics.MusicHaptics.KEY, false),
+                        prefs.getInt(com.taurus.mod.haptics.MusicHaptics.KEY_STRENGTH, 70));
+                break;
+            case 7: TreeRecorder.enabled = prefs.getBoolean(KEY_TREES, false); break;
+            case 8:
+                SpeedPitch.configure(prefs.getInt(SpeedPitch.KEY_SPEED, 100), prefs.getInt(SpeedPitch.KEY_PITCH, 100),
+                        prefs.getBoolean(SpeedPitch.KEY_FOLLOW, true));
+                break;
+            case 9: ArtistBlock.install(appContext); break;
+            case 10:
+                ListeningStats.enabled = prefs.getBoolean(ListeningStats.KEY, true);
+                ListeningStats.install(appContext);
+                break;
+            case 11: PlayerWatch.install(); break;
+            case 12: com.taurus.mod.edits.TrackEdits.install(appContext, prefs); break;
+            case 13: if (app != null) TreeRecorder.install(app); break;
+            case 14: if (app != null) Counters.install(app); break;
+            case 15: if (app != null) AppFont.install(app, prefs.getInt(AppFont.KEY, AppFont.SPOTIFY)); break;
+            case 16:
+                if (app == null) break;
+                // The redesign is black throughout with its own accent; the native look has the switch.
+                if (redesigned) {
+                    Palette.install(app, true, prefs.getInt(Palette.KEY_REDESIGN_ACCENT, Palette.SPOTIFY_GREEN));
+                } else {
+                    Palette.install(app, prefs.getBoolean(Palette.KEY_AMOLED, false),
+                            prefs.getInt(Palette.KEY_ACCENT, Palette.SPOTIFY_GREEN));
+                }
+                break;
+            case 17:
+                if (app != null) {
+                    com.taurus.mod.haptics.ControlHaptics.install(app,
+                            prefs.getBoolean(com.taurus.mod.haptics.ControlHaptics.KEY, false));
+                }
+                break;
+            case 18: if (app != null) CrashReport.install(app); break;
+            case 19: if (app != null) SettingsEntry.install(app); break;
+            case 20: if (app != null) Welcome.install(app); break;
+            case 21: if (app != null && redesigned) Redesign.install(app); break;
+            default: break;
         }
     }
 

@@ -67,6 +67,14 @@ public final class Redesign {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            try {
+                resumed(activity);
+            } catch (Throwable t) {
+                android.util.Log.w("Taurus", "redesign: could not bind a window", t);
+            }
+        }
+
+        private void resumed(Activity activity) {
             View decor = activity.getWindow().getDecorView();
             if (bound.containsKey(decor)) return;
             Binder binder = new Binder(decor);
@@ -100,6 +108,14 @@ public final class Redesign {
 
         @Override
         public void onGlobalLayout() {
+            try {
+                bind();
+            } catch (Throwable t) {
+                android.util.Log.w("Taurus", "redesign: could not find the bars", t);
+            }
+        }
+
+        private void bind() {
             View source = find(ids.fragmentContainer);
             if (source == null) return;
             float d = decor.getResources().getDisplayMetrics().density;
@@ -138,6 +154,15 @@ public final class Redesign {
 
         @Override
         public boolean onPreDraw() {
+            try {
+                return keep();
+            } catch (Throwable t) {
+                android.util.Log.w("Taurus", "redesign: frame check failed", t);
+                return true;
+            }
+        }
+
+        private boolean keep() {
             // alpha, not visibility: Spotify's main layout constrains other views to these.
             for (View g : gradients) {
                 if (g != null && g.getAlpha() != 0f) g.setAlpha(0f);

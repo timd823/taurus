@@ -226,7 +226,12 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.button(this, "Restore settings", new BackupClick(this, 1)));
         root.addView(Ui.button(this, "Reset all settings", new BackupClick(this, 2)));
         root.addView(Ui.button(this, "Show the welcome page", new Open(this, PAGE_WELCOME)));
-        root.addView(Ui.link(this, "Taurus on GitHub", "Build " + UpdateCheck.ownBuild(), new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
+        int errors = CrashReport.caughtCount(this);
+        root.addView(Ui.link(this, "Report a problem", (errors == 0 ? "Sends the last crash" : errors
+                + (errors == 1 ? " error" : " errors") + " caught and kept from crashing Spotify; sends them and the last crash")
+                + " to Taurus on GitHub", new ReportClick(this)));
+        root.addView(Ui.link(this, "Taurus on GitHub", "Taurus " + BuildInfo.VERSION + " · build " + UpdateCheck.ownBuild(),
+                new OpenUrl(this, UpdateCheck.RELEASE_PAGE)));
 
         root.addView(Ui.section(this, "Developer"));
         root.addView(Ui.switchRow(this, "Record view trees", "Writes each screen's view hierarchy to a file while Spotify "
@@ -235,6 +240,19 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.button(this, "Share latest recorded tree", new ShareClick(this)));
 
         Ui.show(this, root);
+    }
+
+    private static final class ReportClick implements View.OnClickListener {
+        private final SettingsActivity activity;
+
+        ReportClick(SettingsActivity activity) {
+            this.activity = activity;
+        }
+
+        @Override
+        public void onClick(View v) {
+            CrashReport.reportNow(activity);
+        }
     }
 
     // --- speed and pitch -----------------------------------------------------------------------

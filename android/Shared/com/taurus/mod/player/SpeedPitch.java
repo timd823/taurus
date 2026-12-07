@@ -33,10 +33,15 @@ public final class SpeedPitch {
     private SpeedPitch() {}
 
     /** Called by the patch, on Spotify's audio thread, for each AudioTrack it wraps. */
+    // Called from Spotify's AudioTrack adapter as it is made: nothing may escape, or playback stops.
     public static void onTrack(AudioTrack audioTrack) {
         if (audioTrack == null) return;
-        track = new WeakReference<AudioTrack>(audioTrack);
-        apply(audioTrack);
+        try {
+            track = new WeakReference<AudioTrack>(audioTrack);
+            apply(audioTrack);
+        } catch (Throwable e) {
+            Log.w(TAG, "speed and pitch: could not take the new track", e);
+        }
         try {
             com.taurus.mod.audio.Effects.adopt(audioTrack.getAudioSessionId());
         } catch (Throwable ignored) {

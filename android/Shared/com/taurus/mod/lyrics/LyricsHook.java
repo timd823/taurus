@@ -45,9 +45,14 @@ public final class LyricsHook {
     // Wraps the Single<LyricsWrapperResponse> of Spotify's lyrics request.
     public static Object wrap(Object single, String trackId) {
         if (!enabled || !(single instanceof Single)) return single;
-        Single s = (Single) single;
-        if (wordByWord || Translator.active()) s = s.map(new Upgrade(trackId));
-        return s.onErrorResumeNext(new Fallback(trackId));
+        try {
+            Single s = (Single) single;
+            if (wordByWord || Translator.active()) s = s.map(new Upgrade(trackId));
+            return s.onErrorResumeNext(new Fallback(trackId));
+        } catch (Throwable t) {
+            // Spotify's own request, untouched
+            return single;
+        }
     }
 
     private static final class Fallback implements Function {
