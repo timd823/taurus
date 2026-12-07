@@ -20,6 +20,9 @@ from pathlib import Path
 
 HAS_LYRICS = '"has_lyrics"'
 ENDPOINT = "color-lyrics/v3/track/{trackId}"
+# The request Spotify makes to keep a song's lyrics for offline (downloaded songs): wrapped the same way,
+# so what it stores is the word-timed or simulated lyrics too. Optional: older builds may lack it.
+DOWNLOAD_ENDPOINT = "color-lyrics/v3/download/track/{trackId}"
 
 METHOD_RE = re.compile(r'^(\.method\b[^\n]*)\n(.*?)\n(\.end method)$', re.MULTILINE | re.DOTALL)
 LOCALS_RE = re.compile(r'^(\s*\.locals )(\d+)\s*$', re.MULTILINE)
@@ -55,14 +58,15 @@ def patch_has_lyrics(text: str, m) -> str:
     return text[: m.start()] + f"{header}\n{inject}{rest}\n.end method" + text[m.end():]
 
 
-def find_endpoint_method(root: Path):
+def find_endpoint_method(root: Path, endpoint: str = ENDPOINT):
+    quoted = '"' + endpoint + '"'
     for f in root.rglob("*.smali"):
         text = f.read_text()
-        if ENDPOINT not in text or ".class public interface abstract" not in text:
+        if quoted not in text or ".class public interface abstract" not in text:
             continue
         cls = re.search(r'^\.class .*? (L[^;]+;)', text, re.MULTILINE).group(1)
         for m in METHOD_RE.finditer(text):
-            if ENDPOINT in m.group(2):
+            if quoted in m.group(2):
                 name_desc = re.search(r'\.method .*? (\w+\(.*)$', m.group(1)).group(1)
                 return cls, name_desc
     return None
@@ -139,6 +143,13 @@ def main() -> None:
     print(f"lyrics endpoint: {ep[0]}->{ep[1]}")
     n = patch_call_sites(root, ep[0], ep[1], apply)
     print(f"{n} call site(s) {'patched' if apply else 'found (dry run)'}")
+    dl = find_endpoint_method(root, DOWNLOAD_ENDPOINT)
+    if dl:
+        print(f"lyrics download endpoint: {dl[0]}->{dl[1]}")
+        d = patch_call_sites(root, dl[0], dl[1], apply)
+        print(f"{d} download call site(s) {'patched' if apply else 'found (dry run)'}")
+    else:
+        print("lyrics download endpoint: none in this build")
     if len(hits) != 1 or n < 1:
         raise SystemExit("unexpected match count; refusing to treat this as a clean patch")
 

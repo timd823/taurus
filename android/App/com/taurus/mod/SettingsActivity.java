@@ -49,6 +49,7 @@ public final class SettingsActivity extends Activity {
     static final String PAGE_EDIT_INFO = "edit_info";
     static final String PAGE_MEANINGS = "meanings";
     static final int REQUEST_FONT = 65;
+    static final int REQUEST_RECORDINGS = 53;
 
     private SharedPreferences prefs;
     private TextView presetValue;
@@ -109,6 +110,8 @@ public final class SettingsActivity extends Activity {
         } else if (requestCode == StatsPage.REQUEST_IMPORT && resultCode == RESULT_OK && data != null) {
             if (statsPage == null) statsPage = new StatsPage(this);
             statsPage.onPicked(data);
+        } else if (requestCode == REQUEST_RECORDINGS && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            saveRecordings(data.getData());
         } else if ((requestCode == Backup.REQUEST_SAVE || requestCode == Backup.REQUEST_OPEN)
                 && resultCode == RESULT_OK && data != null && data.getData() != null) {
             try {
@@ -343,7 +346,13 @@ public final class SettingsActivity extends Activity {
         root.addView(Ui.section(this, "Developer"));
         root.addView(Ui.switchRow(this, "Record view trees", "Writes each screen's view hierarchy to a file",
                 prefs.getBoolean(Mod.KEY_TREES, false), new TreeToggle(this)));
+        root.addView(Ui.button(this, "Save recordings as a file", new RecordingsClick(this, 0)));
+        root.addView(Ui.button(this, "Share the lyrics log", new RecordingsClick(this, 1)));
         root.addView(Ui.button(this, "Share latest recorded tree", new ShareClick(this)));
+        root.addView(Ui.button(this, "Delete recordings", new RecordingsClick(this, 2)));
+        root.addView(Ui.note(this, "With recording on, every screen you open is written down once it settles: "
+                + TreeRecorder.all(this).length + " so far. The file holds them all and the lyrics log, "
+                + "what happened to the last songs' lyrics."));
         Ui.show(this, root);
     }
 
@@ -657,6 +666,85 @@ public final class SettingsActivity extends Activity {
         prefs.edit().putInt(Mod.KEY_AUDIO_PRESET, index).apply();
         Effects.configure(prefs.getBoolean(Mod.KEY_AUDIO, false), index);
         presetValue.setText(presetLabel());
+    }
+
+    void recordings(int what) {
+        if (what == 0) {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TITLE, "taurus-recordings.txt");
+            startActivityForResult(i, REQUEST_RECORDINGS);
+        } else if (what == 1) {
+            String log = com.taurus.mod.lyrics.LyricsLog.text();
+            if (log.isEmpty()) log = "(nothing yet: play a song and open its lyrics first)";
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(Intent.EXTRA_SUBJECT, "Taurus lyrics log");
+            send.putExtra(Intent.EXTRA_TEXT, header() + "\n" + log);
+            startActivity(Intent.createChooser(send, "Share the lyrics log"));
+        } else {
+            TreeRecorder.clear(this);
+            Toast.makeText(this, "Recordings deleted.", Toast.LENGTH_SHORT).show();
+            redraw();
+        }
+    }
+
+    private String header() {
+        String spotify = "?";
+        try {
+            spotify = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) {
+            // unknown
+        }
+        return "Taurus " + BuildInfo.VERSION + " (" + BuildInfo.COMMIT.substring(0, Math.min(7, BuildInfo.COMMIT.length()))
+                + "), Spotify " + spotify + ", Android " + android.os.Build.VERSION.RELEASE + ", "
+                + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n";
+    }
+
+    private void saveRecordings(android.net.Uri uri) {
+        try {
+            java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+            if (out == null) throw new IOException("no file");
+            try {
+                out.write(header().getBytes("UTF-8"));
+                out.write("\n=== lyrics log ===\n".getBytes("UTF-8"));
+                out.write(com.taurus.mod.lyrics.LyricsLog.text().getBytes("UTF-8"));
+                File[] trees = TreeRecorder.all(this);
+                byte[] buf = new byte[8192];
+                for (File f : trees) {
+                    out.write(("\n=== " + f.getName() + " ===\n").getBytes("UTF-8"));
+                    FileInputStream in = new FileInputStream(f);
+                    try {
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    } finally {
+                        in.close();
+                    }
+                }
+            } finally {
+                out.close();
+            }
+            Toast.makeText(this, "Saved: the lyrics log and " + TreeRecorder.all(this).length + " screens.",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not save: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private static final class RecordingsClick implements View.OnClickListener {
+        private final SettingsActivity owner;
+        private final int what;
+
+        RecordingsClick(SettingsActivity owner, int what) {
+            this.owner = owner;
+            this.what = what;
+        }
+
+        @Override
+        public void onClick(View v) {
+            owner.recordings(what);
+        }
     }
 
     void shareLatestTree() {

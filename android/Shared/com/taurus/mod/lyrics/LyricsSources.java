@@ -254,6 +254,7 @@ public final class LyricsSources {
                 } catch (Throwable t) {
                     l = null;
                 }
+                LyricsLog.add("  " + key + ": " + (l == null || l.lines.isEmpty() ? "nothing" : LyricsHook.describe(l)));
                 if (l == null || l.lines.isEmpty()) continue;
                 if (l.wordTimed) {
                     Log.i(TAG, "lyrics: " + track.uri + " from " + key + " (word timed)");

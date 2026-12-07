@@ -8,7 +8,7 @@ import android.util.Log;
 
 /**
  * "Continue with Google" cannot work in Taurus: Spotify signs in with Google through Google Play
- * services (GoogleSignInOptions with Spotify's server client id, p/ur60 in 9.2.8), and Play services
+ * services (GoogleSignInOptions with Spotify's server client id), and Play services
  * hands a sign-in only to the app whose signing certificate is registered with that client, Spotify's
  * own. A modded APK is signed with another key, so Play services answers DEVELOPER_ERROR and Spotify
  * shows "Something went wrong". Nothing inside the app can change what Play services checks.

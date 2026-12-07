@@ -36,6 +36,7 @@ public final class LyricsHook {
             Track t = Track.fromContextTrack(contextTrack);
             if (t == null) return;
             lastTrack = t;
+            LyricsLog.add("track " + t.uri + " \"" + t.title + "\" by " + t.artist());
             if (enabled) LyricsSources.prefetch(t);
         } catch (Throwable ignored) {
             // the request still goes out; the walk starts there instead
@@ -44,6 +45,8 @@ public final class LyricsHook {
 
     // Wraps the Single<LyricsWrapperResponse> of Spotify's lyrics request.
     public static Object wrap(Object single, String trackId) {
+        LyricsLog.add("request " + trackId + (enabled ? "" : " (lyrics off)")
+                + " word by word " + (wordByWord ? "on" : "off") + ", simulate " + (SpotifyLyricsEncoder.simulateWords ? "on" : "off"));
         if (!enabled || !(single instanceof Single)) return single;
         try {
             Single s = (Single) single;
@@ -65,7 +68,9 @@ public final class LyricsHook {
         @Override
         public Object apply(Object error) throws Throwable {
             Throwable original = error instanceof Throwable ? (Throwable) error : new RuntimeException("lyrics failed");
+            LyricsLog.add("spotify has none for " + trackId + ": " + original.getClass().getSimpleName());
             Lyrics l = LyricsSources.get(trackId, lastTrack, WAIT_NONE_MS);
+            LyricsLog.add(l == null ? "  no source answered in time" : "  sent " + describe(l));
             if (l == null) return Single.error(original);
             Object parsed = encodeWithTranslation(trackId, l);
             return parsed == null ? Single.error(original) : Single.just(parsed);
@@ -83,11 +88,14 @@ public final class LyricsHook {
         public Object apply(Object response) {
             try {
                 int type = syncType(response);
+                LyricsLog.add("spotify answered " + trackId + ": " + (type == 2 ? "word timed" : type == 1 ? "line timed" : type == 0 ? "untimed" : "type " + type));
                 if (wordByWord && type != 2) {   // 2: Spotify's own is word timed already
                     Lyrics l = LyricsSources.get(trackId, lastTrack, WAIT_UPGRADE_MS);
                     boolean picked = l != null && l.source != null && l.source.equals(LyricsSources.chosen(trackId));
+                    LyricsLog.add("  sources so far: " + (l == null ? "none" : describe(l)) + (picked ? " (picked)" : ""));
                     if (l != null && (l.wordTimed || picked)) {
                         Object parsed = encodeWithTranslation(trackId, l);
+                        LyricsLog.add(parsed != null ? "  sent " + describe(l) : "  could not encode " + describe(l));
                         if (parsed != null) return parsed;
                     }
                 }
@@ -96,6 +104,8 @@ public final class LyricsHook {
                     Lyrics own = fromSpotify(response);
                     if (own != null) {
                         Object parsed = encodeWithTranslation(trackId, own);
+                        LyricsLog.add(parsed != null ? "  sent Spotify's own with simulated words (" + own.lines.size() + " lines)"
+                                : "  could not encode Spotify's own");
                         if (parsed != null) {
                             keepSpotifysExtras(response, parsed);
                             return parsed;
@@ -104,8 +114,9 @@ public final class LyricsHook {
                 }
                 if (Translator.active()) addTranslation(trackId, response);
             } catch (Throwable t) {
-                // Spotify's own, as it came
+                LyricsLog.add("  upgrade failed: " + t);
             }
+            LyricsLog.add("  kept Spotify's own");
             return response;
         }
     }
@@ -220,6 +231,10 @@ public final class LyricsHook {
         Field f = target.getClass().getDeclaredField(name);
         f.setAccessible(true);
         f.set(target, value);
+    }
+
+    static String describe(Lyrics l) {
+        return l.source + (l.wordTimed ? " word timed" : l.synced ? " line timed" : " untimed") + ", " + l.lines.size() + " lines";
     }
 
     private static long asLong(Object v) {

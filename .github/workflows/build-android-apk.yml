@@ -113,6 +113,8 @@ jobs:
           Install the APK on Android 7 or newer. It installs over Spotify as \`com.spotify.music\`; if Android refuses because of the signature, uninstall the original Spotify first. Each build is signed with a fresh key, so a later build also needs an uninstall first.
 
           New in $TAURUS:
+          - Lyrics of downloaded songs: the request Spotify makes to keep lyrics for offline is upgraded too (word timing, simulated words).
+          - Mod → Developer: recording now catches every screen opened inside Spotify (player, lyrics, playlists), "Save recordings as a file" saves them with the lyrics log, "Share the lyrics log" shares what happened to the last songs' lyrics.
           - Word by word: the lyrics sources are walked on past lyrics timed by the line until one has every word's time, and with Simulate word timing (now on by default) Spotify's own lyrics are swept word by word too.
           - The Taurus button in the player (left of ⋯) opens the iOS player menu's rows: speed, pitch and reverb, the lyrics source for this song, Edit info, Concerts, block the artist, Mod Settings.
           - Google login: Google signs in only the original Spotify app (it checks the app's signature), so "Continue with Google" cannot work in a modded APK. After a Google attempt Taurus now explains the way that works: log in with your Gmail address and a code or link Spotify emails you.
