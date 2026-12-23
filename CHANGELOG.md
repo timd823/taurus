@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (2026-12-23)
+
+### Features
+
+* Lyrics match the speaker (Mod Settings → Lyrics → Timing): the latency of what Spotify plays on, the iPhone, AirPods, a Bluetooth speaker or the car, is added to the lyrics by itself, so the lines and the words meet the sound on each, on the lyrics page, the lock screen, the Live Activity and CarPlay. Where a speaker still runs early or late, as a car stereo with its own buffer can, move its correction once under Speakers: it is kept for that speaker and used again each time Spotify plays on it. If you had set the general delay for your headphones, set it back to 0
+
 ## 1.4.0 (2026-12-07)
 
 ### Features

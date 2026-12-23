@@ -122,7 +122,7 @@ UIViewController *SGLyricsSettingsPage(void) {
     NSMutableArray<SGModRow *> *more = [NSMutableArray arrayWithObject:SGLockScreenLyricsRow()];
     if (!redesigned) [more insertObject:SGGlassLyricsRow() atIndex:0];
     NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObject:SGLyricsSourcesSection(redesigned)];
-    [sections addObject:SGSection(@"Timing", @[SGLyricsDelayRow(),
+    [sections addObject:SGSection(@"Timing", @[SGLyricsMatchSpeakerRow(), SGLyricsSpeakersRow(), SGLyricsDelayRow(),
         SGSwitchRow(@"Per-song correction", @"Save a separate timing adjustment for each song", SGKeyLyricsTrackDelayEnabled),
         SGLyricsTrackDelayRow()])];
     if (redesigned) {

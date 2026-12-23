@@ -437,7 +437,7 @@ NSInteger SGKaraokePositionMs(void) {
 }
 
 NSInteger SGKaraokeDelayMs(void) {
-    return SGInt(SGKeyLyricsDelay, 0) + (SGFlag(SGKeyLyricsTrackDelayEnabled, YES)
+    return SGInt(SGKeyLyricsDelay, 0) + SGLyricsSpeakerDelayMs() + (SGFlag(SGKeyLyricsTrackDelayEnabled, YES)
         ? SGKaraokeTrackDelayMs(SGKaraokePlayingTrack()) : 0);
 }
 

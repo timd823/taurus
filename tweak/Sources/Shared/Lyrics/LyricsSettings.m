@@ -94,3 +94,57 @@ SGModRow *SGLyricsTrackDelayRow(void) {
     row.waitsOn = SGKeyLyricsTrackDelayEnabled;
     return row;
 }
+
+SGModRow *SGLyricsMatchSpeakerRow(void) {
+    return SGSwitchRow(@"Match the speaker",
+        @"Adds the latency of what is playing, AirPods, the car or the iPhone, so the lyrics meet the sound on each",
+        SGKeyLyricsMatchSpeaker);
+}
+
+static NSString *signedMs(double value) {
+    return [NSString stringWithFormat:@"%+ld ms", lround(value)];
+}
+
+static SGModRow *speakerCorrectionRow(NSString *title, NSString *speakerID) {
+    return SGSliderRow(title, nil, -1000, 1000, 25,
+        ^double { return SGLyricsSpeakerCorrectionMs(speakerID); },
+        ^(double value) { SGLyricsSetSpeakerCorrectionMs(speakerID, lround(value)); },
+        ^NSString *(double value) { return signedMs(value); });
+}
+
+SGModRow *SGLyricsSpeakersRow(void) {
+    SGModRow *row = SGPageRow(@"Speakers", ^UIViewController *{
+        NSString *current = SGLyricsCurrentSpeakerID();
+        SGModRow *name = SGStatRow(@"Playing on", ^NSString *{ return SGLyricsCurrentSpeakerName(); });
+        name.refreshOn = SGLyricsSpeakerDidChangeNotification;
+        SGModRow *system = SGStatRow(@"Latency iOS reports", ^NSString *{
+            return SGEnabled(SGKeyLyricsMatchSpeaker) ? [NSString stringWithFormat:@"%ld ms", (long)SGLyricsSpeakerSystemMs()] : @"Not added";
+        });
+        system.refreshOn = SGLyricsSpeakerDidChangeNotification;
+        NSMutableArray<SGModRow *> *now = [NSMutableArray arrayWithObjects:name, system, nil];
+        if (current) [now addObject:speakerCorrectionRow(@"Correction for this speaker", current)];
+        NSMutableArray<SGModSection *> *sections = [NSMutableArray arrayWithObject:SGNotedSection(@"Now", now,
+            @"If the lyrics still run early or late here, move the correction once: it is kept for this speaker "
+            @"and used again each time Spotify plays on it. Positive shows lyrics later.")];
+
+        NSDictionary<NSString *, NSString *> *seen = SGLyricsSpeakersSeen();
+        NSArray<NSString *> *others = [[seen.allKeys filteredArrayUsingPredicate:
+            [NSPredicate predicateWithFormat:@"SELF != %@", current ?: @""]] sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+                return [seen[a] localizedCaseInsensitiveCompare:seen[b]];
+            }];
+        if (others.count) {
+            NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
+            for (NSString *speakerID in others) [rows addObject:speakerCorrectionRow(seen[speakerID], speakerID)];
+            [rows addObject:SGActionRow(@"Forget other speakers", @"Their corrections too", ^{
+                for (NSString *speakerID in others) SGLyricsForgetSpeaker(speakerID);
+            })];
+            [sections addObject:SGSection(@"Other speakers", rows)];
+        }
+        return [[SGModPage alloc] initWithTitle:@"Speakers" intro:nil sections:sections
+            footer:@"Applies to the lyrics page, the lock screen, the Live Activity and CarPlay. The general delay and the song's correction still add to it."];
+    });
+    row.value = ^NSString *{
+        return [NSString stringWithFormat:@"%@ %+ld ms", SGLyricsCurrentSpeakerName(), (long)SGLyricsSpeakerDelayMs()];
+    };
+    return row;
+}

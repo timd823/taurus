@@ -8,11 +8,18 @@ SGModRow *SGLyricsWordTimingRow(void);
 SGModRow *SGLyricsRomanisedRow(void);
 SGModRow *SGLyricsDelayRow(void);
 SGModRow *SGLyricsTrackDelayRow(void);
+SGModRow *SGLyricsMatchSpeakerRow(void);
+SGModRow *SGLyricsSpeakersRow(void);
 
 #define SGKeyLyricsSimulateWords @"spotifyglass.lyricsSimulateWords"
 #define SGKeyLyricsDelay @"spotifyglass.lyricsDelay"
 #define SGKeyLyricsTrackDelays @"spotifyglass.lyrics.trackDelays"
 #define SGKeyLyricsTrackDelayEnabled @"spotifyglass.lyrics.trackDelayEnabled"
+// Adds the latency iOS reports for the speaker playing (AirPods, the car...) to the delay. On until switched off.
+#define SGKeyLyricsMatchSpeaker @"spotifyglass.lyrics.matchSpeaker"
+// Speaker (port type|UID) -> correction in ms, and speaker -> name for every speaker played on.
+#define SGKeyLyricsSpeakerDelays @"spotifyglass.lyrics.speakerDelays"
+#define SGKeyLyricsSpeakersSeen @"spotifyglass.lyrics.speakersSeen"
 // Shows a line in another alphabet again in Latin letters (Romanise.m), under the lyrics.
 #define SGKeyLyricsRomanised @"spotifyglass.lyricsRomanised"
 extern NSNotificationName const SGLyricsRomanisedDidChangeNotification;
@@ -65,8 +72,19 @@ NSString *SGKaraokeLineText(SGKaraokeLine *line);
 // When the singing of a line is over: its own end, or its backing's when that runs on past it.
 NSInteger SGKaraokeSungEnd(SGKaraokeLine *line);
 NSInteger SGKaraokeLeadLine(NSArray<SGKaraokeLine *> *lines, NSInteger ms);
-// Global delay plus the current track's correction. Positive values show lyrics later.
+// Global delay plus the speaker's latency and correction plus the current track's correction.
+// Positive values show lyrics later.
 NSInteger SGKaraokeDelayMs(void);
+// SpeakerLatency.m: the speaker playing now, what iOS reports for it, and the correction saved for each.
+extern NSNotificationName const SGLyricsSpeakerDidChangeNotification;
+NSInteger SGLyricsSpeakerDelayMs(void);   // the system's latency (when matched) plus the correction
+NSInteger SGLyricsSpeakerSystemMs(void);
+NSString *SGLyricsCurrentSpeakerID(void);
+NSString *SGLyricsCurrentSpeakerName(void);
+NSDictionary<NSString *, NSString *> *SGLyricsSpeakersSeen(void);
+NSInteger SGLyricsSpeakerCorrectionMs(NSString *speakerID);
+void SGLyricsSetSpeakerCorrectionMs(NSString *speakerID, NSInteger ms);
+void SGLyricsForgetSpeaker(NSString *speakerID);
 NSInteger SGKaraokeTrackDelayMs(NSString *trackID);
 void SGKaraokeSetTrackDelayMs(NSString *trackID, NSInteger ms);
 BOOL SGKaraokeUnspacedScript(NSString *text);
