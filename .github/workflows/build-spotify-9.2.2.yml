@@ -41,9 +41,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Both race: GitHub's arm64 Macs queue for long stretches at times ("capacity constraints") and
-        # its Intel ones at times are never acquired at all, so whichever starts first publishes.
-        runner: [macos-15-intel, macos-15]
+        # Apple silicon only: Homebrew no longer has bottles for Intel, so there `brew install` built 31
+        # formulae (openssl, cmake...) from source and ran for most of an hour. Add a runner here to race it.
+        runner: [macos-15]
     name: build (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     steps:
@@ -99,6 +99,8 @@ jobs:
           restore-keys: ccache-${{ runner.arch }}-
       - name: Install build tools
         if: env.SKIP != 'true'
+        # Bottles install in under a minute; anything longer is Homebrew building from source.
+        timeout-minutes: 8
         run: |
           brew install make dpkg ldid ccache
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
