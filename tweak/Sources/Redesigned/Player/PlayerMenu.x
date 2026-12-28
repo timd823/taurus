@@ -677,8 +677,8 @@ static NSArray<SGRPlayerMenuSection *> *sectionsFor(SGRPlayerMenuTakeover *t, NS
         [main insertObject:tiles.lastObject atIndex:0];
         [tiles removeLastObject];
     }
-    [main addObject:saveQueueItem(t)];
     [main addObject:speedAndPitchItem()];
+    [main addObject:saveQueueItem(t)];
     [main addObject:lockScreenStyleItem(t)];
     [main addObject:backgroundStyleItem(t)];
     [main addObject:lyricsBlurItem(t)];

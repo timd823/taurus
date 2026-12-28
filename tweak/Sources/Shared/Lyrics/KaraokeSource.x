@@ -23,11 +23,20 @@ static const NSUInteger kSeenTracks = 200;
 // A track whose request was lost may be asked for again after this long, twice as long after each loss
 // in a row up to the most: soon enough for the song still playing, not so soon that a busy server is pressed.
 static const NSTimeInterval kRetryPause = 10, kRetryPauseMost = 60;
+// A local file the sources had nothing for, or a track they were not sure of, is asked again this many times, on askAgainLater's pauses:
+// nothing may mean a request was lost, and LRCLIB asked alone cannot say which it was, so a song it has
+// nothing for is not asked for every minute while it plays. ponytail: an outage longer than the pauses
+// (about two minutes) leaves the file without lyrics until its names are edited or Spotify restarts; a
+// source answer that tells "lost" from "none" would lift that.
+static const NSUInteger kLocalTries = 4;
 // What spclient needs from a request to answer it as the signed-in app.
 static NSString *const kSpclientHeaders[] = {@"authorization", @"client-token", @"app-platform", @"spotify-app-version", @"user-agent", @"accept-language"};
 
 static NSMutableDictionary<NSString *, NSArray<SGKaraokeLine *> *> *sg_lyrics;
 static NSMutableSet<NSString *> *sg_requested;
+// Tracks the sources ended with nothing for without being sure (a request failed, or a source never
+// learned the name): Spotify having none either is then no reason to stop asking. Main queue only.
+static NSMutableSet<NSString *> *sg_unsure;
 // Of those, the ones with a request still out or waiting out its pause. A full cache spares their lines
 // and leaves them asked for, so no second request runs beside the first.
 static NSMutableSet<NSString *> *sg_asking;
@@ -290,6 +299,13 @@ static BOOL requestFromSpotify(NSString *trackID) {
                 askAgainLater(trackID);
             } else {
                 [sg_asking removeObject:trackID];
+                // The sources were not sure they have nothing: asked again after a pause, a few times.
+                if (!lines && [sg_unsure containsObject:trackID] && sg_losses[trackID].unsignedIntegerValue < kLocalTries) {
+                    askAgainLater(trackID);
+                    announce(trackID);
+                    return;
+                }
+                [sg_unsure removeObject:trackID];
                 [sg_losses removeObjectForKey:trackID];
                 // Asked after the chain found plain text only: Spotify's replace it only when they are timed.
                 NSArray<SGKaraokeLine *> *kept = sg_lyrics[trackID];
@@ -311,13 +327,6 @@ void SGKaraokeAskSpotifyForTiming(NSString *trackID) {
         requestFromSpotify(trackID);
     });
 }
-
-// A local file the sources had nothing for is asked again this many times, on askAgainLater's pauses:
-// nothing may mean a request was lost, and LRCLIB asked alone cannot say which it was, so a song it has
-// nothing for is not asked for every minute while it plays. ponytail: an outage longer than the pauses
-// (about two minutes) leaves the file without lyrics until its names are edited or Spotify restarts; a
-// source answer that tells "lost" from "none" would lift that.
-static const NSUInteger kLocalTries = 4;
 
 // With no source of the mod's switched on, a local file still gets LRCLIB, the open and keyless floor of
 // the order, by the names it goes by: spclient has nothing for it, and without this the redesign's
@@ -368,6 +377,7 @@ void SGKaraokeRequestLyrics(NSString *trackID) {
         if (lyrics.karaokeLines) {
             [sg_asking removeObject:trackID];
             [sg_losses removeObjectForKey:trackID];
+            [sg_unsure removeObject:trackID];
             keep(trackID, lyrics.karaokeLines);   // on the main queue, where the sources answer
             SGLyricsSetCredit(trackID, lyrics.provider);
             // Plain text is shown while Spotify is asked whether it has the song timed; it has no local file.
@@ -381,9 +391,13 @@ void SGKaraokeRequestLyrics(NSString *trackID) {
             announce(trackID);
             return;
         }
+        // Nothing, but the walk was not sure of it (SGLyricsMayHave stays YES until every source has said so).
+        BOOL unsure = !lyrics.karaokeLines && !lyrics.instrumental && SGLyricsMayHave(trackID);
+        if (unsure) [sg_unsure addObject:trackID];
         if (selectedSource) {
             [sg_asking removeObject:trackID];
-            [sg_requested removeObject:trackID];
+            if (unsure && sg_losses[trackID].unsignedIntegerValue < kLocalTries) askAgainLater(trackID);
+            else [sg_requested removeObject:trackID];
             announce(trackID);
             return;
         }
@@ -414,6 +428,7 @@ void SGKaraokeSetProviderForTrack(NSString *trackID, NSString *providerKey) {
     [sg_asking removeObject:trackID];
     [sg_looking removeObject:trackID];
     [sg_losses removeObjectForKey:trackID];
+    [sg_unsure removeObject:trackID];
     SGKaraokeRequestLyrics(trackID);
 }
 
@@ -619,6 +634,7 @@ static SGKaraokeTrackWatcher *sg_trackWatcher;
     sg_seenTracks = [NSMutableDictionary dictionary];
     sg_lyrics = [NSMutableDictionary dictionary];
     sg_requested = [NSMutableSet set];
+    sg_unsure = [NSMutableSet set];
     sg_asking = [NSMutableSet set];
     sg_requestGeneration = [NSMutableDictionary dictionary];
     sg_losses = [NSMutableDictionary dictionary];

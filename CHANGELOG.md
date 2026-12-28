@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (2026-12-28)
+
+### Fixes
+
+* Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays
+* Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu
+
 ## 1.5.0 (2026-12-23)
 
 ### Features
