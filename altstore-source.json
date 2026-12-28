@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.5.1",
+          "date": "2026-12-28T15:06:23Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.1-spotify-9.2.2/Taurus-1.5.1.ipa",
+          "size": 126217491,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.5.0",
           "date": "2026-12-23T15:16:41Z",
           "localizedDescription": "Pre-release.\n\nFeatures\n• Lyrics match the speaker (Mod Settings → Lyrics → Timing): the latency of what Spotify plays on, the iPhone, AirPods, a Bluetooth speaker or the car, is added to the lyrics by itself, so the lines and the words meet the sound on each, on the lyrics page, the lock screen, the Live Activity and CarPlay. Where a speaker still runs early or late, as a car stereo with its own buffer can, move its correction once under Speakers: it is kept for that speaker and used again each time Spotify plays on it. If you had set the general delay for your headphones, set it back to 0",
@@ -152,11 +160,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.5.0",
-      "versionDate": "2026-12-23T15:16:41Z",
-      "versionDescription": "Pre-release.\n\nFeatures\n• Lyrics match the speaker (Mod Settings → Lyrics → Timing): the latency of what Spotify plays on, the iPhone, AirPods, a Bluetooth speaker or the car, is added to the lyrics by itself, so the lines and the words meet the sound on each, on the lyrics page, the lock screen, the Live Activity and CarPlay. Where a speaker still runs early or late, as a car stereo with its own buffer can, move its correction once under Speakers: it is kept for that speaker and used again each time Spotify plays on it. If you had set the general delay for your headphones, set it back to 0",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.0-spotify-9.2.2/Taurus-1.5.0.ipa",
-      "size": 126218110,
+      "version": "1.5.1",
+      "versionDate": "2026-12-28T15:06:23Z",
+      "versionDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.1-spotify-9.2.2/Taurus-1.5.1.ipa",
+      "size": 126217491,
       "appPermissions": {}
     }
   ],
