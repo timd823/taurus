@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "1.5.2",
+          "date": "2026-12-29T22:53:02Z",
+          "localizedDescription": "Pre-release.\n\nFixes\n• Opening the player from the now playing bar no longer leaves the bar's small cover lying over the player's for a moment: the cover flies up as before, and the player's own, sharp one takes over the instant it lands",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.2-spotify-9.2.2/Taurus-1.5.2.ipa",
+          "size": 126217443,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "1.5.1",
           "date": "2026-12-28T15:06:23Z",
           "localizedDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
@@ -160,11 +168,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "1.5.1",
-      "versionDate": "2026-12-28T15:06:23Z",
-      "versionDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.1-spotify-9.2.2/Taurus-1.5.1.ipa",
-      "size": 126217491,
+      "version": "1.5.2",
+      "versionDate": "2026-12-29T22:53:02Z",
+      "versionDescription": "Pre-release.\n\nFixes\n• Opening the player from the now playing bar no longer leaves the bar's small cover lying over the player's for a moment: the cover flies up as before, and the player's own, sharp one takes over the instant it lands",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.2-spotify-9.2.2/Taurus-1.5.2.ipa",
+      "size": 126217443,
       "appPermissions": {}
     }
   ],

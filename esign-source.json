@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "1.5.1",
-      "versionDate": "2026-12-28T15:06:23Z",
-      "size": 126217491,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.1-spotify-9.2.2/Taurus-1.5.1.ipa",
-      "localizedDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
+      "version": "1.5.2",
+      "versionDate": "2026-12-29T22:53:02Z",
+      "size": 126217443,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.2-spotify-9.2.2/Taurus-1.5.2.ipa",
+      "localizedDescription": "Pre-release.\n\nFixes\n• Opening the player from the now playing bar no longer leaves the bar's small cover lying over the player's for a moment: the cover flies up as before, and the player's own, sharp one takes over the instant it lands",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
