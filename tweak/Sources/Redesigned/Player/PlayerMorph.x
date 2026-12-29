@@ -38,6 +38,8 @@
 @end
 
 static const CGFloat kScreenRadiusFallback = 55;
+// How far open counts as landed, where the flown cover hands over to the player's own.
+static const CGFloat kLanded = 0.995;
 
 static CGFloat lerp(CGFloat a, CGFloat b, CGFloat t) {
     return a + (b - a) * t;
@@ -80,6 +82,7 @@ static CGFloat screenRadius(void) {
     CGFloat _cardRadius, _spotifyAlpha;
     CGColorRef _overlayColor;
     BOOL _coverHidden;
+    BOOL _landed;    // the flown copy has handed over to the player's own cover
     BOOL _follows;   // 9.1.90: Spotify animates the player's frame and alpha, which the morph then only reads
 }
 
@@ -201,7 +204,18 @@ static CGFloat screenRadius(void) {
             CGRect from = CGRectOffset(self->_barArtwork, -self->_card.origin.x, -self->_card.origin.y);
             if (CGRectIsNull(coverInPlayer)) {
                 self->_cover.hidden = YES;
+            } else if (t >= kLanded) {
+                // Landed: the player's own cover, sharp and laid out by the player, takes over at once rather
+                // than when the transition is let go, up to kGiveUp later, the bar's small copy over it meanwhile.
+                if (!self->_landed) {
+                    self->_landed = YES;
+                    self->_cover.hidden = YES;
+                    if (self->_coverHidden) SGRPlayerSetCoverHidden(NO);
+                    self->_coverHidden = NO;
+                }
             } else {
+                // Leaving the player again (a close, or a drag back): the copy flies from where the cover is.
+                self->_landed = NO;
                 CGRect to = CGRectMake(middle.x + scale * (coverInPlayer.origin.x - middle.x) + shift.x + origin.x,
                                        middle.y + scale * (coverInPlayer.origin.y - middle.y) + shift.y + origin.y,
                                        coverInPlayer.size.width * scale, coverInPlayer.size.height * scale);

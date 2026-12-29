@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.2 (2026-12-29)
+
+### Fixes
+
+* Opening the player from the now playing bar no longer leaves the bar's small cover lying over the player's for a moment: the cover flies up as before, and the player's own, sharp one takes over the instant it lands
+
 ## 1.5.1 (2026-12-28)
 
 ### Fixes
