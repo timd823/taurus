@@ -38,3 +38,7 @@ shot 7-english en "say=what can you do"
 shot 8-offline de offline "say=white girl music"
 shot 9-settings de settings
 shot 10-change de "say=Kannst du auch Einstellungen ändern?" "say=Werbung aus"
+shot 11-accounts de settings row=2
+shot 12-signed-out de settings row=2 row=1
+shot 13-signed-in de signedin settings row=2 row=2
+shot 14-models de signedin settings row=2 row=2 row=0

@@ -80,6 +80,12 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
         if (value) [bar.field insertText:value];
     }
     if ([name isEqualToString:@"settings"]) [self.nav pushViewController:SGAISettingsPage() animated:NO];
+    // A row of the page's first section, tapped.
+    if ([name isEqualToString:@"row"]) {
+        findViews(page, UITableView.class, found);
+        UITableView *table = found.firstObject;
+        [table.delegate tableView:table didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:value.integerValue inSection:0]];
+    }
     if ([name isEqualToString:@"scroll"]) {
         findViews(page, UITableView.class, found);
         [found.firstObject setContentOffset:CGPointMake(0, value.doubleValue) animated:NO];

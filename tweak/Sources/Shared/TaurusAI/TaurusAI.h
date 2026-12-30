@@ -3,7 +3,9 @@
 //
 //     SGAIThemes.m    what it knows by itself: over a hundred themes, their names, searches and neighbours
 //     SGAIWish.m      a message read, in German or English, without a language model
-//     SGAIThought.m   what a language model may add to that, SGAIModel.m and OnDeviceMusic.swift the two there are
+//     SGAIThought.m   what a language model may add to that, SGAIModel.m which one is asked
+//     SGAIProviders.m ChatGPT, Claude and Gemini: their requests, their models and which one a message needs
+//     SGAIAccounts.m  the listener's keys for them, SGAIAccountsPage.m where they sign in
 //     SGAICatalog.m   the requests to Spotify and the readers of what comes back
 //     SGAIPool.m      the songs of many playlists weighed against each other
 //     SGAIEngine.m    from a wish to an answer, SGAIAnswer.m its words

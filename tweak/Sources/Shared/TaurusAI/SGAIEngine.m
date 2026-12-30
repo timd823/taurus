@@ -218,7 +218,7 @@ static void sortInto(SGAIRun *run, NSArray<SGAIHit *> *hits) {
             better = thought;
             ready();
         });
-    }] within:kThinking then:^{
+    }] within:_world.patience ? _world.patience(message, wish) : kThinking then:^{
         if (run.over) return;
         [self log:@"thought: %@", better ? better.title : @"nothing, by the rules"];
         if (better) run.wish = better;

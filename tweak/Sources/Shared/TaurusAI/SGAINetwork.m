@@ -117,6 +117,7 @@ SGAIWorld *SGAIAppWorld(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), run);
     };
     world.think = ^(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *)) { SGAIThink(message, wish, last, done); };
+    world.patience = ^NSTimeInterval(NSString *message, SGAIWish *wish) { return SGAIPatience(message, wish); };
     world.blocked = ^BOOL(SGAISong *song) {
         if (!SGFlag(SGKeyArtistBlock, NO)) return NO;
         NSArray<NSString *> *artists = song.artistURIs;

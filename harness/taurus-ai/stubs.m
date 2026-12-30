@@ -97,10 +97,23 @@ NSString *SGQueuePlayingURI(void) {
 
 void SGAddPlayerStateObserver(id<SGPlayerStateObserver> observer) {}
 
-BOOL SGGeminiKeySet(void) { return NO; }
-void SGGeminiAsk(NSString *prompt, NSDictionary *schema, void (^done)(id json, NSString *problem)) { done(nil, @"no key"); }
-SGModRow *SGGeminiKeyRow(void) {
-    return SGStatActionRow(@"Gemini API key", nil, ^NSString *{ return @"Off"; }, ^{});
+// "signedin" is signed in to Gemini, with a made-up list of models that is too fresh to be fetched again.
+static NSString *sg_key;
+NSString *SGGeminiKey(void) { return sg_key; }
+BOOL SGGeminiSetKey(NSString *key) {
+    sg_key = [key copy];
+    return YES;
+}
+
+__attribute__((constructor)) static void signIn(void) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    BOOL signedIn = [NSProcessInfo.processInfo.arguments containsObject:@"signedin"];
+    sg_key = signedIn ? @"made-up" : nil;
+    [defaults setInteger:signedIn ? 2 : 0 forKey:@"spotifyglass.ai.brain"];
+    [defaults setObject:NSDate.date forKey:@"spotifyglass.ai.modelsAt.gemini"];
+    [defaults setObject:!signedIn ? @[] : @[@{@"id": @"gemini-flash-latest", @"name": @"Gemini Flash Latest", @"tier": @1, @"rank": @1000, @"effort": @YES},
+                                            @{@"id": @"gemini-pro-latest", @"name": @"Gemini Pro Latest", @"tier": @3, @"rank": @1000, @"effort": @YES}]
+                 forKey:@"spotifyglass.ai.models.gemini"];
 }
 
 @implementation SGOnDeviceMusic

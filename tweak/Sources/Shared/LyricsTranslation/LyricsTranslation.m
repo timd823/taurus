@@ -29,14 +29,23 @@ static NSString *storedKey(void) {
     return key.length ? key : nil;
 }
 
-static void storeKey(NSString *key) {
+static BOOL storeKey(NSString *key) {
     SecItemDelete((__bridge CFDictionaryRef)keyQuery());
-    if (!key.length) return;
+    if (!key.length) return YES;
     NSMutableDictionary *item = [keyQuery() mutableCopy];
     item[(__bridge id)kSecValueData] = [key dataUsingEncoding:NSUTF8StringEncoding];
     item[(__bridge id)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
     OSStatus status = SecItemAdd((__bridge CFDictionaryRef)item, NULL);
     if (status != errSecSuccess) SGLog(@"gemini: the key could not be kept (%d)", (int)status);
+    return status == errSecSuccess;
+}
+
+NSString *SGGeminiKey(void) {
+    return storedKey();
+}
+
+BOOL SGGeminiSetKey(NSString *key) {
+    return storeKey(key);
 }
 
 BOOL SGGeminiKeySet(void) {
@@ -198,42 +207,6 @@ void SGLyricsTranslateWithGemini(NSString *trackID, NSArray<SGKaraokeLine *> *li
         dispatch_async(dispatch_get_main_queue(), ^{
             if (translations && trackID) sg_done[memo] = translations;
             done(translations, problem);
-        });
-    });
-}
-
-void SGGeminiAsk(NSString *prompt, NSDictionary *schema, void (^done)(id json, NSString *problem)) {
-    NSString *key = storedKey();
-    if (!key) {
-        done(nil, @"no Gemini key is set");
-        return;
-    }
-    NSMutableURLRequest *(^asking)(BOOL) = ^NSMutableURLRequest *(BOOL thinking) {
-        NSMutableDictionary *config = [@{@"responseMimeType": @"application/json", @"responseSchema": schema} mutableCopy];
-        if (thinking) config[@"thinkingConfig"] = @{@"thinkingLevel": @"low"};
-        NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kEndpoint]];
-        request.HTTPMethod = @"POST";
-        request.timeoutInterval = 20;
-        [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        [request setValue:key forHTTPHeaderField:@"x-goog-api-key"];
-        request.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{@"contents": @[@{@"parts": @[@{@"text": prompt}]}], @"generationConfig": config}
-                                                           options:0 error:nil];
-        return request;
-    };
-    // Attempt 3 is the last: a chat does not wait out a busy model, it goes on without it.
-    sendToGemini(asking(YES), asking(NO), 3, ^(NSData *data, NSInteger status, NSError *error) {
-        id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-        id candidates = [root isKindOfClass:NSDictionary.class] ? root[@"candidates"] : nil;
-        id first = [candidates isKindOfClass:NSArray.class] ? [candidates firstObject] : nil;
-        id content = [first isKindOfClass:NSDictionary.class] ? first[@"content"] : nil;
-        id parts = [content isKindOfClass:NSDictionary.class] ? content[@"parts"] : nil;
-        NSMutableString *text = [NSMutableString string];
-        for (id part in [parts isKindOfClass:NSArray.class] ? parts : @[]) {
-            if ([part isKindOfClass:NSDictionary.class] && [part[@"text"] isKindOfClass:NSString.class]) [text appendString:part[@"text"]];
-        }
-        id json = text.length ? [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            done(json, json ? nil : error ? @"Gemini could not be reached" : [NSString stringWithFormat:@"Gemini gave no answer (%ld)", (long)status]);
         });
     });
 }

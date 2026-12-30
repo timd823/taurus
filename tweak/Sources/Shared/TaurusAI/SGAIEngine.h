@@ -18,6 +18,8 @@ enum { SGAIStatusUnreached = 0, SGAIStatusSignedOut = -1 };
 // A language model reads the message better than the rules can: `done` gets its wish, or nil to go by the rules'.
 // nil where there is none.
 @property (nonatomic, copy) void (^think)(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *better));
+// How long it may take, in seconds; 9 where this is nil.
+@property (nonatomic, copy) NSTimeInterval (^patience)(NSString *message, SGAIWish *wish);
 @property (nonatomic, copy) BOOL (^blocked)(SGAISong *song);
 @property (nonatomic, copy) NSArray<SGAISong *> *(^played)(NSInteger days);   // most played first; 0 for all days
 @property (nonatomic, copy) SGAISong *(^playing)(void);
