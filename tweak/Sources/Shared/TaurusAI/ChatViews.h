@@ -45,4 +45,5 @@ extern const CGFloat SGAIMargin;
 @property (nonatomic, copy) void (^send)(NSString *text);
 @property (nonatomic, copy) void (^stop)(void);
 @property (nonatomic) BOOL busy;
+@property (nonatomic, copy) NSString *hint;
 @end

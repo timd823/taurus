@@ -37,16 +37,13 @@ jobs:
   build:
     # A push with [no ipa] in its message is for the other workflows: it would build a version that is out already.
     if: ${{ !contains(github.event.head_commit.message, '[no ipa]') }}
-    # A race: the same build on an Intel runner, which starts at once, and on Apple silicon, about twice
-    # as fast but sometimes queued for minutes. Whichever gets to publishing first publishes; the other
+    # A race: the same build on an Intel runner, which mostly starts at once, and on Apple silicon, about
+    # twice as fast but sometimes queued until GitHub gives up after 15 minutes. Whichever gets to publishing first publishes; the other
     # sees that (scripts/ci-race.sh) and stops, before building when it starts that late.
     strategy:
       fail-fast: false
       matrix:
-        # Apple silicon only: Homebrew no longer has bottles for Intel, so there `brew install` built 31
-        # formulae (openssl, cmake...) from source and ran for most of an hour. 
-        # Two versions of macOS, as each has machines of its own to wait for.
-        runner: [macos-26, macos-15]
+        runner: [macos-26-intel, macos-26]
     name: build (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     steps:
@@ -102,10 +99,26 @@ jobs:
           restore-keys: ccache-${{ runner.arch }}-
       - name: Install build tools
         if: env.SKIP != 'true'
-        # Bottles install in under a minute; anything longer is Homebrew building from source.
         timeout-minutes: 8
         run: |
-          brew install make dpkg ldid ccache
+          if [ "$(uname -m)" = arm64 ]; then
+            brew install make dpkg ldid ccache
+          else
+            # Homebrew has no bottles for Intel any more and would build 31 formulae (openssl, cmake...) from
+            # source for most of an hour: conda-forge and ldid's own release have these ready.
+            T="$RUNNER_TEMP/tools"; mkdir -p "$T/bin"
+            curl -fLsS https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_macosx_x86_64 -o "$T/bin/ldid"
+            echo "d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6  $T/bin/ldid" | shasum -a 256 -c
+            curl -fLsS https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-osx-64 -o "$T/micromamba"
+            chmod +x "$T/bin/ldid" "$T/micromamba"
+            "$T/micromamba" create -y -q -r "$T/root" -p "$T/conda" --override-channels -c conda-forge make ccache
+            ln -s "$T/conda/bin/make" "$T/bin/gmake"
+            ln -s "$T/conda/bin/ccache" "$T/bin/ccache"
+            # Theos packs with its own dm.pl; gzip is the one compression that needs nothing installed.
+            echo "TAURUS_NO_DPKG=1" >> "$GITHUB_ENV"
+            echo "THEOS_PLATFORM_DEB_COMPRESSION_TYPE=gzip" >> "$GITHUB_ENV"
+            echo "$T/bin" >> "$GITHUB_PATH"
+          fi
           python3 -m pip install --break-system-packages git+https://github.com/asdfzxcvbn/pyzule-rw.git
       - name: Download verified Spotify 9.2.2 base
         if: env.SKIP != 'true'

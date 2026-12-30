@@ -242,6 +242,8 @@ static NSString *welcomeText(BOOL german) {
     _chip = chip;
     _label.text = chip.label;
     _glyph.image = symbol(chip.symbol, 14, UIImageSymbolWeightSemibold);
+    // Three people or a tape are wider than the rest, and would reach into the word.
+    _glyph.contentMode = _glyph.image.size.width > 20 ? UIViewContentModeScaleAspectFit : UIViewContentModeCenter;
     self.accessibilityLabel = chip.label;
 }
 
@@ -551,7 +553,7 @@ static UIButton *action(NSString *name, NSString *title, NSString *said, BOOL st
     _field.returnKeyType = UIReturnKeySend;
     _field.enablesReturnKeyAutomatically = YES;
     _field.delegate = self;
-    _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"Theme, mood, song or artist" attributes:@{NSForegroundColorAttributeName: quiet()}];
+    self.hint = @"Theme, mood, song or artist";
     [_field addTarget:self action:@selector(refresh) forControlEvents:UIControlEventEditingChanged];
     [self addSubview:_field];
     _button = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -565,6 +567,12 @@ static UIButton *action(NSString *name, NSString *title, NSString *said, BOOL st
 - (void)setBusy:(BOOL)busy {
     _busy = busy;
     [self refresh];
+}
+
+- (void)setHint:(NSString *)hint {
+    _hint = [hint copy];
+    _field.accessibilityLabel = hint;
+    _field.attributedPlaceholder = [[NSAttributedString alloc] initWithString:hint attributes:@{NSForegroundColorAttributeName: quiet()}];
 }
 
 - (NSString *)typed {

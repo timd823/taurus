@@ -73,7 +73,6 @@ typedef NS_ENUM(NSInteger, SGAIRowKind) { SGAIRowWelcome, SGAIRowText, SGAIRowSo
     _fadeView.userInteractionEnabled = NO;
     _fade = [CAGradientLayer layer];
     _fade.colors = @[(id)[SGPageBackground() colorWithAlphaComponent:0].CGColor, (id)SGPageBackground().CGColor];
-    _fade.locations = @[@0, @0.5];
     [_fadeView.layer addSublayer:_fade];
     [self.view addSubview:_fadeView];
 
@@ -147,6 +146,7 @@ typedef NS_ENUM(NSInteger, SGAIRowKind) { SGAIRowWelcome, SGAIRowText, SGAIRowSo
     NSUInteger before = _rows.count;
     [self buildRows];
     _bar.busy = _chat.busy;
+    _bar.hint = _chat.german ? @"Thema, Stimmung, Song oder Künstler" : @"Theme, mood, song or artist";
     if (live && stepping && _rows.count == before) {
         NSIndexPath *path = [NSIndexPath indexPathForRow:(NSInteger)before - 1 inSection:0];
         SGAIStepCell *cell = (SGAIStepCell *)[_table cellForRowAtIndexPath:path];
@@ -171,7 +171,7 @@ typedef NS_ENUM(NSInteger, SGAIRowKind) { SGAIRowWelcome, SGAIRowText, SGAIRowSo
     for (NSUInteger i = _rows.count; i-- > 0;) {
         if (_rows[i].kind != SGAIRowText) continue;
         from = i;
-        if (_rows[i].message.mine) break;
+        break;
     }
     UIEdgeInsets inset = _table.adjustedContentInset;
     CGFloat end = _table.contentSize.height + inset.bottom - _table.bounds.size.height;
@@ -226,6 +226,8 @@ typedef NS_ENUM(NSInteger, SGAIRowKind) { SGAIRowWelcome, SGAIRowText, SGAIRowSo
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     _fade.frame = _fadeView.bounds;
+    // Gone by the middle of the field, so nothing shows between it and Spotify's bars.
+    _fade.locations = @[@0, @(MIN(1, (24 + kBar / 2) / MAX(1, height - top)))];
     [CATransaction commit];
     BOOL turned = _table.bounds.size.width != width;
     if (!CGSizeEqualToSize(_table.bounds.size, self.view.bounds.size)) _table.frame = self.view.bounds;

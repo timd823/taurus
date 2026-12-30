@@ -45,6 +45,12 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
     [actions enumerateObjectsUsingBlock:^(NSString *action, NSUInteger index, BOOL *stop) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((1 + index * 1.5) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self act:action]; });
     }];
+    // For pictures.sh: the last action is done and has settled.
+    NSString *ready = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/ready"];
+    [NSFileManager.defaultManager removeItemAtPath:ready error:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((2.5 + actions.count * 1.5) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [NSData.data writeToFile:ready atomically:YES];
+    });
     return YES;
 }
 

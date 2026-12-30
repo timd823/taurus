@@ -18,19 +18,22 @@ xcrun simctl boot "$DEVICE" || true
 xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl install "$DEVICE" build/TaurusAIHarness.app
 mkdir -p build/pictures
-shot() {   # name, seconds, arguments...
-  local name=$1 wait=$2; shift 2
+DATA=$(xcrun simctl get_app_container "$DEVICE" com.taurus.aiharness data)
+xcrun simctl spawn "$DEVICE" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true || true
+shot() {   # name, arguments... ; the app says when it is ready, as a simulator can take its time to start it
+  local name=$1; shift
+  rm -f "$DATA/Documents/ready"
   xcrun simctl launch --terminate-running-process "$DEVICE" com.taurus.aiharness "$@"
-  sleep "$wait"
+  for _ in $(seq 1 120); do [ -f "$DATA/Documents/ready" ] && break; sleep 0.5; done
+  [ -f "$DATA/Documents/ready" ] || echo "::warning::$name never got ready"
   xcrun simctl io "$DEVICE" screenshot --type=png "build/pictures/$name.png"
 }
-shot 0-warm 6 de
-shot 1-empty 3 de
-shot 2-songs 4 de "say=hardtekk"
-shot 3-more 6 de "say=hardtekk" "say=nur deutsche"
-shot 4-step 3 de slow "say=white girl music"
-shot 5-key 5 de "say=hardtekk" "type=mehr da"
-shot 6-all 6 de "say=hardtekk" all "scroll=500"
-shot 7-english 4 en "say=what can you do"
-shot 8-offline 4 de offline "say=white girl music"
-shot 9-settings 4 de settings
+shot 1-empty de
+shot 2-songs de "say=hardtekk"
+shot 3-more de "say=hardtekk" "say=nur deutsche"
+shot 4-step de slow "say=white girl music"
+shot 5-key de "say=hardtekk" "type=mehr da"
+shot 6-all de "say=hardtekk" all "scroll=500"
+shot 7-english en "say=what can you do"
+shot 8-offline de offline "say=white girl music"
+shot 9-settings de settings
