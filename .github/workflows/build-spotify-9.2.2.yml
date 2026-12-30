@@ -107,7 +107,7 @@ jobs:
             # Homebrew has no bottles for Intel any more and would build 31 formulae (openssl, cmake...) from
             # source for most of an hour: conda-forge and ldid's own release have these ready.
             T="$RUNNER_TEMP/tools"; mkdir -p "$T/bin"
-            curl -fLsS https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus7/ldid_macosx_x86_64 -o "$T/bin/ldid"
+            curl -fLsS https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_macosx_x86_64 -o "$T/bin/ldid"
             echo "d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6  $T/bin/ldid" | shasum -a 256 -c
             curl -fLsS https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-osx-64 -o "$T/micromamba"
             chmod +x "$T/bin/ldid" "$T/micromamba"
