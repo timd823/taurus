@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "2.0.0",
-      "versionDate": "2026-12-30T01:28:59Z",
-      "size": 126267563,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.0.0-spotify-9.2.2/Taurus-2.0.0.ipa",
-      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: a chat that finds songs for you. Open it from Spotify's side menu (tap your picture) or at the top of Mod Settings and type a theme, a mood, a song or an artist, in English or German: \"white girl music\", \"hardtekk\", \"sad songs from the 2000s\", \"something like Blinding Lights\". It answers with real songs on Spotify, never made-up ones\n• Play or shuffle what it found, add it to the queue, or save it to Saved Queues. Hold a song for More Like This, or tap + to queue it\n• Keep talking: \"more\", \"only German ones\", \"harder\", \"without Drake\", \"play the third\" or \"save the first 5\" all work on the songs it just showed\n• It works for everyone with this app, with no account besides Spotify and no key. On iPhones with Apple Intelligence it can also think along on the phone, and you can pick Google Gemini with your own key under ⋯ → Settings\n\nFixes\n• Saved Queues play in the native look too when no lyrics feature is switched on",
+      "version": "2.1.0",
+      "versionDate": "2026-12-30T02:41:37Z",
+      "size": 126291814,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.1.0-spotify-9.2.2/Taurus-2.1.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI can change settings: write \"turn off ads\", \"AutoMix on\", \"set the style to Crossfade\" or \"open Lyrics\", in English or German. When it isn't sure which setting you mean it asks, and it can restart Spotify for the changes that need it\n• Road trip is a theme of its own in Taurus AI, for singing along in the car\n\nFixes\n• Taurus AI's Night Drive finds synthwave, phonk and other dark, driving songs, no longer party hits. Sad, chill, sleep, focus and similar moods keep out songs that don't fit in the same way\n• Taurus AI answers a question instead of turning it into a song search\n• The field you type in no longer lies behind the tab bar in Taurus AI, and the last rows of the settings pages are no longer covered by it",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
