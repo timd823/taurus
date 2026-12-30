@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "2.2.0",
+          "date": "2026-12-30T04:20:35Z",
+          "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: sign in with another AI. Under ⋯ → Settings → Understanding, pick ChatGPT, Claude or Gemini. \"Get a key\" opens the page where you make a key; copy it, come back and paste it\n• The models your key can use are found by themselves. Simple messages go to a small one and harder ones to a large one, or pick one yourself under Model\n• Signed in, Taurus AI also answers questions that have nothing to do with music. What you type then goes to that company. ChatGPT and Claude charge for a key by use, separately from a Plus or Pro plan. Without a key everything works as before",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.2.0-spotify-9.2.2/Taurus-2.2.0.ipa",
+          "size": 126309546,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "2.1.0",
           "date": "2026-12-30T02:41:37Z",
           "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI can change settings: write \"turn off ads\", \"AutoMix on\", \"set the style to Crossfade\" or \"open Lyrics\", in English or German. When it isn't sure which setting you mean it asks, and it can restart Spotify for the changes that need it\n• Road trip is a theme of its own in Taurus AI, for singing along in the car\n\nFixes\n• Taurus AI's Night Drive finds synthwave, phonk and other dark, driving songs, no longer party hits. Sad, chill, sleep, focus and similar moods keep out songs that don't fit in the same way\n• Taurus AI answers a question instead of turning it into a song search\n• The field you type in no longer lies behind the tab bar in Taurus AI, and the last rows of the settings pages are no longer covered by it",
@@ -42,7 +50,7 @@
         {
           "version": "1.5.1",
           "date": "2026-12-28T15:06:23Z",
-          "localizedDescription": "Pre-release.\n\nFixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
+          "localizedDescription": "Fixes\n• Lyrics are found by themselves again: when a source's request failed on the way or it did not know the song's name yet, and Spotify had no lyrics either, the song stayed without lyrics until you picked Lyrics Source → Automatic. Taurus now asks again by itself a few times while the song plays\n• Save Queue sits under Speed, pitch and reverb in the redesigned player's ⋯ menu",
           "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.1-spotify-9.2.2/Taurus-1.5.1.ipa",
           "size": 126217491,
           "minOSVersion": "16.1"
@@ -184,11 +192,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "2.1.0",
-      "versionDate": "2026-12-30T02:41:37Z",
-      "versionDescription": "Pre-release.\n\nFeatures\n• Taurus AI can change settings: write \"turn off ads\", \"AutoMix on\", \"set the style to Crossfade\" or \"open Lyrics\", in English or German. When it isn't sure which setting you mean it asks, and it can restart Spotify for the changes that need it\n• Road trip is a theme of its own in Taurus AI, for singing along in the car\n\nFixes\n• Taurus AI's Night Drive finds synthwave, phonk and other dark, driving songs, no longer party hits. Sad, chill, sleep, focus and similar moods keep out songs that don't fit in the same way\n• Taurus AI answers a question instead of turning it into a song search\n• The field you type in no longer lies behind the tab bar in Taurus AI, and the last rows of the settings pages are no longer covered by it",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.1.0-spotify-9.2.2/Taurus-2.1.0.ipa",
-      "size": 126291814,
+      "version": "2.2.0",
+      "versionDate": "2026-12-30T04:20:35Z",
+      "versionDescription": "Pre-release.\n\nFeatures\n• Taurus AI: sign in with another AI. Under ⋯ → Settings → Understanding, pick ChatGPT, Claude or Gemini. \"Get a key\" opens the page where you make a key; copy it, come back and paste it\n• The models your key can use are found by themselves. Simple messages go to a small one and harder ones to a large one, or pick one yourself under Model\n• Signed in, Taurus AI also answers questions that have nothing to do with music. What you type then goes to that company. ChatGPT and Claude charge for a key by use, separately from a Plus or Pro plan. Without a key everything works as before",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.2.0-spotify-9.2.2/Taurus-2.2.0.ipa",
+      "size": 126309546,
       "appPermissions": {}
     }
   ],
