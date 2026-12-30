@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "2.4.0",
-      "versionDate": "2026-12-30T05:22:17Z",
-      "size": 126315500,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.4.0-spotify-9.2.2/Taurus-2.4.0.ipa",
-      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI with a free AI: under ⋯ → Settings → Sign in with another AI, pick OpenRouter and tap \"Sign in for free\". There is no key to copy, it comes by itself. About 50 requests a day are free, and no model that costs money is ever used\n• OpenRouter picks a free model by itself for each message. If that one doesn't answer, another one is tried\n• If you use ChatGPT, Claude, Gemini or Grok and it fails, OpenRouter answers in its place once you are signed in there too. Your message then goes to OpenRouter and whoever runs the free model",
+      "version": "2.5.0",
+      "versionDate": "2026-12-30T10:08:53Z",
+      "size": 126341883,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.5.0-spotify-9.2.2/Taurus-2.5.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI controls the player: write \"pause\", \"next song\", \"repeat this song\", \"shuffle off\" or \"stop in 30 minutes\"\n• It understands far more: several artists at once (\"mix of Drake and Travis Scott\"), \"do you know Nina Chuba\", \"can you recommend something\", \"only 5\", \"put them in a playlist\", and which album a song is from or how long it runs\n• 38 new themes, such as BBQ, Birthday, Date Night, Beach, Travel, Football, Motivation, Country, Punk, Acoustic, Remixes, Slowed, Disney and Bollywood\n• It answers small talk, and says how to connect a free AI when it doesn't know an answer\n\nBug Fixes\n• Taurus AI: Play, Shuffle and a tap on a song now start the music. If Spotify doesn't start one way, two others are tried, and if none works it tells you why",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
