@@ -6,7 +6,7 @@
 #import "SGAIThought.h"
 
 SGAIBrain SGAIBrainOf(SGAIProvider provider) {
-    return provider == SGAIProviderChatGPT ? SGAIBrainChatGPT : provider == SGAIProviderClaude ? SGAIBrainClaude : SGAIBrainGemini;
+    return provider == SGAIProviderChatGPT ? SGAIBrainChatGPT : provider == SGAIProviderClaude ? SGAIBrainClaude : provider == SGAIProviderGrok ? SGAIBrainGrok : SGAIBrainGemini;
 }
 
 // NSNotFound for a brain that is no company's.
@@ -59,12 +59,13 @@ void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(S
 #pragma mark - the page
 
 UIViewController *SGAISettingsPage(void) {
-    SGModRow *reads = SGChoiceRow(@"Reads your messages", nil, SGKeyAIBrain, @[@"Automatic", @"Built in", @"Gemini", @"ChatGPT", @"Claude"], SGAIBrainAutomatic);
+    SGModRow *reads = SGChoiceRow(@"Reads your messages", nil, SGKeyAIBrain, @[@"Automatic", @"Built in", @"Gemini", @"ChatGPT", @"Claude", @"Grok"], SGAIBrainAutomatic);
     reads.choiceNotes = @[@"Apple Intelligence if this iPhone has it, else the built-in one. Nothing you type goes to an AI company.",
                           @"Taurus' own rules, on every iPhone",
                           @"Once you are signed in. What you type in the chat is sent to Google.",
                           @"Once you are signed in. What you type in the chat is sent to OpenAI.",
-                          @"Once you are signed in. What you type in the chat is sent to Anthropic."];
+                          @"Once you are signed in. What you type in the chat is sent to Anthropic.",
+                          @"Once you are signed in. What you type in the chat is sent to xAI."];
     reads.choiceFooter = @"The songs always come from Spotify's own playlists and data, whichever reads your message.";
     SGModRow *now = SGStatRow(@"In use now", ^NSString *{ return SGAIBrainName(); });
     SGModRow *accounts = SGPageRow(SGAIAccountsTitle(), ^UIViewController *{ return SGAIAccountsPage(); });

@@ -474,9 +474,9 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
   (`SGSpclientHeaders`), as proved in the binary: search, playlist, playlist extender, extended metadata and the mix that
   belongs to a seed; the web API's search is the fallback. A song is shown only if one of these returned it.
 - A language model is an extra. On iOS 26 with Apple Intelligence `OnDeviceMusic.swift` thinks up better searches, on the
-  phone. Signed in to ChatGPT, Claude or Gemini, and only when that one is picked, the message goes to that company (`SGAIThought`).
+  phone. Signed in to ChatGPT, Claude, Gemini or Grok, and only when that one is picked, the message goes to that company (`SGAIThought`).
   Whatever any of them names is looked up on Spotify before it is shown, and when they fail the chat answers without them.
-- "Sign in with another AI" (`SGAIAccountsPage`, German on a German iPhone) takes an API key per company: none of the three lets an
+- "Sign in with another AI" (`SGAIAccountsPage`, German on a German iPhone) takes an API key per company: none of the four lets an
   app like this one use a chat plan's own login. "Get a key" opens the company's page for it in Safari and asks for the key on the way
   back. A key is tried by asking for its models, then kept in the Keychain (`SGAIAccounts`); Gemini's is the lyrics translation's.
 - `SGAIProviders` holds what differs between the companies. The models come from the key's own list, fetched again after a day; their names

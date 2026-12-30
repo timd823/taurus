@@ -182,7 +182,7 @@ static UIViewController *accountPage(SGAIProvider provider) {
 
 UIViewController *SGAIAccountsPage(void) {
     NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
-    NSArray<NSString *> *symbols = @[@"bubble.left.and.bubble.right", @"asterisk", @"sparkle"];
+    NSArray<NSString *> *symbols = @[@"bubble.left.and.bubble.right", @"asterisk", @"sparkle", @"bolt"];
     for (NSInteger i = 0; i < SGAIProviderCount; i++) {
         SGModRow *row = SGPageRow(SGAIProviderName(i), ^UIViewController *{ return accountPage(i); });
         row.value = ^NSString *{ return !SGAISignedIn(i) ? @"Off" : SGInt(SGKeyAIBrain, SGAIBrainAutomatic) == SGAIBrainOf(i) ? @"In use" : @"Signed in"; };

@@ -21,24 +21,25 @@
 
 @end
 
-#pragma mark - the three of them
+#pragma mark - the four of them
 
 NSString *SGAIProviderName(SGAIProvider provider) {
-    return @[@"ChatGPT", @"Claude", @"Gemini"][(NSUInteger)provider];
+    return @[@"ChatGPT", @"Claude", @"Gemini", @"Grok"][(NSUInteger)provider];
 }
 
 NSString *SGAIProviderCompany(SGAIProvider provider) {
-    return @[@"OpenAI", @"Anthropic", @"Google"][(NSUInteger)provider];
+    return @[@"OpenAI", @"Anthropic", @"Google", @"xAI"][(NSUInteger)provider];
 }
 
 NSURL *SGAIProviderKeyPage(SGAIProvider provider) {
-    return [NSURL URLWithString:@[@"https://platform.openai.com/api-keys", @"https://platform.claude.com/keys/api-keys", @"https://aistudio.google.com/apikey"][(NSUInteger)provider]];
+    return [NSURL URLWithString:@[@"https://platform.openai.com/api-keys", @"https://platform.claude.com/keys/api-keys", @"https://aistudio.google.com/apikey", @"https://console.x.ai/team/default/api-keys"][(NSUInteger)provider]];
 }
 
 NSString *SGAIProviderKeyNote(SGAIProvider provider) {
     return @[@"A key is made on OpenAI's developer page, with your OpenAI account. It is paid for by use there; a ChatGPT Plus or Pro plan does not cover it.",
              @"A key is made in the Claude Console, with an account of its own. It is paid for by use there; a Claude Pro plan does not cover it, some larger plans include credit for it.",
-             @"A key is made in Google AI Studio, with your Google account. Google has a free amount for some models. The lyrics' translation uses the same key."][(NSUInteger)provider];
+             @"A key is made in Google AI Studio, with your Google account. Google has a free amount for some models. The lyrics' translation uses the same key.",
+             @"A key is made in the xAI Console, with your xAI account. It is paid for by use there; a SuperGrok or X Premium plan does not cover it."][(NSUInteger)provider];
 }
 
 NSString *SGAICleanKey(NSString *pasted) {
@@ -56,12 +57,13 @@ NSString *SGAICleanKey(NSString *pasted) {
 NSInteger SGAIProviderOfKey(NSString *key) {
     if ([key hasPrefix:@"sk-ant-"]) return SGAIProviderClaude;
     if ([key hasPrefix:@"sk-"]) return SGAIProviderChatGPT;
+    if ([key hasPrefix:@"xai-"]) return SGAIProviderGrok;
     if ([key hasPrefix:@"AIza"]) return SGAIProviderGemini;
     return NSNotFound;
 }
 
 static NSString *base(SGAIProvider provider) {
-    return @[@"https://api.openai.com/v1", @"https://api.anthropic.com/v1", @"https://generativelanguage.googleapis.com/v1beta"][(NSUInteger)provider];
+    return @[@"https://api.openai.com/v1", @"https://api.anthropic.com/v1", @"https://generativelanguage.googleapis.com/v1beta", @"https://api.x.ai/v1"][(NSUInteger)provider];
 }
 
 static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSString *path) {
@@ -69,6 +71,7 @@ static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSSt
     request.timeoutInterval = 20;
     switch (provider) {
         case SGAIProviderChatGPT:
+        case SGAIProviderGrok:
             [request setValue:[@"Bearer " stringByAppendingString:key] forHTTPHeaderField:@"Authorization"];
             break;
         case SGAIProviderClaude:
@@ -85,7 +88,7 @@ static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSSt
 #pragma mark - models
 
 NSMutableURLRequest *SGAIModelsRequest(SGAIProvider provider, NSString *key) {
-    return requestTo(provider, key, @[@"/models", @"/models?limit=1000", @"/models?pageSize=1000"][(NSUInteger)provider]);
+    return requestTo(provider, key, @[@"/models", @"/models?limit=1000", @"/models?pageSize=1000", @"/models"][(NSUInteger)provider]);
 }
 
 static NSString *textOf(id value) {
@@ -181,6 +184,22 @@ static SGAIModelInfo *geminiModel(NSDictionary *entry) {
     return model;
 }
 
+static SGAIModelInfo *grokModel(NSDictionary *entry) {
+    NSString *identifier = textOf(entry[@"id"]);
+    if (!identifier || !matches(identifier, @"^grok-[3-9]|^grok-[1-9][0-9]")) return nil;
+    NSArray<NSString *> *parts = [identifier componentsSeparatedByString:@"-"];
+    if (hasAny(parts, @"image,imagine,video,vision,voice,tts,stt,audio,realtime,embedding,search")) return nil;
+    SGAIModelInfo *model = [SGAIModelInfo new];
+    model.identifier = identifier;
+    model.name = [@"Grok" stringByAppendingString:[spelled(parts) substringFromIndex:4]];
+    model.rank = [entry[@"created"] respondsToSelector:@selector(doubleValue)] ? [entry[@"created"] doubleValue] : 0;
+    // Without being told, the large ones think long. One that takes no effort says so, and is asked again without.
+    BOOL quick = hasAny(parts, @"fast,mini");
+    model.effort = !quick && ![identifier hasPrefix:@"grok-3"];
+    model.tier = hasAny(parts, @"code,multi,build") ? SGAITierOther : quick ? SGAITierSmall : SGAITierLarge;
+    return model;
+}
+
 NSArray<SGAIModelInfo *> *SGAIModelsIn(SGAIProvider provider, id reply) {
     NSArray *entries = listOf(mapOf(reply)[provider == SGAIProviderGemini ? @"models" : @"data"]);
     if (!entries) return nil;
@@ -189,7 +208,7 @@ NSArray<SGAIModelInfo *> *SGAIModelsIn(SGAIProvider provider, id reply) {
     for (id each in entries) {
         NSDictionary *entry = mapOf(each);
         if (!entry) continue;
-        SGAIModelInfo *model = provider == SGAIProviderChatGPT ? openAIModel(entry) : provider == SGAIProviderClaude ? claudeModel(entry) : geminiModel(entry);
+        SGAIModelInfo *model = provider == SGAIProviderChatGPT ? openAIModel(entry) : provider == SGAIProviderClaude ? claudeModel(entry) : provider == SGAIProviderGrok ? grokModel(entry) : geminiModel(entry);
         if (!model || [seen containsObject:model.identifier]) continue;
         [seen addObject:model.identifier];
         [models addObject:model];
@@ -259,6 +278,7 @@ NSMutableURLRequest *SGAIAskRequest(SGAIProvider provider, NSString *key, SGAIMo
     // A listener waits for this: even the large model thinks briefly.
     switch (provider) {
         case SGAIProviderChatGPT:
+        case SGAIProviderGrok:   // it speaks OpenAI's protocol
             path = @"/responses";
             body[@"model"] = model.identifier;
             body[@"input"] = prompt;
@@ -302,7 +322,7 @@ static NSString *textIn(SGAIProvider provider, NSDictionary *reply) {
             if ((!type || [part[@"type"] isEqual:type]) && ![part[@"thought"] isEqual:@YES] && textOf(part[@"text"])) [text appendString:part[@"text"]];
         }
     };
-    if (provider == SGAIProviderChatGPT) {
+    if (provider == SGAIProviderChatGPT || provider == SGAIProviderGrok) {
         for (id item in listOf(reply[@"output"])) {
             if ([mapOf(item)[@"type"] isEqual:@"message"]) take(listOf(mapOf(item)[@"content"]), @"output_text");
         }
@@ -320,11 +340,12 @@ id SGAIAnswerIn(SGAIProvider provider, id reply, NSInteger status, NSString **pr
     NSString *name = SGAIProviderName(provider), *text = status == 200 ? textIn(provider, mapOf(reply)) : nil;
     id json = text.length ? [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
     if (json) return json;
-    NSString *said = textOf(mapOf(mapOf(reply)[@"error"])[@"message"]);
+    id error = mapOf(reply)[@"error"];   // xAI puts the words right there
+    NSString *said = textOf(error) ?: textOf(mapOf(error)[@"message"]);
     NSString *why;
     if (status == 0) why = [name stringByAppendingString:@" could not be reached."];
     else if (status == 401 || status == 403 || (status == 400 && [said rangeOfString:@"API key" options:NSCaseInsensitiveSearch].location != NSNotFound)) why = [name stringByAppendingString:@" turned the key down."];
-    else if (status == 402 || (said && [said rangeOfString:@"(credit balance|billing|insufficient_quota|exceeded your current quota)" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound))
+    else if (status == 402 || (said && [said rangeOfString:@"(credit|billing|insufficient_quota|exceeded your current quota)" options:NSRegularExpressionSearch | NSCaseInsensitiveSearch].location != NSNotFound))
         why = [NSString stringWithFormat:@"There is no credit left on your %@ account, or its limit is reached.", SGAIProviderCompany(provider)];
     else if (status == 429) why = [NSString stringWithFormat:@"%@'s limit for this key is reached for now.", name];
     else if (status >= 500) why = [name stringByAppendingString:@" is busy right now."];

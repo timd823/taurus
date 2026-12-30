@@ -5,8 +5,8 @@
 #import <Foundation/Foundation.h>
 #import "SGAIWish.h"
 
-typedef NS_ENUM(NSInteger, SGAIProvider) { SGAIProviderChatGPT = 0, SGAIProviderClaude, SGAIProviderGemini };
-enum { SGAIProviderCount = 3 };
+typedef NS_ENUM(NSInteger, SGAIProvider) { SGAIProviderChatGPT = 0, SGAIProviderClaude, SGAIProviderGemini, SGAIProviderGrok };
+enum { SGAIProviderCount = 4 };
 
 // SGAITierOther can be picked, and is never taken by itself: slow, dear or cut down.
 typedef NS_ENUM(NSInteger, SGAITier) { SGAITierOther = 0, SGAITierSmall, SGAITierMiddle, SGAITierLarge };

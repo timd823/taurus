@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 (2026-12-30)
+
+### Features
+
+* Taurus AI: Grok joins ChatGPT, Claude and Gemini under ⋯ → Settings → Sign in with another AI. "Get a key" opens the xAI Console; xAI charges for a key by use
+
 ## 2.2.0 (2026-12-30)
 
 ### Features
