@@ -1,5 +1,5 @@
 // The language models that can help Taurus AI read a message: Apple Intelligence on the iPhones that have it, where
-// nothing leaves the phone, and ChatGPT, Claude, Gemini or Grok on a key of the listener's own, where what they type goes to that company (SGAIAccounts.h). None is
+// nothing leaves the phone, and ChatGPT, Claude, Gemini, Grok or OpenRouter on a key of the listener's own, where what they type goes to that company (SGAIAccounts.h). None is
 // needed: without one the rules (SGAIWish) read the message, on every iPhone.
 #import <UIKit/UIKit.h>
 #import "SGAIProviders.h"
@@ -8,7 +8,7 @@
 #define SGKeyAIBrain @"spotifyglass.ai.brain"
 #define SGKeyAIDrawer @"spotifyglass.ai.drawer"   // its row in the side drawer, on until switched off
 // Automatic takes Apple Intelligence where there is one. The others are only ever asked when picked.
-typedef NS_ENUM(NSInteger, SGAIBrain) { SGAIBrainAutomatic = 0, SGAIBrainBuiltIn = 1, SGAIBrainGemini = 2, SGAIBrainChatGPT = 3, SGAIBrainClaude = 4, SGAIBrainGrok = 5 };
+typedef NS_ENUM(NSInteger, SGAIBrain) { SGAIBrainAutomatic = 0, SGAIBrainBuiltIn = 1, SGAIBrainGemini = 2, SGAIBrainChatGPT = 3, SGAIBrainClaude = 4, SGAIBrainGrok = 5, SGAIBrainOpenRouter = 6 };
 SGAIBrain SGAIBrainOf(SGAIProvider provider);
 
 void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *better));

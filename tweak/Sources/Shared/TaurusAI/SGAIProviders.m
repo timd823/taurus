@@ -21,25 +21,28 @@
 
 @end
 
-#pragma mark - the four of them
+#pragma mark - the five of them
 
 NSString *SGAIProviderName(SGAIProvider provider) {
-    return @[@"ChatGPT", @"Claude", @"Gemini", @"Grok"][(NSUInteger)provider];
+    return @[@"ChatGPT", @"Claude", @"Gemini", @"Grok", @"OpenRouter"][(NSUInteger)provider];
 }
 
 NSString *SGAIProviderCompany(SGAIProvider provider) {
-    return @[@"OpenAI", @"Anthropic", @"Google", @"xAI"][(NSUInteger)provider];
+    return @[@"OpenAI", @"Anthropic", @"Google", @"xAI", @"OpenRouter"][(NSUInteger)provider];
 }
 
 NSURL *SGAIProviderKeyPage(SGAIProvider provider) {
-    return [NSURL URLWithString:@[@"https://platform.openai.com/api-keys", @"https://platform.claude.com/keys/api-keys", @"https://aistudio.google.com/apikey", @"https://console.x.ai/team/default/api-keys"][(NSUInteger)provider]];
+    return [NSURL URLWithString:@[@"https://platform.openai.com/api-keys", @"https://platform.claude.com/keys/api-keys", @"https://aistudio.google.com/apikey", @"https://console.x.ai/team/default/api-keys", @"https://openrouter.ai/settings/keys"][(NSUInteger)provider]];
 }
 
 NSString *SGAIProviderKeyNote(SGAIProvider provider) {
     return @[@"A key is made on OpenAI's developer page, with your OpenAI account. It is paid for by use there; a ChatGPT Plus or Pro plan does not cover it.",
              @"A key is made in the Claude Console, with an account of its own. It is paid for by use there; a Claude Pro plan does not cover it, some larger plans include credit for it.",
              @"A key is made in Google AI Studio, with your Google account. Google has a free amount for some models. The lyrics' translation uses the same key.",
-             @"A key is made in the xAI Console, with your xAI account. It is paid for by use there; a SuperGrok or X Premium plan does not cover it."][(NSUInteger)provider];
+             @"A key is made in the xAI Console, with your xAI account. It is paid for by use there; a SuperGrok or X Premium plan does not cover it.",
+             (@"OpenRouter has free models of many companies. Without paying you get about 50 requests a day, and nothing here ever takes a model that costs money. "
+             @"What you type goes to OpenRouter and to whoever runs the free model, who may keep it to train models. "
+             @"If you use another AI and it fails, OpenRouter answers in its place.")][(NSUInteger)provider];
 }
 
 NSString *SGAICleanKey(NSString *pasted) {
@@ -55,6 +58,7 @@ NSString *SGAICleanKey(NSString *pasted) {
 }
 
 NSInteger SGAIProviderOfKey(NSString *key) {
+    if ([key hasPrefix:@"sk-or-"]) return SGAIProviderOpenRouter;
     if ([key hasPrefix:@"sk-ant-"]) return SGAIProviderClaude;
     if ([key hasPrefix:@"sk-"]) return SGAIProviderChatGPT;
     if ([key hasPrefix:@"xai-"]) return SGAIProviderGrok;
@@ -63,7 +67,7 @@ NSInteger SGAIProviderOfKey(NSString *key) {
 }
 
 static NSString *base(SGAIProvider provider) {
-    return @[@"https://api.openai.com/v1", @"https://api.anthropic.com/v1", @"https://generativelanguage.googleapis.com/v1beta", @"https://api.x.ai/v1"][(NSUInteger)provider];
+    return @[@"https://api.openai.com/v1", @"https://api.anthropic.com/v1", @"https://generativelanguage.googleapis.com/v1beta", @"https://api.x.ai/v1", @"https://openrouter.ai/api/v1"][(NSUInteger)provider];
 }
 
 static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSString *path) {
@@ -72,6 +76,7 @@ static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSSt
     switch (provider) {
         case SGAIProviderChatGPT:
         case SGAIProviderGrok:
+        case SGAIProviderOpenRouter:
             [request setValue:[@"Bearer " stringByAppendingString:key] forHTTPHeaderField:@"Authorization"];
             break;
         case SGAIProviderClaude:
@@ -87,8 +92,14 @@ static NSMutableURLRequest *requestTo(SGAIProvider provider, NSString *key, NSSt
 
 #pragma mark - models
 
+NSString *const SGAIFreeModel = @"openrouter/free";
+
+NSMutableURLRequest *SGAIKeyRequest(SGAIProvider provider, NSString *key) {
+    return provider == SGAIProviderOpenRouter ? requestTo(provider, key, @"/key") : nil;
+}
+
 NSMutableURLRequest *SGAIModelsRequest(SGAIProvider provider, NSString *key) {
-    return requestTo(provider, key, @[@"/models", @"/models?limit=1000", @"/models?pageSize=1000", @"/models"][(NSUInteger)provider]);
+    return requestTo(provider, key, @[@"/models", @"/models?limit=1000", @"/models?pageSize=1000", @"/models", @"/models"][(NSUInteger)provider]);
 }
 
 static NSString *textOf(id value) {
@@ -200,15 +211,35 @@ static SGAIModelInfo *grokModel(NSDictionary *entry) {
     return model;
 }
 
+// Only what is free by name: a price of nothing can still ask for credit.
+static SGAIModelInfo *openRouterModel(NSDictionary *entry) {
+    NSString *identifier = textOf(entry[@"id"]);
+    if (![identifier hasSuffix:@":free"]) return nil;
+    NSArray *takes = listOf(entry[@"supported_parameters"]);
+    if (![takes containsObject:@"structured_outputs"] && ![takes containsObject:@"response_format"]) return nil;
+    SGAIModelInfo *model = [SGAIModelInfo new];
+    model.identifier = identifier;
+    model.name = [textOf(entry[@"name"]) stringByReplacingOccurrencesOfString:@" (free)" withString:@""] ?: identifier;
+    model.rank = [entry[@"created"] respondsToSelector:@selector(doubleValue)] ? [entry[@"created"] doubleValue] : 0;
+    model.tier = SGAITierOther;
+    return model;
+}
+
 NSArray<SGAIModelInfo *> *SGAIModelsIn(SGAIProvider provider, id reply) {
     NSArray *entries = listOf(mapOf(reply)[provider == SGAIProviderGemini ? @"models" : @"data"]);
     if (!entries) return nil;
     NSMutableArray<SGAIModelInfo *> *models = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
+    if (provider == SGAIProviderOpenRouter) {
+        SGAIModelInfo *any = [SGAIModelInfo modelWithDictionary:@{@"id": SGAIFreeModel, @"name": @"Any free model", @"tier": @(SGAITierSmall), @"rank": @(DBL_MAX)}];
+        [seen addObject:any.identifier];
+        [models addObject:any];
+    }
     for (id each in entries) {
         NSDictionary *entry = mapOf(each);
         if (!entry) continue;
-        SGAIModelInfo *model = provider == SGAIProviderChatGPT ? openAIModel(entry) : provider == SGAIProviderClaude ? claudeModel(entry) : provider == SGAIProviderGrok ? grokModel(entry) : geminiModel(entry);
+        SGAIModelInfo *model = provider == SGAIProviderChatGPT ? openAIModel(entry) : provider == SGAIProviderClaude ? claudeModel(entry) : provider == SGAIProviderGrok ? grokModel(entry)
+            : provider == SGAIProviderOpenRouter ? openRouterModel(entry) : geminiModel(entry);
         if (!model || [seen containsObject:model.identifier]) continue;
         [seen addObject:model.identifier];
         [models addObject:model];
@@ -297,6 +328,16 @@ NSMutableURLRequest *SGAIAskRequest(SGAIProvider provider, NSString *key, SGAIMo
             body[@"output_config"] = output;
             break;
         }
+        case SGAIProviderOpenRouter: {
+            path = @"/chat/completions";
+            // Not every free model holds to a schema, so it is told as well.
+            NSString *told = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:jsonSchema(schema) options:0 error:nil] encoding:NSUTF8StringEncoding];
+            body[@"model"] = model.identifier;
+            body[@"max_tokens"] = @8000;
+            body[@"messages"] = @[@{@"role": @"user", @"content": [NSString stringWithFormat:@"%@\nAnswer with one JSON object of this schema and nothing else: %@", prompt, told]}];
+            if (!plain) body[@"response_format"] = @{@"type": @"json_schema", @"json_schema": @{@"name": @"music", @"strict": @YES, @"schema": jsonSchema(schema)}};
+            break;
+        }
         case SGAIProviderGemini: {
             path = [NSString stringWithFormat:@"/models/%@:generateContent", model.identifier];
             NSMutableDictionary *config = [@{@"responseMimeType": @"application/json", @"responseSchema": schema} mutableCopy];
@@ -308,7 +349,7 @@ NSMutableURLRequest *SGAIAskRequest(SGAIProvider provider, NSString *key, SGAIMo
     }
     NSMutableURLRequest *request = requestTo(provider, key, path);
     request.HTTPMethod = @"POST";
-    request.timeoutInterval = large ? 25 : 12;
+    request.timeoutInterval = large || provider == SGAIProviderOpenRouter ? 25 : 12;   // what is free can take its time
     [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
     request.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
     return request;
@@ -326,6 +367,9 @@ static NSString *textIn(SGAIProvider provider, NSDictionary *reply) {
         for (id item in listOf(reply[@"output"])) {
             if ([mapOf(item)[@"type"] isEqual:@"message"]) take(listOf(mapOf(item)[@"content"]), @"output_text");
         }
+    } else if (provider == SGAIProviderOpenRouter) {
+        NSDictionary *first = mapOf(listOf(reply[@"choices"]).firstObject);
+        [text appendString:textOf(mapOf(first[@"message"])[@"content"]) ?: @""];
     } else if (provider == SGAIProviderClaude) {
         // Anything but a finished turn (a refusal, the length, a broken schema) is not to be read.
         if ([reply[@"stop_reason"] isEqual:@"end_turn"]) take(listOf(reply[@"content"]), @"text");
@@ -336,9 +380,19 @@ static NSString *textIn(SGAIProvider provider, NSDictionary *reply) {
     return text;
 }
 
+static id jsonIn(NSString *text) {
+    if (!text.length) return nil;
+    id json = [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+    if (json) return json;
+    // A small model likes to wrap it in words or a code block.
+    NSUInteger from = [text rangeOfString:@"{"].location, to = [text rangeOfString:@"}" options:NSBackwardsSearch].location;
+    if (from == NSNotFound || to == NSNotFound || to < from) return nil;
+    return [NSJSONSerialization JSONObjectWithData:[[text substringWithRange:NSMakeRange(from, to - from + 1)] dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
+}
+
 id SGAIAnswerIn(SGAIProvider provider, id reply, NSInteger status, NSString **problem) {
     NSString *name = SGAIProviderName(provider), *text = status == 200 ? textIn(provider, mapOf(reply)) : nil;
-    id json = text.length ? [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
+    id json = jsonIn(text);
     if (json) return json;
     id error = mapOf(reply)[@"error"];   // xAI puts the words right there
     NSString *said = textOf(error) ?: textOf(mapOf(error)[@"message"]);

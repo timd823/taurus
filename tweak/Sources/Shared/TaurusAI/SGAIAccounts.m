@@ -78,7 +78,7 @@ static void keepModels(SGAIProvider provider, NSArray<SGAIModelInfo *> *models) 
 }
 
 // `done` gets the status as well: only a key turned down is a reason not to keep it.
-static void fetchModels(SGAIProvider provider, NSString *key, void (^done)(NSArray<SGAIModelInfo *> *models, NSInteger status, NSString *problem)) {
+static void fetchList(SGAIProvider provider, NSString *key, void (^done)(NSArray<SGAIModelInfo *> *models, NSInteger status, NSString *problem)) {
     send(SGAIModelsRequest(provider, key), ^(id json, NSInteger status) {
         NSArray<SGAIModelInfo *> *models = status == 200 ? SGAIModelsIn(provider, json) : nil;
         NSString *problem = nil;
@@ -86,6 +86,23 @@ static void fetchModels(SGAIProvider provider, NSString *key, void (^done)(NSArr
         else if (!models.count) problem = [NSString stringWithFormat:@"This key may use none of the %@ models Taurus AI can work with.", SGAIProviderName(provider)];
         SGLog(@"taurus ai: %@ models: %ld, %lu", SGAIProviderName(provider), (long)status, (unsigned long)models.count);
         done(models, status, problem);
+    });
+}
+
+static void fetchModels(SGAIProvider provider, NSString *key, void (^done)(NSArray<SGAIModelInfo *> *models, NSInteger status, NSString *problem)) {
+    NSURLRequest *first = SGAIKeyRequest(provider, key);
+    if (!first) {
+        fetchList(provider, key, done);
+        return;
+    }
+    send(first, ^(id json, NSInteger status) {
+        if (status == 200) {
+            fetchList(provider, key, done);
+            return;
+        }
+        NSString *problem = nil;
+        SGAIAnswerIn(provider, json, status, &problem);
+        done(nil, status, problem);
     });
 }
 
@@ -167,7 +184,7 @@ NSString *SGAILastProblem(SGAIProvider provider) {
 
 #pragma mark - asking
 
-void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL large, void (^done)(id json, NSString *problem)) {
+static void askOne(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL large, void (^done)(id json, NSString *problem)) {
     NSString *key = storedKey(provider), *picked = SGAIPickedModel(provider);
     NSArray<SGAIModelInfo *> *models = SGAIModels(provider);
     SGAIRefreshModels(provider, NO);
@@ -175,13 +192,16 @@ void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL
         // A key from before there was a list: the name that follows each Flash release.
         models = @[[SGAIModelInfo modelWithDictionary:@{@"id": @"gemini-flash-latest", @"name": @"Gemini Flash", @"tier": @(SGAITierSmall), @"effort": @YES}]];
     }
+    if (!models.count && provider == SGAIProviderOpenRouter) models = SGAIModelsIn(provider, @{@"data": @[]});
     SGAIModelInfo *model = SGAIModelToUse(models, picked, large);
     if (!key || !model) {
         done(nil, key ? @"The models are not known yet." : @"No key is set.");
         return;
     }
-    // A large model the key has no quota for, or one that is gone, leaves the message to the small one.
-    SGAIModelInfo *spare = [model.identifier isEqualToString:picked] ? nil : SGAIModelToUse(models, nil, NO);
+    // A large model the key has no quota for, or one that is gone, leaves the message to the small one. A picked one is
+    // the listener's choice and stands alone, but for a free one, which comes and goes: any other of them will do.
+    BOOL free = provider == SGAIProviderOpenRouter;
+    SGAIModelInfo *spare = !free && [model.identifier isEqualToString:picked] ? nil : SGAIModelToUse(models, nil, NO);
     if (spare == model) spare = nil;
 
     __block void (^asking)(SGAIModelInfo *, BOOL);
@@ -194,8 +214,14 @@ void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL
                 asking(asked, YES);
                 return;
             }
-            if (!json && spare && asked != spare && status != 0 && status != 401) {
+            BOOL again = !json && status != 0 && status != 401;
+            if (again && spare && asked != spare) {
                 asking(spare, NO);
+                return;
+            }
+            // Asked once more it is another free model that answers.
+            if (again && free && !plain) {
+                asking(asked, YES);
                 return;
             }
             asking = nil;
@@ -205,4 +231,15 @@ void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL
         });
     };
     asking(model, NO);
+}
+
+void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL large, void (^done)(id json, NSString *problem)) {
+    askOne(provider, prompt, schema, large, ^(id json, NSString *problem) {
+        if (json || provider == SGAIProviderOpenRouter || !SGAISignedIn(SGAIProviderOpenRouter)) {
+            done(json, problem);
+            return;
+        }
+        SGLog(@"taurus ai: OpenRouter steps in for %@", SGAIProviderName(provider));
+        askOne(SGAIProviderOpenRouter, prompt, schema, large, done);
+    });
 }

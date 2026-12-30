@@ -19,7 +19,8 @@ void SGAIPickModel(SGAIProvider provider, NSString *identifier);
 // Why the last message got no answer; nil when it did.
 NSString *SGAILastProblem(SGAIProvider provider);
 
-// `large` is SGAINeedsLargeModel's; a picked model answers either way. Main queue.
+// `large` is SGAINeedsLargeModel's; a picked model answers either way. When none of the provider's does, OpenRouter is asked,
+// if the listener is signed in there. Main queue.
 void SGAIAsk(SGAIProvider provider, NSString *prompt, NSDictionary *schema, BOOL large, void (^done)(id json, NSString *problem));
 
 // "Sign in with another AI", in German on a German iPhone.

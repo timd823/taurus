@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 (2026-12-30)
+
+### Features
+
+* Taurus AI with a free AI: under ⋯ → Settings → Sign in with another AI, pick OpenRouter and tap "Sign in for free". There is no key to copy, it comes by itself. About 50 requests a day are free, and no model that costs money is ever used
+* OpenRouter picks a free model by itself for each message. If that one doesn't answer, another one is tried
+* If you use ChatGPT, Claude, Gemini or Grok and it fails, OpenRouter answers in its place once you are signed in there too. Your message then goes to OpenRouter and whoever runs the free model
+
 ## 2.3.0 (2026-12-30)
 
 ### Features

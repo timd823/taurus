@@ -3,6 +3,7 @@
 #import "Settings/SGPageStyle.h"
 #import "SGAIAccounts.h"
 #import "SGAIModel.h"
+#import "SGAIOpenRouter.h"
 
 static UIViewController *accountPage(SGAIProvider provider);
 
@@ -16,8 +17,18 @@ static void tell(NSString *title, NSString *message) {
     [SGTopController() presentViewController:alert animated:YES completion:nil];
 }
 
+// Which model reads what, on Automatic.
 static NSString *modelNamed(SGAIProvider provider, BOOL large) {
     return SGAIModelToUse(SGAIModels(provider), nil, large).name;
+}
+
+// Another company's, signed in to and picked.
+static BOOL otherInUse(SGAIProvider provider) {
+    NSInteger picked = SGInt(SGKeyAIBrain, SGAIBrainAutomatic);
+    for (NSInteger i = 0; i < SGAIProviderCount; i++) {
+        if (i != provider && SGAIBrainOf(i) == picked && SGAISignedIn(i)) return YES;
+    }
+    return NO;
 }
 
 #pragma mark - signing in
@@ -28,13 +39,18 @@ static void signIn(SGAIProvider provider, NSString *key) {
                                                            preferredStyle:UIAlertControllerStyleAlert];
     [SGTopController() presentViewController:wait animated:YES completion:^{
         SGAISignIn(provider, key, ^(BOOL kept, NSString *problem) {
-            // Signed in to be used: it reads the messages from now on.
-            if (kept) SGSetInt(SGKeyAIBrain, SGAIBrainOf(provider));
+            // Signed in to be used: it reads the messages from now on. OpenRouter leaves that to one that already does.
+            BOOL spare = provider == SGAIProviderOpenRouter && otherInUse(provider);
+            if (kept && !spare) SGSetInt(SGKeyAIBrain, SGAIBrainOf(provider));
+            if (kept) [NSNotificationCenter.defaultCenter postNotificationName:SGAIAccountsDidChangeNotification object:nil];
             [wait dismissViewControllerAnimated:YES completion:^{
                 if (!kept) {
                     tell(@"Not signed in", problem);
                 } else if (problem) {
                     tell(@"Key saved", [problem stringByAppendingString:@" The models are fetched as soon as it answers."]);
+                } else if (provider == SGAIProviderOpenRouter) {
+                    tell(@"Signed in to OpenRouter", spare ? @"It answers whenever the AI you use now fails, with a free model it picks by itself."
+                                                           : @"Taurus AI now uses its free models and picks one by itself for each message.");
                 } else {
                     tell([@"Signed in to " stringByAppendingString:name],
                          [NSString stringWithFormat:@"%lu models found. Taurus AI takes %@ for simple messages and %@ for harder ones. You can pick another under Model.",
@@ -75,6 +91,13 @@ static void askForKey(SGAIProvider provider) {
     [alert addAction:save];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [SGTopController() presentViewController:alert animated:YES completion:nil];
+}
+
+static void signInFree(void) {
+    SGAIOpenRouterSignIn(^(NSString *key, NSString *problem) {
+        if (key) signIn(SGAIProviderOpenRouter, key);
+        else if (problem) tell(@"Not signed in", problem);
+    });
 }
 
 static void askToSignOut(SGAIProvider provider) {
@@ -131,11 +154,12 @@ static UIViewController *modelsPage(SGAIProvider provider) {
         }, ^{ SGAIPickModel(provider, identifier); });
     };
     NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
-    for (SGAIModelInfo *model in SGAIModels(provider)) [rows addObject:choice(model.name, [model.name isEqualToString:model.identifier] ? nil : model.identifier, model.identifier)];
-    SGModRow *automatic = choice(@"Automatic", [NSString stringWithFormat:@"%@ for simple messages, %@ for harder ones", modelNamed(provider, NO) ?: @"A small model", modelNamed(provider, YES) ?: @"a large one"], nil);
+    for (SGAIModelInfo *model in SGAIModels(provider)) if (![model.identifier isEqualToString:SGAIFreeModel]) [rows addObject:choice(model.name, [model.name isEqualToString:model.identifier] ? nil : model.identifier, model.identifier)];
+    BOOL free = provider == SGAIProviderOpenRouter;
+    SGModRow *automatic = choice(@"Automatic", free ? @"OpenRouter picks a free model for each message" : [NSString stringWithFormat:@"%@ for simple messages, %@ for harder ones", modelNamed(provider, NO) ?: @"A small model", modelNamed(provider, YES) ?: @"a large one"], nil);
     return page(@"Model", nil, @[
-        SGNotedSection(nil, @[automatic], @"A harder message is a question, a long sentence, or one with several wishes at once, like \"German rap from the 2010s without Capital Bra\"."),
-        SGNotedSection(@"Your models", rows, @"What this key may use, as the company lists it. A large model costs more per message."),
+        SGNotedSection(nil, @[automatic], free ? @"The one to take: a free model can be busy or gone, and then another one answers." : @"A harder message is a question, a long sentence, or one with several wishes at once, like \"German rap from the 2010s without Capital Bra\"."),
+        SGNotedSection(free ? @"Free models" : @"Your models", rows, free ? @"When the one you pick does not answer, Automatic takes over." : @"What this key may use, as the company lists it. A large model costs more per message."),
     ], NSNotFound);
 }
 
@@ -144,12 +168,14 @@ static UIViewController *accountPage(SGAIProvider provider) {
     BOOL (^signedIn)(void) = ^BOOL { return SGAISignedIn(provider); };
     BOOL (^signedOut)(void) = ^BOOL { return !SGAISignedIn(provider); };
     __block __weak SGAIAccountsPageController *weakPage;
+    SGModRow *login = SGActionRow(@"Sign in for free", @"Opens OpenRouter. The key comes by itself", ^{ signInFree(); });
+    login.visible = ^BOOL { return provider == SGAIProviderOpenRouter && !SGAISignedIn(provider); };
 
     SGModRow *get = SGActionRow(@"Get a key", [NSString stringWithFormat:@"Opens %@ in Safari. Make a key, copy it and come back", SGAIProviderKeyPage(provider).host], ^{
         weakPage.awaitsKey = YES;
         [UIApplication.sharedApplication openURL:SGAIProviderKeyPage(provider) options:@{} completionHandler:nil];
     });
-    get.visible = signedOut;
+    get.visible = ^BOOL { return provider != SGAIProviderOpenRouter && !SGAISignedIn(provider); };
     SGModRow *enter = SGActionRow(@"Enter a key", @"If you have one already", ^{ askForKey(provider); });
     enter.visible = signedOut;
 
@@ -173,7 +199,7 @@ static UIViewController *accountPage(SGAIProvider provider) {
     leave.visible = signedIn;
 
     SGAIAccountsPageController *made = page(name, nil, @[
-        SGNotedSection(nil, @[SGWithSymbol(get, @"safari"), SGWithSymbol(enter, @"key"), failed, SGWithSymbol(use, @"brain"), SGWithSymbol(model, @"cpu"), SGWithSymbol(manage, @"key"), SGWithSymbol(leave, @"rectangle.portrait.and.arrow.right")],
+        SGNotedSection(nil, @[SGWithSymbol(login, @"person.crop.circle.badge.checkmark"), SGWithSymbol(get, @"safari"), SGWithSymbol(enter, @"key"), failed, SGWithSymbol(use, @"brain"), SGWithSymbol(model, @"cpu"), SGWithSymbol(manage, @"key"), SGWithSymbol(leave, @"rectangle.portrait.and.arrow.right")],
                        SGAIProviderKeyNote(provider)),
     ], provider);
     weakPage = made;
@@ -182,12 +208,15 @@ static UIViewController *accountPage(SGAIProvider provider) {
 
 UIViewController *SGAIAccountsPage(void) {
     NSMutableArray<SGModRow *> *rows = [NSMutableArray array];
-    NSArray<NSString *> *symbols = @[@"bubble.left.and.bubble.right", @"asterisk", @"sparkle", @"bolt"];
-    for (NSInteger i = 0; i < SGAIProviderCount; i++) {
+    NSArray<NSString *> *symbols = @[@"bubble.left.and.bubble.right", @"asterisk", @"sparkle", @"bolt", @"gift"];
+    // The free one first.
+    for (NSNumber *each in @[@(SGAIProviderOpenRouter), @(SGAIProviderChatGPT), @(SGAIProviderClaude), @(SGAIProviderGemini), @(SGAIProviderGrok)]) {
+        NSInteger i = each.integerValue;
         SGModRow *row = SGPageRow(SGAIProviderName(i), ^UIViewController *{ return accountPage(i); });
         row.value = ^NSString *{ return !SGAISignedIn(i) ? @"Off" : SGInt(SGKeyAIBrain, SGAIBrainAutomatic) == SGAIBrainOf(i) ? @"In use" : @"Signed in"; };
+        if (i == SGAIProviderOpenRouter) row.subtitle = @"Free, about 50 messages a day";
         [rows addObject:SGWithSymbol(row, symbols[(NSUInteger)i])];
     }
     return page(SGAIAccountsTitle(), nil, @[SGNotedSection(nil, rows, @"With an account of yours a large language model reads what you type, and can answer questions too. "
-                                                                      @"What you type then goes to that company. The songs still come from Spotify, and without an account Taurus AI works as before.")], NSNotFound);
+                                                                      @"What you type then goes to that company. The songs still come from Spotify, and without an account Taurus AI works as before. Signed in to OpenRouter too, it answers whenever the one you use fails.")], NSNotFound);
 }

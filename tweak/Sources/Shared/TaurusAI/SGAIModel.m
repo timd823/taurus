@@ -6,7 +6,8 @@
 #import "SGAIThought.h"
 
 SGAIBrain SGAIBrainOf(SGAIProvider provider) {
-    return provider == SGAIProviderChatGPT ? SGAIBrainChatGPT : provider == SGAIProviderClaude ? SGAIBrainClaude : provider == SGAIProviderGrok ? SGAIBrainGrok : SGAIBrainGemini;
+    return provider == SGAIProviderChatGPT ? SGAIBrainChatGPT : provider == SGAIProviderClaude ? SGAIBrainClaude : provider == SGAIProviderGrok ? SGAIBrainGrok
+        : provider == SGAIProviderOpenRouter ? SGAIBrainOpenRouter : SGAIBrainGemini;
 }
 
 // NSNotFound for a brain that is no company's.
@@ -20,7 +21,7 @@ static NSInteger providerOf(SGAIBrain brain) {
 static SGAIBrain brain(BOOL german) {
     NSInteger picked = SGInt(SGKeyAIBrain, SGAIBrainAutomatic);
     NSInteger provider = providerOf(picked);
-    if (provider != NSNotFound) return SGAISignedIn(provider) ? picked : SGAIBrainBuiltIn;
+    if (provider != NSNotFound) return SGAISignedIn(provider) ? picked : SGAISignedIn(SGAIProviderOpenRouter) ? SGAIBrainOpenRouter : SGAIBrainBuiltIn;
     if (picked == SGAIBrainAutomatic && [SGOnDeviceMusic available:german ? @"de" : @"en"]) return SGAIBrainAutomatic;
     return SGAIBrainBuiltIn;
 }
@@ -34,8 +35,11 @@ NSString *SGAIBrainName(void) {
 
 // A company's model may be asked a second time, by a smaller one (SGAIAsk).
 NSTimeInterval SGAIPatience(NSString *message, SGAIWish *wish) {
-    if (providerOf(brain(wish.german)) == NSNotFound) return 9;
-    return SGAINeedsLargeModel(message, wish) ? 28 : 14;
+    NSInteger provider = providerOf(brain(wish.german));
+    if (provider == NSNotFound) return 9;
+    if (provider == SGAIProviderOpenRouter) return 30;
+    // OpenRouter steps in for one that fails.
+    return (SGAINeedsLargeModel(message, wish) ? 28 : 14) + (SGAISignedIn(SGAIProviderOpenRouter) ? 16 : 0);
 }
 
 void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *better)) {
@@ -59,13 +63,14 @@ void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(S
 #pragma mark - the page
 
 UIViewController *SGAISettingsPage(void) {
-    SGModRow *reads = SGChoiceRow(@"Reads your messages", nil, SGKeyAIBrain, @[@"Automatic", @"Built in", @"Gemini", @"ChatGPT", @"Claude", @"Grok"], SGAIBrainAutomatic);
+    SGModRow *reads = SGChoiceRow(@"Reads your messages", nil, SGKeyAIBrain, @[@"Automatic", @"Built in", @"Gemini", @"ChatGPT", @"Claude", @"Grok", @"OpenRouter"], SGAIBrainAutomatic);
     reads.choiceNotes = @[@"Apple Intelligence if this iPhone has it, else the built-in one. Nothing you type goes to an AI company.",
                           @"Taurus' own rules, on every iPhone",
                           @"Once you are signed in. What you type in the chat is sent to Google.",
                           @"Once you are signed in. What you type in the chat is sent to OpenAI.",
                           @"Once you are signed in. What you type in the chat is sent to Anthropic.",
-                          @"Once you are signed in. What you type in the chat is sent to xAI."];
+                          @"Once you are signed in. What you type in the chat is sent to xAI.",
+                          @"Free models, once you are signed in. What you type in the chat is sent to OpenRouter and whoever runs the model."];
     reads.choiceFooter = @"The songs always come from Spotify's own playlists and data, whichever reads your message.";
     SGModRow *now = SGStatRow(@"In use now", ^NSString *{ return SGAIBrainName(); });
     SGModRow *accounts = SGPageRow(SGAIAccountsTitle(), ^UIViewController *{ return SGAIAccountsPage(); });

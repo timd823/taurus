@@ -474,14 +474,17 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
   (`SGSpclientHeaders`), as proved in the binary: search, playlist, playlist extender, extended metadata and the mix that
   belongs to a seed; the web API's search is the fallback. A song is shown only if one of these returned it.
 - A language model is an extra. On iOS 26 with Apple Intelligence `OnDeviceMusic.swift` thinks up better searches, on the
-  phone. Signed in to ChatGPT, Claude, Gemini or Grok, and only when that one is picked, the message goes to that company (`SGAIThought`).
+  phone. Signed in to ChatGPT, Claude, Gemini, Grok or OpenRouter, and only when that one is picked, the message goes to that company (`SGAIThought`).
   Whatever any of them names is looked up on Spotify before it is shown, and when they fail the chat answers without them.
-- "Sign in with another AI" (`SGAIAccountsPage`, German on a German iPhone) takes an API key per company: none of the four lets an
+- "Sign in with another AI" (`SGAIAccountsPage`, German on a German iPhone) takes an API key per company: none but OpenRouter lets an
   app like this one use a chat plan's own login. "Get a key" opens the company's page for it in Safari and asks for the key on the way
   back. A key is tried by asking for its models, then kept in the Keychain (`SGAIAccounts`); Gemini's is the lyrics translation's.
 - `SGAIProviders` holds what differs between the companies. The models come from the key's own list, fetched again after a day; their names
   sort them into small, middle and large. On Automatic, `SGAINeedsLargeModel` sends a question, a long sentence or several wishes at once
   to the newest large one and the rest to the newest small one. One that was picked by hand answers everything.
+- OpenRouter's sign-in (`SGAIOpenRouter`, OAuth with PKCE) brings its key by itself. It returns to `127.0.0.1`, where the app listens while
+  the page is open, as OpenRouter knows no app schemes. Only models that end in `:free` are offered, and `openrouter/free` is Automatic.
+  When another company's model fails and OpenRouter is signed in to, `SGAIAsk` puts the message to it.
 - The chat is kept in `Application Support/Taurus/TaurusAI.json`, 80 messages at most, and leaves the phone in no other way.
 
 `SGAIThemes`, `SGAIWish`, `SGAICatalog`, `SGAIPool`, `SGAIEngine`, `SGAIAnswer`, `SGAIThought`, `SGAIProviders`, `SGAISettings` and `SGAIChat` need Foundation alone and take the
