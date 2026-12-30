@@ -16,6 +16,14 @@
       "tintColor": "0A4B00",
       "versions": [
         {
+          "version": "2.4.0",
+          "date": "2026-12-30T05:22:17Z",
+          "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI with a free AI: under ⋯ → Settings → Sign in with another AI, pick OpenRouter and tap \"Sign in for free\". There is no key to copy, it comes by itself. About 50 requests a day are free, and no model that costs money is ever used\n• OpenRouter picks a free model by itself for each message. If that one doesn't answer, another one is tried\n• If you use ChatGPT, Claude, Gemini or Grok and it fails, OpenRouter answers in its place once you are signed in there too. Your message then goes to OpenRouter and whoever runs the free model",
+          "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.4.0-spotify-9.2.2/Taurus-2.4.0.ipa",
+          "size": 126315500,
+          "minOSVersion": "16.1"
+        },
+        {
           "version": "2.3.0",
           "date": "2026-12-30T04:43:43Z",
           "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: Grok joins ChatGPT, Claude and Gemini under ⋯ → Settings → Sign in with another AI. \"Get a key\" opens the xAI Console; xAI charges for a key by use",
@@ -200,11 +208,11 @@
           "minOSVersion": "16.1"
         }
       ],
-      "version": "2.3.0",
-      "versionDate": "2026-12-30T04:43:43Z",
-      "versionDescription": "Pre-release.\n\nFeatures\n• Taurus AI: Grok joins ChatGPT, Claude and Gemini under ⋯ → Settings → Sign in with another AI. \"Get a key\" opens the xAI Console; xAI charges for a key by use",
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.3.0-spotify-9.2.2/Taurus-2.3.0.ipa",
-      "size": 126309591,
+      "version": "2.4.0",
+      "versionDate": "2026-12-30T05:22:17Z",
+      "versionDescription": "Pre-release.\n\nFeatures\n• Taurus AI with a free AI: under ⋯ → Settings → Sign in with another AI, pick OpenRouter and tap \"Sign in for free\". There is no key to copy, it comes by itself. About 50 requests a day are free, and no model that costs money is ever used\n• OpenRouter picks a free model by itself for each message. If that one doesn't answer, another one is tried\n• If you use ChatGPT, Claude, Gemini or Grok and it fails, OpenRouter answers in its place once you are signed in there too. Your message then goes to OpenRouter and whoever runs the free model",
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.4.0-spotify-9.2.2/Taurus-2.4.0.ipa",
+      "size": 126315500,
       "appPermissions": {}
     }
   ],

@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "2.3.0",
-      "versionDate": "2026-12-30T04:43:43Z",
-      "size": 126309591,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.3.0-spotify-9.2.2/Taurus-2.3.0.ipa",
-      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: Grok joins ChatGPT, Claude and Gemini under ⋯ → Settings → Sign in with another AI. \"Get a key\" opens the xAI Console; xAI charges for a key by use",
+      "version": "2.4.0",
+      "versionDate": "2026-12-30T05:22:17Z",
+      "size": 126315500,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.4.0-spotify-9.2.2/Taurus-2.4.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI with a free AI: under ⋯ → Settings → Sign in with another AI, pick OpenRouter and tap \"Sign in for free\". There is no key to copy, it comes by itself. About 50 requests a day are free, and no model that costs money is ever used\n• OpenRouter picks a free model by itself for each message. If that one doesn't answer, another one is tried\n• If you use ChatGPT, Claude, Gemini or Grok and it fails, OpenRouter answers in its place once you are signed in there too. Your message then goes to OpenRouter and whoever runs the free model",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
