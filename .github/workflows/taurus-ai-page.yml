@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   pictures:
-    runs-on: macos-15
+    # Intel: it starts at once, where Apple silicon can stay queued until GitHub gives up. Fast enough for this.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
