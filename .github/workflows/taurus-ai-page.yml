@@ -13,8 +13,12 @@ permissions:
 
 jobs:
   pictures:
-    # Intel: it starts at once, where Apple silicon can stay queued until GitHub gives up. Fast enough for this.
-    runs-on: macos-15-intel
+    # Whichever Mac GitHub has free first; either's pictures will do.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -25,7 +29,7 @@ jobs:
       - run: harness/taurus-ai/pictures.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: pictures
+          name: pictures-${{ matrix.runner }}
           path: harness/taurus-ai/build/pictures
       - name: Small copies
         run: |
