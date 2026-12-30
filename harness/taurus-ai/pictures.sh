@@ -24,7 +24,7 @@ shot() {   # name, arguments... ; the app says when it is ready, as a simulator 
   local name=$1; shift
   rm -f "$DATA/Documents/ready"
   xcrun simctl launch --terminate-running-process "$DEVICE" com.taurus.aiharness "$@"
-  for _ in $(seq 1 120); do [ -f "$DATA/Documents/ready" ] && break; sleep 0.5; done
+  for _ in $(seq 1 240); do [ -f "$DATA/Documents/ready" ] && break; sleep 0.5; done
   [ -f "$DATA/Documents/ready" ] || echo "::warning::$name never got ready"
   xcrun simctl io "$DEVICE" screenshot --type=png "build/pictures/$name.png"
 }

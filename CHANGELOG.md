@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0 (2026-12-30)
+
+### Features
+
+* Taurus AI controls the player: write "pause", "next song", "repeat this song", "shuffle off" or "stop in 30 minutes"
+* It understands far more: several artists at once ("mix of Drake and Travis Scott"), "do you know Nina Chuba", "can you recommend something", "only 5", "put them in a playlist", and which album a song is from or how long it runs
+* 38 new themes, such as BBQ, Birthday, Date Night, Beach, Travel, Football, Motivation, Country, Punk, Acoustic, Remixes, Slowed, Disney and Bollywood
+* It answers small talk, and says how to connect a free AI when it doesn't know an answer
+
+### Bug Fixes
+
+* Taurus AI: Play, Shuffle and a tap on a song now start the music. If Spotify doesn't start one way, two others are tried, and if none works it tells you why
+
 ## 2.4.0 (2026-12-30)
 
 ### Features

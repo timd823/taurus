@@ -50,6 +50,7 @@ static const NSUInteger kKept = 80;
     NSString *_path;
     NSMutableArray<SGAIMessage *> *_messages;
     SGAIWish *_last;            // the wish the last songs came of
+    SGAIWish *_asking;          // the one being looked for
     SGAIChip *_asked;           // the chip the last message was, nil when it was typed
     BOOL _setting;              // the last answer was about the settings
     NSString *_settingAt;       // and about this one, by its identifier
@@ -152,6 +153,10 @@ static const NSUInteger kKept = 80;
 
 - (void)ask:(NSString *)text chip:(SGAIChip *)chip added:(BOOL)added {
     if (!text.length) return;
+    // "Nur deutsche", written before the songs are there, is about those.
+    BOOL looking = _engine.busy && (_asking.intent == SGAIIntentSongs || _asking.intent == SGAIIntentBy || _asking.intent == SGAIIntentLike);
+    SGAIWish *last = looking ? _asking : _last;
+    _asking = nil;
     [_engine stop];
     NSUInteger turn = ++_turn;
     _asked = chip;
@@ -162,7 +167,7 @@ static const NSUInteger kKept = 80;
         [_messages addObject:mine];
     }
     SGAITheme *theme = chip.theme ? SGAIThemeNamed(chip.theme) : nil;
-    SGAIWish *wish = theme ? SGAIWishForTheme(theme, _german) : SGAIUnderstand(text, _last, _german);
+    SGAIWish *wish = theme ? SGAIWishForTheme(theme, _german) : SGAIUnderstand(text, last, _german);
     if (!theme) _german = wish.german;
     // "Wieder aus" is about the setting just talked of, and else about the music.
     if (!theme && _setting && [self settle:text german:wish.german]) return;
@@ -174,7 +179,8 @@ static const NSUInteger kKept = 80;
     [self keep];
     [self tell];
     __weak SGAIChat *weakSelf = self;
-    [_engine answer:text wish:wish last:_last step:^(NSString *step) {
+    _asking = wish;
+    [_engine answer:text wish:wish last:last step:^(NSString *step) {
         SGAIChat *chat = weakSelf;
         if (!chat || turn != chat->_turn) return;
         chat->_step = [step copy];
