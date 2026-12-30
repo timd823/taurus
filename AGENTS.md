@@ -68,7 +68,8 @@ Rules:
   version. Before pushing app changes, bump `version.txt` and `.release-please-manifest.json` together and
   add a `CHANGELOG.md` section for it (`## X.Y.Z (date)`, which becomes the release notes); a patch bump
   for fixes (1.1.0 to 1.1.1), a minor one for many changes or features. Never rebuild under a version that
-  already has a release. A push that should not build (docs, notes) carries `[skip ci]` in its message.
+  already has a release. A push that should not build (docs, notes) carries `[skip ci]` in its message. `[no ipa]` skips only the IPA, so the
+  simulator pictures of `harness/taurus-ai/` still run.
 - The newest `CHANGELOG.md` sections are built into the app (`scripts/whats-new.py`) and shown once after each update
   (`App/About/WhatsNew.x`), so write each section for the user reading it on the phone.
 - Known traps: anything pushed onto Spotify's nav stack must conform to `SPTPageController`

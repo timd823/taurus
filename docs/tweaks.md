@@ -454,6 +454,30 @@ setting controls whether the bar merges into the compact tab while scrolling. Th
 own square glass button, sized within the available row and aligned to the mini-player card, so UIKit's
 safe-area-dependent tab-item shape cannot squash it on different devices.
 
+## Taurus AI
+
+`Shared/TaurusAI/` (its files are listed in `TaurusAI.h`), under either look: a chat for songs, opened from its own card at the
+top of Mod Settings and from its row over the settings' in Spotify's side drawer (switched off on its own settings page, behind
+the ⋯). There is no server and no key in the app, so it works for everyone who has the IPA and is signed in to Spotify:
+
+- A message is read by `SGAIWish` in German or English: the themes in it (`SGAIThemes`), what it should be like, languages, years,
+  energy, how many, what to leave out, or what to do with the songs already there ("play the third", "save the first 5").
+- `SGAIEngine` turns that into searches for playlists. `SGAIPool` weighs the songs of what it finds: one that many playlists of a
+  theme hold is what the theme is about. Spotify's own keywords, language, year and tempo of a song then sort and sift them.
+- `SGAICatalog` holds every request, all to `spclient.wg.spotify.com` with the headers of the app's own
+  (`SGSpclientHeaders`), as proved in the binary: search, playlist, playlist extender, extended metadata and the mix that
+  belongs to a seed; the web API's search is the fallback. A song is shown only if one of these returned it.
+- A language model is an extra. On iOS 26 with Apple Intelligence `OnDeviceMusic.swift` thinks up better searches, on the
+  phone. With the user's own Gemini key, and only when Gemini is picked, the message goes to Google (`SGAIThought`).
+  Whatever either names is looked up on Spotify before it is shown, and when they fail the chat answers without them.
+- The chat is kept in `Application Support/Taurus/TaurusAI.json`, 80 messages at most, and leaves the phone in no other way.
+
+`SGAIThemes`, `SGAIWish`, `SGAICatalog`, `SGAIPool`, `SGAIEngine`, `SGAIAnswer`, `SGAIThought` and `SGAIChat` need Foundation alone and take the
+world they run in (`SGAIWorld`) from outside. `harness/taurus-ai/` runs the page in the simulator with a made-up Spotify.
+
+A push whose message holds `[no ipa]` builds no IPA but still runs the workflows its files ask for, such as that harness'
+pictures; `[skip ci]` runs none.
+
 ## Adding a feature
 
 1. `make trees`, record the screen, read `trees/<screen>.txt` for the classes and frames.

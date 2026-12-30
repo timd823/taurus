@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.0 (2026-12-30)
+
+### Features
+
+* Taurus AI: a chat that finds songs for you. Open it from Spotify's side menu (tap your picture) or at the top of Mod Settings and type a theme, a mood, a song or an artist, in English or German: "white girl music", "hardtekk", "sad songs from the 2000s", "something like Blinding Lights". It answers with real songs on Spotify, never made-up ones
+* Play or shuffle what it found, add it to the queue, or save it to Saved Queues. Hold a song for More Like This, or tap + to queue it
+* Keep talking: "more", "only German ones", "harder", "without Drake", "play the third" or "save the first 5" all work on the songs it just showed
+* It works for everyone with this app, with no account besides Spotify and no key. On iPhones with Apple Intelligence it can also think along on the phone, and you can pick Google Gemini with your own key under ⋯ → Settings
+
+### Fixes
+
+* Saved Queues play in the native look too when no lyrics feature is switched on
+
 ## 1.5.2 (2026-12-29)
 
 ### Fixes

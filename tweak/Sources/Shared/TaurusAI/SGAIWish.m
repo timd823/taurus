@@ -164,7 +164,9 @@ WORDS(polite, @"bitte,mal,doch,jetzt,please,pls,now,just,einfach,halt,ok,okay,ok
                "digga,diggah,diggi,alter,mann,dude,taurus,ki,ai,eben,kurz,gerne,gern,also,ach,hmm,hm,ahm,ehm,uhm,lol,haha,xd,wohl,denn,eigentlich")
 
 // The things asked for, which say nothing about them.
-WORDS(nouns, @"song,songs,lied,lieder,liedern,musik,music,track,tracks,titel,stuck,stucke,sachen,sound,sounds,playlist,playlists,liste,list,mix,mucke,mukke,"
+WORDS(newWords, @"neu,neue,neuen,neuer,neues,neuere,neueren,neueste,neuesten,neuster,neuste,new,newer,newest,latest,recent,aktuell,aktuelle,aktuellen,aktuellere")
+WORDS(oldWords, @"alt,alte,alten,altes,alter,altere,alteren,old,older,oldest")
+WORDS(nouns, @"song,songs,ones,lied,lieder,liedern,musik,music,track,tracks,titel,stuck,stucke,sachen,sound,sounds,playlist,playlists,liste,list,mix,mucke,mukke,"
               "banger,bangers,tune,tunes,stuff,nummer,nummern")
 
 // With the nouns, every word that says nothing about the music itself.
@@ -933,13 +935,18 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
     for (SGAIToken *token in tokens) {
         if ([themeWords() containsObject:token.fold]) asksThemes = YES;
     }
+    // "Nur neue", "just the old ones": which years, of what is there already.
+    if (last && core.count == 1 && tokens.count > 1 && tokens.count <= 5 && !wish.fromYear && !wish.toYear) {
+        if ([newWords() containsObject:core.firstObject.fold]) wish.fromYear = thisYear() - 1;
+        else if ([oldWords() containsObject:core.firstObject.fold]) wish.toYear = 2009;
+    }
     BOOL options = wish.without.count || wish.withoutLanguage || wish.language || wish.fromYear || wish.toYear || wish.push || wish.known || wish.clean || wish.instrumental || wish.count;
     BOOL onlyYears = (wish.fromYear || wish.toYear) && core.count == 1;
 
     // Nothing but a change to what was asked for before: "nur deutsche", "ohne Drake", "härter", "aus den 90ern".
     // "Und jetzt was Ruhiges" starts over.
-    BOOL connects = !(tokens.count > 1 && [@[@"jetzt", @"dann", @"now", @"then"] containsObject:tokens[1].fold]) && [@[@"aber", @"und", @"nur", @"mit", @"but", @"and", @"only", @"with", @"mehr", @"more", @"plus", @"auf", @"in", @"aus", @"from", @"noch"] containsObject:tokens.firstObject.fold];
-    if (last && options && (!core.count || (onlyLanguage && (connects || tokens.count <= 2)) || (onlyYears && connects))) {
+    BOOL connects = !(tokens.count > 1 && [@[@"jetzt", @"dann", @"now", @"then"] containsObject:tokens[1].fold]) && [@[@"aber", @"und", @"nur", @"mit", @"but", @"and", @"only", @"just", @"lieber", @"rather", @"with", @"mehr", @"more", @"plus", @"auf", @"in", @"aus", @"from", @"noch"] containsObject:tokens.firstObject.fold];
+    if (last && options && (!core.count || (onlyLanguage && (connects || tokens.count <= 2)) || (onlyYears && (connects || [tokens.lastObject.fold isEqualToString:@"ones"])))) {
         SGAIWish *changed = [last copy];
         changed.picks = nil;
         changed.say = nil;
@@ -1008,7 +1015,7 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
         }
     }
     // "Neue Deutschrap Songs", "latest techno": this year's and last year's.
-    if (!wish.fromYear && !wish.toYear && core.count > 1 && [@[@"neu", @"neue", @"neuen", @"neuer", @"neues", @"neueste", @"neuesten", @"neuster", @"new", @"newest", @"latest", @"aktuell", @"aktuelle", @"aktuellen"] containsObject:core.firstObject.fold]) {
+    if (!wish.fromYear && !wish.toYear && core.count > 1 && [newWords() containsObject:core.firstObject.fold]) {
         wish.fromYear = thisYear() - 1;
     }
     // "Aber mit Rap", "und auch Techno": on top of what was asked for before.
