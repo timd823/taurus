@@ -14,6 +14,7 @@ static const NSUInteger kSongs = 20, kMostSongs = 60;
 @property (nonatomic, strong) SGAIPool *pool;
 @property (nonatomic, strong) NSMutableArray<SGAIHit *> *playlists, *tracks, *artists;   // what the search found
 @property (nonatomic, strong) NSMutableSet<NSString *> *read;                              // the playlists read
+@property (nonatomic, strong) NSMutableArray<NSString *> *sure;                             // URIs of the theme's own songs, not gone out from yet
 @property (nonatomic, strong) SGAISong *lead;                  // asked for by its name: stands first
 @property (nonatomic, copy) NSSet<NSString *> *only;           // the artists asked for, folded
 @property (nonatomic) BOOL more, again, over, reached, signedOut;
@@ -28,6 +29,7 @@ static const NSUInteger kSongs = 20, kMostSongs = 60;
         _tracks = [NSMutableArray array];
         _artists = [NSMutableArray array];
         _read = [NSMutableSet set];
+        _sure = [NSMutableArray array];
     }
     return self;
 }
@@ -203,7 +205,7 @@ static void sortInto(SGAIRun *run, NSArray<SGAIHit *> *hits) {
     run.step = step;
     run.done = done;
     _run = run;
-    BOOL free = wish.intent == SGAIIntentSongs || wish.intent == SGAIIntentLike || wish.intent == SGAIIntentBy || wish.intent == SGAIIntentUnclear;
+    BOOL free = wish.intent == SGAIIntentSongs || wish.intent == SGAIIntentLike || wish.intent == SGAIIntentBy || wish.intent == SGAIIntentUnclear || wish.intent == SGAIIntentQuestion;
     // A theme by its name and a change to the last wish need no reading between the lines.
     if (!_world.think || !free || [wish isTheme] || wish.likePlaying || !message.length || (wish.refines && wish.intent != SGAIIntentUnclear)) {
         [self run:run last:last];
@@ -302,6 +304,21 @@ static void sortInto(SGAIRun *run, NSArray<SGAIHit *> *hits) {
             // The chat knows the last songs, and which one is the last of them.
             answer.place = wish.place;
             [self finish:run with:answer];
+            return;
+        }
+        case SGAIIntentQuestion: {
+            NSString *asked = [wish.text stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" ?!."]];
+            NSMutableArray<SGAIChip *> *chips = [NSMutableArray array];
+            // With "songs" in it, it is looked for.
+            if (asked.length && asked.length <= 40) [chips addObject:[SGAIChip chip:wish.german ? @"Songs dazu suchen" : @"Look for songs" says:[(wish.german ? @"Songs zu " : @"songs for ") stringByAppendingString:asked] symbol:@"magnifyingglass"]];
+            if (_world.settings) [chips addObject:SGAISettingsChip(wish.german)];
+            [chips addObjectsFromArray:[self themes:4]];
+            [self say:SGAISayTalk(wish, self.seed) chips:chips for:run];
+            return;
+        }
+        case SGAIIntentHelp: {
+            NSArray<SGAIChip *> *chips = [self themes:5];
+            [self say:SGAISayTalk(wish, self.seed) chips:_world.settings ? [chips arrayByAddingObject:SGAISettingsChip(wish.german)] : chips for:run];
             return;
         }
         case SGAIIntentThanks: [self say:SGAISayTalk(wish, self.seed) chips:nil for:run]; return;
@@ -442,23 +459,30 @@ static NSArray<NSString *> *searchesFor(SGAIWish *wish) {
     NSString *name = with([wish isTheme] ? wish.themes.firstObject.name : wish.text, wish);
     for (NSString *words in searchesFor(wish)) [jobs addObject:[self playlistsFor:words in:run]];
     [jobs addObject:[self extend:name like:nil in:run weight:0.8]];
+    // Songs that are the theme beyond doubt, others each time: what Spotify would put next to them is read as well.
+    NSArray<NSString *> *known = [wish isTheme] || [wish.themes.firstObject.aliases containsObject:wish.core] ? wish.themes.firstObject.songs : nil;
+    if (known.count && !wish.push && !wish.language && !wish.fromYear && !wish.toYear) {
+        NSUInteger start = self.seed % known.count;
+        for (NSUInteger i = 0; i < MIN((NSUInteger)4, known.count); i++) [jobs addObject:[self pick:known[(start + i * 3) % known.count] in:run into:run.sure weight:0.8]];
+    }
     // Songs and artists by these words: a name typed alone is one, and a theme such as Hardtekk is in many a title.
     [jobs addObject:[self search:wish.text.length ? wish.text : name kinds:@[@"track", @"artist"] limit:20 for:run found:^(NSArray<SGAIHit *> *hits) { sortInto(run, hits); }]];
     for (NSString *pick in wish.picks) {
         if (jobs.count > 20) break;
-        [jobs addObject:[self pick:pick in:run]];
+        [jobs addObject:[self pick:pick in:run into:nil weight:1.4]];
     }
     [self together:jobs within:kSearching then:^{ [self sift:run]; }];
 }
 
 // A song a language model thought of: only when Spotify has one of that name.
-- (SGAIJob)pick:(NSString *)pick in:(SGAIRun *)run {
+- (SGAIJob)pick:(NSString *)pick in:(SGAIRun *)run into:(NSMutableArray<NSString *> *)found weight:(double)weight {
     return [self search:pick kinds:@[@"track"] limit:3 for:run found:^(NSArray<SGAIHit *> *hits) {
         NSString *wanted = [NSString stringWithFormat:@" %@ ", SGAIFold(pick)];
         for (SGAIHit *hit in hits) {
             NSString *title = [hit.song.sameness componentsSeparatedByString:@"|"].firstObject;
             if (!title.length || [wanted rangeOfString:[NSString stringWithFormat:@" %@ ", title]].location == NSNotFound) continue;
-            [run.pool addSongs:@[hit.song] weight:1.4];
+            [run.pool addSongs:@[hit.song] weight:weight];
+            [found addObject:hit.song.uri];
             break;
         }
     }];
@@ -572,6 +596,10 @@ static SGAIHit *artistNamed(NSArray<SGAIHit *> *artists, NSString *words) {
     for (SGAIHit *hit in worth) {
         [self log:@"reads \"%@\" (%ld songs, %ld followers)", hit.name ?: @"", (long)hit.count, (long)hit.followers];
         [jobs addObject:[self read:hit.uri in:run weight:MAX(0.15, SGAIPlaylistWeight(hit, place++, run.wish))]];
+    }
+    if (run.sure.count) {
+        [jobs addObject:[self extend:nil like:run.sure.copy in:run weight:1.6]];
+        [run.sure removeAllObjects];
     }
     [self together:jobs within:kReading then:^{ if (!run.over) then(); }];
 }

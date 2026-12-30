@@ -464,6 +464,12 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
   energy, how many, what to leave out, or what to do with the songs already there ("play the third", "save the first 5").
 - `SGAIEngine` turns that into searches for playlists. `SGAIPool` weighs the songs of what it finds: one that many playlists of a
   theme hold is what the theme is about. Spotify's own keywords, language, year and tempo of a song then sort and sift them.
+- A theme that is a feeling (Night Drive, Sad, Sleep...) also has `against`: keywords that say a song misses it. Party hits are in
+  playlists of every name, so how many hold a song says little there. Some also name a few `songs` to go out from.
+- `SGAISettings` answers a message about the settings before any song is looked for. `App/AISettings.m` reads the switches,
+  choices and pages off Mod Settings, so a new `SGModPage` row is in the chat by itself; flag rows are left out, and the pages in
+  `onlyOpened` are only opened. German words for the English titles are in the table in `SGAISettings.m`. What is in doubt is
+  asked back, never switched.
 - `SGAICatalog` holds every request, all to `spclient.wg.spotify.com` with the headers of the app's own
   (`SGSpclientHeaders`), as proved in the binary: search, playlist, playlist extender, extended metadata and the mix that
   belongs to a seed; the web API's search is the fallback. A song is shown only if one of these returned it.
@@ -472,7 +478,7 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
   Whatever either names is looked up on Spotify before it is shown, and when they fail the chat answers without them.
 - The chat is kept in `Application Support/Taurus/TaurusAI.json`, 80 messages at most, and leaves the phone in no other way.
 
-`SGAIThemes`, `SGAIWish`, `SGAICatalog`, `SGAIPool`, `SGAIEngine`, `SGAIAnswer`, `SGAIThought` and `SGAIChat` need Foundation alone and take the
+`SGAIThemes`, `SGAIWish`, `SGAICatalog`, `SGAIPool`, `SGAIEngine`, `SGAIAnswer`, `SGAIThought`, `SGAISettings` and `SGAIChat` need Foundation alone and take the
 world they run in (`SGAIWorld`) from outside. `harness/taurus-ai/` runs the page in the simulator with a made-up Spotify.
 
 A push whose message holds `[no ipa]` builds no IPA but still runs the workflows its files ask for, such as that harness'

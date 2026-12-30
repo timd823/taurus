@@ -24,6 +24,7 @@ SGModRow *SGSwitchRow(NSString *title, NSString *subtitle, NSString *key) {
 SGModRow *SGHideRow(NSString *title, NSString *subtitle, NSString *key) {
     SGModRow *row = SGSwitchRow(title, subtitle, key);
     row.defaultOn = NO;
+    row.hides = YES;
     return row;
 }
 
@@ -169,6 +170,11 @@ SGModRow *SGChoiceRow(NSString *title, NSString *subtitle, NSString *key, NSArra
         return index >= 0 && index < (NSInteger)choices.count ? choices[(NSUInteger)index] : choices.firstObject;
     };
     __weak SGModRow *weakRow = row;
+    row.choiceNames = choices;
+    row.choose = ^(NSInteger index) {
+        SGSetInt(key, index);
+        if (weakRow.chosen) weakRow.chosen(index);
+    };
     row.page = ^UIViewController *{
         return [[SGChoicePage alloc] initWithTitle:title key:key choices:choices notes:weakRow.choiceNotes footer:weakRow.choiceFooter fallback:fallback chosen:weakRow.chosen];
     };
@@ -179,6 +185,8 @@ SGModRow *SGMenuRow(NSString *title, NSArray<NSString *> *choices, NSString *(^v
     SGModRow *row = [SGModRow new];
     row.title = title;
     row.value = value;
+    row.choiceNames = choices;
+    row.choose = chosen;
     row.action = ^{
         NSString *shown = value ? value() : nil;
         UIAlertController *menu = [UIAlertController alertControllerWithTitle:title message:nil preferredStyle:UIAlertControllerStyleActionSheet];
@@ -454,6 +462,7 @@ static void showProgress(UITableViewCell *cell, SGModRow *row, BOOL animated) {
     if (!(self = [super initWithStyle:UITableViewStyleInsetGrouped])) return nil;
     self.title = title;
     _sections = sections;
+    _notes = [NSString stringWithFormat:@"%@\n%@", intro ?: @"", footer ?: @""];
     _shown = [self rowsToShow];
     _intro = intro ? SGNote(intro) : nil;
     _footer = footer ? SGNote(footer) : nil;
@@ -464,6 +473,10 @@ static void showProgress(UITableViewCell *cell, SGModRow *row, BOOL animated) {
     }
     _refreshOn = refreshOn;
     return self;
+}
+
+- (NSArray<SGModSection *> *)modSections {
+    return _sections;
 }
 
 - (NSArray<NSArray<SGModRow *> *> *)rowsToShow {

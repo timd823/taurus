@@ -13,6 +13,8 @@
 @property (nonatomic, copy) NSArray<NSString *> *searches;   // what is looked for beside the words asked with
 @property (nonatomic, copy) NSArray<NSString *> *related;    // names of other themes
 @property (nonatomic, copy) NSArray<NSString *> *words;      // folded: what Spotify's own keywords for such a song say
+@property (nonatomic, copy) NSArray<NSString *> *songs;      // "Nightcall - Kavinsky": a few that are it beyond doubt, nil for most
+@property (nonatomic, copy) NSArray<NSString *> *against;    // folded: keywords of songs that miss it, however many playlists hold them
 @property (nonatomic, copy) NSString *german, *english;      // one line each
 @end
 

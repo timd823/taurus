@@ -49,7 +49,7 @@ SGAIWish *SGAIWishWithThought(SGAIWish *wish, id thought) {
     better.searches = searches.count ? searches : nil;
     better.picks = picks.count ? picks : nil;
     better.say = say;
-    if (wish.intent == SGAIIntentUnclear && (searches.count || picks.count)) {
+    if ((wish.intent == SGAIIntentUnclear || wish.intent == SGAIIntentQuestion) && (searches.count || picks.count)) {
         better.intent = SGAIIntentSongs;
         better.text = searches.firstObject ?: name ?: wish.text;
         better.core = SGAIFold(better.text);

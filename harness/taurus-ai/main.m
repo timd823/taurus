@@ -31,8 +31,8 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
     [self.window makeKeyAndVisible];
     [self.nav pushViewController:SGTaurusAIPage() animated:NO];
 
-    // Spotify's tab bar by the name SGBarsHeight looks for, with the now playing bar's height in it.
-    Class bar = objc_allocateClassPair(UIView.class, "_TtC23NavigationUI_TabBarImpl10TabBarView", 0);
+    // Spotify's tab bar by the name the runtime gives its Swift class, which SGBarsHeight looks for, with the now playing bar's height in it.
+    Class bar = objc_allocateClassPair(UIView.class, "NavigationUI_TabBarImpl.TabBarView", 0);
     objc_registerClassPair(bar);
     CGRect bounds = self.window.bounds;
     UIView *tabs = [[bar alloc] initWithFrame:CGRectMake(0, bounds.size.height - 146, bounds.size.width, 146)];

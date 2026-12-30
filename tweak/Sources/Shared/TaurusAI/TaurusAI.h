@@ -7,6 +7,7 @@
 //     SGAICatalog.m   the requests to Spotify and the readers of what comes back
 //     SGAIPool.m      the songs of many playlists weighed against each other
 //     SGAIEngine.m    from a wish to an answer, SGAIAnswer.m its words
+//     SGAISettings.m  "Werbung aus": which setting a message means, and what to say to it
 //     SGAIChat.m      the chat, kept on the phone
 //     SGAINetwork.m   the app's side: requests as the signed-in app, the listening log, what plays
 //     SGAIPlay.m      playing, queueing and saving what it found
@@ -17,3 +18,7 @@
 #import <UIKit/UIKit.h>
 
 UIViewController *SGTaurusAIPage(void);
+
+@class SGAISetting;
+// App/ fills this in: what the chat can switch, made anew whenever it is asked for (SGAISettings.h).
+void SGTaurusAISetSettings(NSArray<SGAISetting *> *(^settings)(void));

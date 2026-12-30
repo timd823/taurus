@@ -13,7 +13,7 @@ xcrun -sdk iphonesimulator clang -target "$(uname -m)-apple-ios17.0-simulator" -
     -I"$SRC" -isysroot "$SDK" -Wall -Wno-deprecated-declarations \
     main.m stubs.m \
     "$AI"/ChatPage.m "$AI"/ChatViews.m "$AI"/SGAIAnswer.m "$AI"/SGAICatalog.m "$AI"/SGAIChat.m "$AI"/SGAIEngine.m \
-    "$AI"/SGAIModel.m "$AI"/SGAIPool.m "$AI"/SGAIThemes.m "$AI"/SGAIThought.m "$AI"/SGAIWish.m \
+    "$AI"/SGAIModel.m "$AI"/SGAIPool.m "$AI"/SGAISettings.m "$AI"/SGAIThemes.m "$AI"/SGAIThought.m "$AI"/SGAIWish.m \
     "$SRC"/Shared/AdBlock/Protobuf.m "$SRC"/Shared/Queues/SGQueueViews.m "$SRC"/Shared/Queues/SGQueueStore.m \
     "$SRC"/Settings/SGPage.m "$SRC"/Settings/SGPageStyle.m "$SRC"/Settings/SGModPage.m "$SRC"/Settings/SGGlowSwitch.m \
     "$SRC"/Core/SGLog.m "$SRC"/Core/SGPrefs.m "$SRC"/Core/SGViewTree.m "$SRC"/Core/SGFlagForce.m "$SRC"/Core/SGUIMode.m "$SRC"/Core/SGGlass.m \

@@ -31,6 +31,10 @@
 @property (nonatomic, copy) NSString *(^format)(double value);
 @property (nonatomic, copy) double (^progress)(void);
 @property (nonatomic, copy) NSNotificationName refreshOn;
+// What a choice or menu row offers and how one is picked without its page: Taurus AI's chat goes by these.
+@property (nonatomic, copy) NSArray<NSString *> *choiceNames;
+@property (nonatomic, copy) void (^choose)(NSInteger index);
+@property (nonatomic) BOOL hides;   // SGHideRow: on takes away what the title names
 // The key of a switch this row waits on: until it is on, the row is dimmed and cannot be used.
 @property (nonatomic, copy) NSString *waitsOn;
 @end
@@ -43,6 +47,8 @@
 
 @interface SGModPage : SGPage
 - (instancetype)initWithTitle:(NSString *)title intro:(NSString *)intro sections:(NSArray<SGModSection *> *)sections footer:(NSString *)footer;
+@property (nonatomic, readonly) NSArray<SGModSection *> *modSections;
+@property (nonatomic, copy) NSString *notes;   // the intro and the footer, as one text; a page that draws its own sets it
 // Re-reads every row's visible block so rows that come and go on their own appear or leave now.
 - (void)refreshVisibility;
 @end

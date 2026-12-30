@@ -51,6 +51,8 @@ static const NSUInteger kKept = 80;
     NSMutableArray<SGAIMessage *> *_messages;
     SGAIWish *_last;            // the wish the last songs came of
     SGAIChip *_asked;           // the chip the last message was, nil when it was typed
+    BOOL _setting;              // the last answer was about the settings
+    NSString *_settingAt;       // and about this one, by its identifier
     NSArray<SGAIChip *> *_openers;
     NSUInteger _turn;
 }
@@ -162,6 +164,9 @@ static const NSUInteger kKept = 80;
     SGAITheme *theme = chip.theme ? SGAIThemeNamed(chip.theme) : nil;
     SGAIWish *wish = theme ? SGAIWishForTheme(theme, _german) : SGAIUnderstand(text, _last, _german);
     if (!theme) _german = wish.german;
+    if (!theme && [self settle:text german:wish.german]) return;
+    _setting = NO;
+    _settingAt = nil;
     _step = wish.german ? @"Einen Moment …" : @"One moment…";
     [self keep];
     [self tell];
@@ -175,6 +180,20 @@ static const NSUInteger kKept = 80;
         SGAIChat *chat = weakSelf;
         if (chat && turn == chat->_turn) [chat take:answer turn:turn];
     }];
+}
+
+// A message about the settings is answered here and now. NO for any other.
+- (BOOL)settle:(NSString *)text german:(BOOL)german {
+    if (!_world.settings || !SGAIMayBeSetting(text, _setting)) return NO;
+    SGAITalk *talk = SGAITalkAbout(text, _world.settings(), _settingAt, _setting, german, _world.restart);
+    if (!talk) return NO;
+    if (_world.log) _world.log([NSString stringWithFormat:@"setting %@%@", talk.setting ?: @"-", talk.act ? @", done" : @""]);
+    _setting = YES;
+    if (talk.setting) _settingAt = talk.setting;
+    // Kept and shown first: a restart ends the app.
+    [self add:talk.text chips:talk.chips];
+    if (talk.act) talk.act();
+    return YES;
 }
 
 - (void)add:(NSString *)text chips:(NSArray<SGAIChip *> *)chips {
@@ -268,6 +287,8 @@ static const NSUInteger kKept = 80;
     [_messages removeAllObjects];
     _last = nil;
     _asked = nil;
+    _setting = NO;
+    _settingAt = nil;
     _step = nil;
     _openers = nil;
     _german = [_world.locale hasPrefix:@"de"];

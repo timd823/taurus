@@ -41,14 +41,19 @@ void SGFitNote(UITableView *table, UIView *wrapper, CGFloat top, CGFloat bottom)
     else table.tableFooterView = wrapper;
 }
 
+// The runtime gives a Swift class's name as "NavigationUI_TabBarImpl.TabBarView", never as the _TtC form that
+// NSClassFromString takes, so the tab bar is looked for by the parts both have.
+static BOOL isBar(UIView *view) {
+    NSString *name = NSStringFromClass(view.class);
+    return [name containsString:@"NowPlaying_BarPageImpl"] || ([name containsString:@"NavigationUI_TabBarImpl"] && [name hasSuffix:@"TabBarView"]);
+}
+
 CGFloat SGBarsHeight(UIView *view) {
     UIWindow *window = view.window;
     if (!window) return 0;
     __block CGFloat top = window.bounds.size.height;
     SGForEachView(window, ^(UIView *v) {
-        NSString *name = NSStringFromClass(v.class);
-        BOOL bar = [name containsString:@"NowPlaying_BarPageImpl"] || [name isEqualToString:@"_TtC23NavigationUI_TabBarImpl10TabBarView"];
-        if (!bar || v.hidden || v.alpha == 0 || v.bounds.size.height == 0) return;
+        if (v.hidden || v.alpha == 0 || v.bounds.size.height == 0 || !isBar(v)) return;
         top = MIN(top, SGFrameIn(v, window).origin.y);
     });
     return window.bounds.size.height - top;

@@ -19,6 +19,7 @@ typedef NS_ENUM(NSInteger, SGAIIntent) {
     SGAIIntentPlay, SGAIIntentShuffle, SGAIIntentSave, SGAIIntentQueue,   // what to do with the last songs
     SGAIIntentHello, SGAIIntentThanks, SGAIIntentHelp, SGAIIntentWho,
     SGAIIntentUnclear,
+    SGAIIntentQuestion,    // something asked that is not for music: "wie alt bist du?" (`text` is the question)
 };
 
 @interface SGAIWish : NSObject <NSCopying>

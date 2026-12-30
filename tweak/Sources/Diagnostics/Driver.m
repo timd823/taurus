@@ -523,7 +523,7 @@ static NSArray<UIView *> *tabItems(NSMutableArray<NSString *> *titles) {
         __block UIView *bar = nil;
         SGForEachView(window, ^(UIView *view) {
             if (bar || !isShown(view)) return;
-            if ([view isKindOfClass:UITabBar.class] || [NSStringFromClass(view.class) isEqualToString:@"_TtC23NavigationUI_TabBarImpl10TabBarView"]) bar = view;
+            if ([view isKindOfClass:UITabBar.class] || [view isKindOfClass:NSClassFromString(@"_TtC23NavigationUI_TabBarImpl10TabBarView")]) bar = view;
         });
         if (!bar) continue;
         NSMutableArray<UIView *> *items = [NSMutableArray array];

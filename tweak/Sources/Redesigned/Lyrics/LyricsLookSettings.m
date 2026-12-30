@@ -190,6 +190,7 @@ static UIButtonConfiguration *chipConfiguration(NSString *title, NSString *symbo
 
 - (instancetype)initWithTitle:(NSString *)title note:(NSString *)note sections:(NSArray<SGModSection *> *)sections {
     if (!(self = [super initWithTitle:title intro:nil sections:sections footer:nil])) return nil;
+    self.notes = note;
     _note = [UILabel new];
     _note.text = note;
     _note.font = SGSubtitleFont();

@@ -6,6 +6,7 @@
 #import <Foundation/Foundation.h>
 #import "SGAIAnswer.h"
 #import "SGAICatalog.h"
+#import "SGAISettings.h"
 #import "SGAIWish.h"
 
 // What a request came back with when it was no answer: no network or too late, and Spotify's headers never seen.
@@ -23,6 +24,9 @@ enum { SGAIStatusUnreached = 0, SGAIStatusSignedOut = -1 };
 @property (nonatomic, copy) NSDateComponents *(^now)(void);
 @property (nonatomic, copy) void (^log)(NSString *line);
 @property (nonatomic, copy) NSString *locale;
+// What the chat can switch, and what restarts Spotify; nil where there are no settings.
+@property (nonatomic, copy) NSArray<SGAISetting *> *(^settings)(void);
+@property (nonatomic, copy) void (^restart)(void);
 @end
 
 @interface SGAIEngine : NSObject

@@ -1,7 +1,14 @@
 #import <UIKit/UIKit.h>
 
+@class SGModSection;
+
 #define SGKeySidebarBadgeText @"spotifyglass.sidebarBadgeText"
 extern NSNotificationName const SGSidebarBadgeTextDidChangeNotification;
+
+// What the root of Mod Settings lists.
+NSArray<SGModSection *> *SGModSettingsSections(void);
+// Hands Taurus AI every switch and choice on the pages, so its chat can change them.
+void SGInstallAISettings(void);
 
 // Redesigned UI, the one switch between the two looks, and what its ⓘ reads out.
 void SGSetRedesignedUI(BOOL on);

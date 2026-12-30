@@ -208,9 +208,7 @@ static UIViewController *miscSettingsPage(void) {
     return [[SGModPage alloc] initWithTitle:@"Misc" intro:SGRestartNote sections:@[banners] footer:nil];
 }
 
-static UIViewController *modSettingsPage(void) {
-    // Opening the page is the only thing that asks; the cache keeps it to once every six hours.
-    SGCheckForUpdate();
+NSArray<SGModSection *> *SGModSettingsSections(void) {
     NSMutableArray<SGModSection *> *sections = [NSMutableArray array];
     SGModRow *signing = SGSigningWarningRow();
     if (signing) signing.visible = ^BOOL { return !SGFlag(SGKeyHideSigningWarning, NO); };
@@ -311,7 +309,13 @@ static UIViewController *modSettingsPage(void) {
             mod,
         ]),
     ]];
-    return [[SGTaurusSettingsPage alloc] initWithSections:sections];
+    return sections;
+}
+
+static UIViewController *modSettingsPage(void) {
+    // Opening the page is the only thing that asks; the cache keeps it to once every six hours.
+    SGCheckForUpdate();
+    return [[SGTaurusSettingsPage alloc] initWithSections:SGModSettingsSections()];
 }
 
 #pragma mark - row in the settings list
@@ -637,5 +641,6 @@ static void updatePlanBadge(UIView *root) {
     }];
     SGRequireClasses(@[@"_TtC21Settings_PlatformImpl26SettingsListViewController", @"_TtC23SideDrawer_ListPageImpl18ListViewController"]);
     SGRegisterPages();
+    SGInstallAISettings();
     SGCheckSigningOnce();
 }

@@ -37,3 +37,4 @@ shot 6-all de "say=hardtekk" all "scroll=500"
 shot 7-english en "say=what can you do"
 shot 8-offline de offline "say=white girl music"
 shot 9-settings de settings
+shot 10-change de "say=Kannst du auch Einstellungen ändern?" "say=Werbung aus"

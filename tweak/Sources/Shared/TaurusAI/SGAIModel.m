@@ -23,7 +23,7 @@ NSString *SGAIBrainName(void) {
 void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *better)) {
     SGAIBrain reader = brain(wish.german);
     // The small model on the phone helps where the rules know no theme, and is not asked what songs there are.
-    BOOL open = !wish.themes.count && (wish.intent == SGAIIntentSongs || wish.intent == SGAIIntentUnclear);
+    BOOL open = !wish.themes.count && (wish.intent == SGAIIntentSongs || wish.intent == SGAIIntentUnclear);   // it finds searches, and answers no question
     if (reader == SGAIBrainGemini) {
         SGGeminiAsk(SGAIThoughtPrompt(message, wish, last), SGAIThoughtSchema(), ^(id json, NSString *problem) {
             if (problem) SGLog(@"taurus ai: %@", problem);

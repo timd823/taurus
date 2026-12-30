@@ -10,6 +10,7 @@
 #import "Shared/TaurusAI/SGAIChat.h"
 #import "Shared/TaurusAI/SGAIModel.h"
 #import "Shared/TaurusAI/SGAIPlay.h"
+#import "Shared/TaurusAI/SGAISettings.h"
 
 static BOOL has(NSString *argument) {
     return [NSProcessInfo.processInfo.arguments containsObject:argument];
@@ -28,6 +29,33 @@ static NSData *songsFor(NSURLRequest *request) {
                            @"album": @{@"name": @"Album"}}];
     }
     return [NSJSONSerialization dataWithJSONObject:@{@"recommendedTracks": songs} options:0 error:nil];
+}
+
+// A few rows as App/AISettings.m reads them off Mod Settings.
+static NSArray<SGAISetting *> *someSettings(void) {
+    static NSMutableSet<NSString *> *on;
+    if (!on) on = [NSMutableSet set];
+    NSMutableArray<SGAISetting *> *all = [NSMutableArray array];
+    for (NSString *page in @[@"Appearance", @"Player", @"Lyrics", @"Premium, ads & privacy", @"AutoMix", @"Skip Silence", @"CarPlay"]) {
+        SGAISetting *setting = [SGAISetting new];
+        setting.kind = SGAISettingPage;
+        setting.title = setting.page = page;
+        setting.identifier = [@"page/" stringByAppendingString:page];
+        setting.open = ^{};
+        [all addObject:setting];
+    }
+    for (NSArray<NSString *> *row in @[@[@"Premium, ads & privacy", @"Hide ads"], @[@"AutoMix", @"AutoMix"], @[@"Lyrics", @"Lock screen lyrics"], @[@"Lyrics", @"Romanized lyrics"]]) {
+        SGAISetting *setting = [SGAISetting new];
+        setting.page = row[0];
+        setting.title = row[1];
+        setting.identifier = [row componentsJoinedByString:@"/"];
+        setting.restart = SGAIRestartNeeded;
+        setting.isOn = ^BOOL { return [on containsObject:row[1]]; };
+        setting.turn = ^(BOOL turned) { turned ? [on addObject:row[1]] : [on removeObject:row[1]]; };
+        setting.open = ^{};
+        [all addObject:setting];
+    }
+    return all;
 }
 
 SGAIChat *SGAISharedChat(void) {
@@ -50,6 +78,8 @@ SGAIChat *SGAISharedChat(void) {
         return now;
     };
     world.log = ^(NSString *line) { NSLog(@"[harness] %@", line); };
+    world.settings = ^{ return someSettings(); };
+    world.restart = ^{ NSLog(@"[harness] restart"); };
     chat = [[SGAIChat alloc] initWithWorld:world path:nil];
     return chat;
 }

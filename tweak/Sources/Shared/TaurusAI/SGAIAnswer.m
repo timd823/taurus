@@ -213,15 +213,22 @@ NSString *SGAISayTalk(SGAIWish *wish, uint32_t seed) {
               @"• ein Thema: „hardtekk“, „white girl music“, „traurige deutsche Lieder“\n"
               @"• ähnliche Musik: „Songs wie Blinding Lights“\n"
               @"• genauer: „nur deutsche“, „ohne Rap“, „aus den 90ern“, „härter“, „mehr davon“\n"
-              @"• abspielen: „spiel den dritten“, „alles in die Warteschlange“, „speichern“"
+              @"• abspielen: „spiel den dritten“, „alles in die Warteschlange“, „speichern“\n"
+              @"• Einstellungen: „Werbung aus“, „AutoMix einschalten“, „öffne Lyrics“"
             : @"Tell me what you want to hear and I look for real songs on Spotify:\n"
               @"• a theme: “hardtekk”, “white girl music”, “sad songs”\n"
               @"• something similar: “songs like Blinding Lights”\n"
               @"• more exactly: “only German”, “no rap”, “from the 90s”, “harder”, “more”\n"
-              @"• to play: “play the third”, “add them to the queue”, “save”";
+              @"• to play: “play the third”, “add them to the queue”, “save”\n"
+              @"• settings: “ads off”, “turn on AutoMix”, “open Lyrics”";
         case SGAIIntentWho: return german
             ? @"Ich bin Taurus AI und kenne mich mit Musik aus. Du sagst mir ein Thema oder eine Stimmung, ich lese dazu Spotifys Playlists und suche die Songs raus, die am besten passen. Dein Chat bleibt auf deinem iPhone."
             : @"I'm Taurus AI and I know my way around music. You give me a theme or a mood, I read Spotify's playlists on it and pick the songs that fit best. Your chat stays on your iPhone.";
+        case SGAIIntentQuestion: return pick(german
+            ? @[@"Da bin ich überfragt. Ich kenne mich mit Musik aus und kann die Einstellungen von Taurus ändern. Soll ich nach Songs dazu suchen?",
+                @"Das kann ich dir nicht beantworten, bei Musik und den Einstellungen von Taurus helfe ich dir aber gern."]
+            : @[@"I can't answer that one. I know music, and I can change Taurus' settings. Shall I look for songs about it?",
+                @"That one is beyond me, but I'm glad to help with music and with Taurus' settings."], seed);
         default: return german ? @"Das hab ich nicht ganz verstanden. Nenn mir ein Thema, eine Stimmung, einen Künstler oder einen Song." : @"I didn't quite get that. Give me a theme, a mood, an artist or a song.";
     }
 }

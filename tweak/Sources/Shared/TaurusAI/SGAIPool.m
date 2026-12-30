@@ -41,6 +41,19 @@ static NSArray<NSString *> *languageWords(SGAIWish *wish) {
     return words;
 }
 
+// Keywords that say a song misses the feeling asked for, less those another of the themes is about: "sad techno".
+static NSArray<NSString *> *againstWords(SGAIWish *wish) {
+    NSMutableArray<NSString *> *against = [NSMutableArray array];
+    for (SGAITheme *theme in wish.themes) {
+        for (NSString *word in theme.against) {
+            BOOL asked = holds(wish.core, word) || (wish.push > 0 && [@[@"energetic", @"workout", @"club", @"party"] containsObject:word]);
+            for (SGAITheme *other in wish.themes) asked |= other != theme && !other.against.count && (holdsAny(word, other.words) || holds(SGAIFold(other.name), word) || [other.words containsObject:word]);
+            if (!asked && ![against containsObject:word]) [against addObject:word];
+        }
+    }
+    return against;
+}
+
 #pragma mark - playlists
 
 double SGAIPlaylistWeight(SGAIHit *hit, NSUInteger place, SGAIWish *wish) {
@@ -85,6 +98,8 @@ double SGAIPlaylistWeight(SGAIHit *hit, NSUInteger place, SGAIWish *wish) {
     for (NSString *word in wish.without) {
         if (holds(name, word)) match *= 0.15;
     }
+    // "Night Drive Party Hits" is somebody's party.
+    if (holdsAny(name, againstWords(wish))) match *= 0.4;
     // A million followers is as good as it gets; most playlists of a theme have a few hundred, some say nothing.
     double followed = hit.followers > 0 ? 0.65 + 0.35 * MIN(1, log10(1 + (double)hit.followers) / 6) : 0.75;
     // A playlist of three songs says little, one of a thousand is somebody's everything.
@@ -418,6 +433,7 @@ static NSUInteger hitsIn(SGAISong *song, NSArray<NSString *> *words) {
         mostNamed = MAX(mostNamed, named[i]);
     }
 
+    NSArray<NSString *> *against = againstWords(_wish);
     double middle = [self middleTempo:entries];
     [entries enumerateObjectsUsingBlock:^(SGAIEntry *entry, NSUInteger i, BOOL *stop) {
         SGAISong *song = entry.song;
@@ -426,6 +442,12 @@ static NSUInteger hitsIn(SGAISong *song, NSArray<NSString *> *words) {
         if (song.keywords.count) {
             if (mostTypical > 0) score *= 0.65 + 0.5 * typical[i] / mostTypical;
             if (mostNamed > 0) score *= 0.75 + 0.45 * MIN(1, named[i] / mostNamed);
+            // A hit is in playlists of any name, so for a feeling its own keywords count for more than how many hold it.
+            if (against.count) {
+                NSUInteger misses = MIN(3, hitsIn(song, against));
+                if (named[i] < 0.4) score *= misses ? 0.15 : 0.6;
+                else if (misses) score *= named[i] >= misses ? 0.8 : 0.45;
+            }
         }
         double year = [self yearFit:song];
         entry.late = year == kLate;

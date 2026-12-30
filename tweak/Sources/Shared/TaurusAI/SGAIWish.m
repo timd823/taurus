@@ -170,7 +170,7 @@ WORDS(nouns, @"song,songs,ones,lied,lieder,liedern,musik,music,track,tracks,tite
               "banger,bangers,tune,tunes,stuff,nummer,nummern")
 
 // With the nouns, every word that says nothing about the music itself.
-WORDS(fillers, @"ich,wir,du,mir,uns,mich,dir,will,wollen,willst,mochte,mochten,hatte,hatten,wurde,wurden,gern,gerne,lieber,kannst,konntest,kann,konnen,"
+WORDS(fillers, @"kennst,ich,wir,du,mir,uns,mich,dir,will,wollen,willst,mochte,mochten,hatte,hatten,wurde,wurden,gern,gerne,lieber,kannst,konntest,kann,konnen,"
                 "gib,gibs,gebe,geben,zeig,zeige,zeigen,such,suche,suchen,find,finde,finden,spiel,spiele,spielen,spielst,spiels,mach,mache,machst,machen,leg,lege,starte,"
                 "start,hor,hore,horen,hort,anhoren,brauch,brauche,brauchen,hab,habe,haben,hast,bock,lust,empfiehl,empfehle,empfehlen,schlag,schlage,vorschlagen,"
                 "vorschlag,vorschlage,nenn,nenne,sag,wunsch,wunsche,stell,stelle,zusammen,erstell,erstelle,erstellen,bau,baue,generier,generiere,generieren,lass,"
@@ -767,6 +767,29 @@ static BOOL deedAsked(NSArray<SGAIToken *> *tokens, SGAIWish *wish) {
     return YES;
 }
 
+// "Kannst du …", "wie alt …" and "warum …" ask for an answer, with or without a question mark.
+static BOOL startsQuestion(NSString *whole) {
+    static NSArray<NSString *> *starts;
+    if (!starts) starts = split(@"kannst du,konntest du,kann man,can you,could you,can i,kann ich,darf ich,bist du,are you,magst du,do you like,do you know,weisst du,liebst du,do you love,willst du,do you want,"
+                                 "wie alt,how old,wie viel,wie viele,how many,how much,wie spat,what time,wie geht,how do,how can,how does,wie kann,wie mache,wie macht,wie lange,how long,wie heisst,wie wird,wie ist,"
+                                 "warum,wieso,weshalb,why,wann,wo bist,wo wohnst,where are you,where do,was ist dein,was sind deine,was ist deine,what is your,whats your,what are your,was denkst,was haltst,"
+                                 "was meinst,what do you think,was bedeutet,what does,erzahl mir einen,erzahl einen,erzahl mir eine,tell me a,hilf mir,kannst mir,help me,was kostet,wer ist,who is,wer war,who was");
+    for (NSString *start in starts) {
+        if ([[whole stringByAppendingString:@" "] hasPrefix:[start stringByAppendingString:@" "]]) return YES;
+    }
+    return NO;
+}
+
+static BOOL endsQuestion(NSString *message, NSString *first) {
+    NSString *text = [message stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    return [text hasSuffix:@"?"] && [setOf(@"wer,wie,was,wo,wann,warum,wieso,welche,welcher,welches,welchen,wem,wen,woher,wohin,who,what,where,when,why,how,which,is,are,do,does,did,can,could,will,would,should,"
+                                           "kann,konnen,ist,sind,hat,hast,darf,soll,machst,gibt,gibts,findest,denkst") containsObject:first];
+}
+
+// "Kannst du nightcore suchen?" is asked politely, and is no question.
+WORDS(getting, @"spielen,abspielen,spiel,play,suchen,raussuchen,heraussuchen,such,find,finden,search,empfehlen,recommend,suggest,vorschlagen,vorschlag,zeigen,show,geben,give,anmachen,auflegen,laufen,horen,put")
+WORDS(doing, @"abspielen,spielen,erstellen,machen,speichern,suchen,finden,hinzufugen,mischen,play,create,make,save,find,search,add,shuffle,queue,warteschlange,do,alles,everything,helfen,help,vorschlagen,empfehlen,recommend,suggest")
+
 static SGAIWish *wishFor(SGAIIntent intent, SGAIWish *made) {
     made.intent = intent;
     return made;
@@ -862,7 +885,10 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
 
     // Songs like a song or an artist, or by one.
     NSArray<SGAIToken *> *left = unused(tokens);
-    NSRange like = likeMark(left), fond = fondMark(left), by = byMark(left);
+    NSRange like = likeMark(left);
+    // "Wie alt bist du?" is like nobody.
+    if (like.location == 0 && startsQuestion(whole)) like = NSMakeRange(NSNotFound, 0);
+    NSRange fond = fondMark(left), by = byMark(left);
     NSRange mark = like.location != NSNotFound ? like : by.location != NSNotFound ? by : fond;
     // A theme's name that holds one of these marks: "ich liebe dich" is no artist called "dich".
     SGAITheme *named = SGAIThemeIn(bare);
@@ -986,6 +1012,23 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
             if ([nouns() containsObject:token.fold]) return wishFor(SGAIIntentForMe, wish);
         }
         return wishFor(SGAIIntentUnclear, wish);
+    }
+
+    if (!wish.playNow && (startsQuestion(whole) || endsQuestion(message, tokens.firstObject.fold))) {
+        // "Kannst du Playlists erstellen?" asks what it can do.
+        BOOL able = [setOf(@"kannst,konntest,can,could,kann") containsObject:tokens.firstObject.fold], does = able, gets = NO, noun = NO;
+        for (SGAIToken *token in core) does &= [doing() containsObject:token.fold];
+        for (SGAIToken *token in tokens) {
+            gets |= [getting() containsObject:token.fold];
+            noun |= [nouns() containsObject:token.fold];
+        }
+        if (does) return wishFor(SGAIIntentHelp, wish);
+        // "Wie wird das Wetter morgen" has the theme Morning in it, and is about the weather.
+        BOOL weather = [whole rangeOfString:@"wetter"].location != NSNotFound || [whole rangeOfString:@"weather"].location != NSNotFound;
+        if (!noun && !gets && !options && (weather || !SGAIThemeIn(whole))) {
+            wish.text = [message stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            return wishFor(SGAIIntentQuestion, wish);
+        }
     }
 
     wish.text = typed(message, tokens, kept);

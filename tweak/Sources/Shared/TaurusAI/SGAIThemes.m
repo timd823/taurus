@@ -193,8 +193,10 @@ static NSArray<NSArray<NSString *> *> *table(void) {
           @"leise und langsam, bis dir die Augen zufallen", @"quiet and slow until your eyes close"],
         @[@"Ambient", @"wind", @"ambient,ambient music,meditation,meditieren,yoga,spa,wellness,achtsamkeit", @"ambient,meditation,yoga", @"Sleep,Focus,Piano", @"ambient,meditative,peaceful,calm,drone",
           @"Flächen für Ruhe, Yoga und Meditation", @"textures for quiet, yoga and meditation"],
-        @[@"Night Drive", @"road.lanes", @"night drive,nachtfahrt,autofahrt,auto fahren,autofahren,road trip,roadtrip,driving,drive,late night drive,car,auto,nachts fahren,autobahn,nacht,night,nachts,at night,cruisen,cruising", @"night drive,late night drive,autofahrt", @"Synthwave,Phonk,Slap House,The Weeknd Vibes", @"night,driving,synthwave,atmospheric",
+        @[@"Night Drive", @"road.lanes", @"night drive,nachtfahrt,late night drive,late night drives,nachts fahren,nacht,night,nachts,at night,cruisen,cruising,midnight drive,night driving,nachts auto fahren,autofahrt nachts,nachts auto,auto nachts,autofahrt bei nacht,nachts autofahren,nachtliche autofahrt", @"late night drive,night drive synthwave,night drive phonk", @"Synthwave,The Weeknd Vibes,Phonk,Road Trip", @"night,driving,synthwave,retrowave,dark,atmospheric,moody,dark r&b,phonk,darkwave,synthpop",
           @"für leere Straßen bei Nacht", @"for empty roads at night"],
+        @[@"Road Trip", @"car", @"road trip,roadtrip,road trips,autofahrt,auto fahren,autofahren,driving,drive,car,auto,autobahn,car songs,auto songs,lange fahrt", @"road trip songs,autofahrt,car singalong", @"Night Drive,2010s Hits,Slap House,Summer", @"road trip,driving,singalong,feel-good,pop,pop rock",
+          @"Fenster runter und laut mitsingen", @"windows down and singing along"],
         @[@"The Weeknd Vibes", @"moon.circle", @"the weeknd vibes,dark r b,alt r b,alternative r b", @"dark r&b,alternative r&b,the weeknd vibes", @"Night Drive,R&B,Synthwave", @"alternative r&b,dark r&b,r&b,synthpop",
           @"dunkler R&B zwischen Synthies und Falsett", @"dark R&B between synths and falsetto"],
         @[@"Cooking", @"fork.knife", @"kochen,cooking,koch musik,dinner,abendessen,essen,brunch,fruhstuck,breakfast,cafe,kaffee,coffee", @"kochen,cooking,dinner music", @"Jazz,Soul,Disco", @"jazz,soul,laid-back,bossa nova",
@@ -312,14 +314,36 @@ static NSArray<NSString *> *folded(NSArray<NSString *> *items) {
     return out;
 }
 
+// For themes that are a feeling rather than a genre. People put their favourite hits into playlists of any name, so
+// these say what the feeling sounds like, and what is certainly something else.
+static NSDictionary<NSString *, NSArray<NSString *> *> *feelings(void) {
+    NSString *loud = @"party,dance pop,edm,big room,electro house,progressive house,eurodance,house,club,schlager,reggaeton,latin pop,hardstyle,hard techno,festival,happy,feel good,upbeat,energetic,summer,workout";
+    return @{
+        @"Night Drive": @[(@"Nightcall - Kavinsky,Midnight City - M83,Blinding Lights - The Weeknd,After Dark - Mr.Kitty,Resonance - HOME,Sunset - The Midnight,Tick of the Clock - Chromatics,Starboy - The Weeknd,"
+                          "The Perfect Girl - Mareux,Under Your Spell - Desire,Days of Thunder - The Midnight,Turbo Killer - Carpenter Brut,Tech Noir - GUNSHIP"),
+                          @"party,dance pop,edm,dance,big room,electro house,progressive house,eurodance,house,club,schlager,reggaeton,latin,latin pop,pop rap,teen pop,happy,feel good,upbeat,uplifting,summer,workout,singalong"],
+        @"Villain Arc": @[(@"you should see me in a crown - Billie Eilish,Gangsta - Kehlani,Paint The Town Red - Doja Cat,Seven Nation Army - The White Stripes,Heathens - Twenty One Pilots,Vigilante Shit - Taylor Swift,"
+                          "Middle of the Night - Elley Duhé,Bury a Friend - Billie Eilish"), @"happy,feel good,schlager,eurodance,summer,romantic,children s music"],
+        @"Rainy Day": @[@"Let Her Go - Passenger,Skinny Love - Bon Iver,Sparks - Coldplay,The Night We Met - Lord Huron,Someone Like You - Adele,Cherry Wine - Hozier,Fourth of July - Sufjan Stevens", loud],
+        @"The Weeknd Vibes": @[@"The Hills - The Weeknd,Often - The Weeknd,Come and See Me - PARTYNEXTDOOR,Exchange - Bryson Tiller,Call Out My Name - The Weeknd,Pink + White - Frank Ocean,Streets - Doja Cat,Earned It - The Weeknd", loud],
+        @"Sad": @[@"", loud], @"Heartbreak": @[@"", loud], @"Slow Jams": @[@"", loud], @"Chill": @[@"", @"party,big room,electro house,eurodance,schlager,hardstyle,hard techno,festival,workout"],
+        @"Sleep": @[@"", loud], @"Focus": @[@"", loud], @"Lo-Fi": @[@"", loud],
+    };
+}
+
 NSArray<SGAITheme *> *SGAIThemes(void) {
     static NSArray<SGAITheme *> *themes;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSMutableArray<SGAITheme *> *made = [NSMutableArray array];
+        NSDictionary<NSString *, NSArray<NSString *> *> *felt = feelings();
         for (NSArray<NSString *> *row in table()) {
             SGAITheme *theme = [SGAITheme new];
             theme.name = row[0];
+            NSArray<NSString *> *feeling = felt[row[0]];
+            NSArray<NSString *> *songs = listed(feeling.firstObject ?: @"");
+            theme.songs = songs.count ? songs : nil;
+            theme.against = feeling ? folded(listed(feeling[1])) : nil;
             theme.symbol = row[1];
             NSMutableArray<NSString *> *aliases = [folded(listed(row[2])) mutableCopy];
             if (![aliases containsObject:SGAIFold(row[0])]) [aliases insertObject:SGAIFold(row[0]) atIndex:0];
