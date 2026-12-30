@@ -65,6 +65,11 @@ static void report(id state, BOOL platform) {
 @end
 
 static SGPlayerObserver *sg_ownObserver;
+static __weak id sg_startedPlayer;
+
+id SGStartedPlayer(void) {
+    return sg_startedPlayer;
+}
 
 %hook _TtC23NowPlaying_PlatformImpl28StatefulPlayerImplementation
 - (void)player:(id)player stateDidChange:(id)state {
@@ -84,6 +89,7 @@ static SGPlayerObserver *sg_ownObserver;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         dispatch_async(dispatch_get_main_queue(), ^{
+            sg_startedPlayer = player;
             sg_ownObserver = [SGPlayerObserver new];
             [(id<SPTPlayer>)player addPlayerObserver:sg_ownObserver];
             id state = [player respondsToSelector:@selector(state)] ? [(id<SPTPlayer>)player state] : nil;

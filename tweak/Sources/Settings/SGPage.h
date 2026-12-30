@@ -4,7 +4,11 @@
 @interface SGPage : UITableViewController
 @end
 
-// Registers SGPage as one of Spotify's pages; called once, from the settings hook's %ctor.
+// The same for a page that is no table: the dark background and nothing on it.
+@interface SGPlainPage : UIViewController
+@end
+
+// Registers SGPage and SGPlainPage as two of Spotify's pages; called once, from the settings hook's %ctor.
 void SGRegisterPages(void);
 // Pushes the page if it can go on Spotify's stack, presents it otherwise.
 void SGShowPage(UIViewController *owner, UIViewController *page);

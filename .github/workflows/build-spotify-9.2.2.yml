@@ -35,6 +35,8 @@ env:
 
 jobs:
   build:
+    # A push with [no ipa] in its message is for the other workflows: it would build a version that is out already.
+    if: ${{ !contains(github.event.head_commit.message, '[no ipa]') }}
     # A race: the same build on an Intel runner, which starts at once, and on Apple silicon, about twice
     # as fast but sometimes queued for minutes. Whichever gets to publishing first publishes; the other
     # sees that (scripts/ci-race.sh) and stops, before building when it starts that late.

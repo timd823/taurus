@@ -26,10 +26,28 @@ static BOOL sg_pagesConform;
 
 @end
 
+@implementation SGPlainPage
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.view.backgroundColor = SGPageBackground();
+}
+
+- (NSString *)spt_pageIdentifier {
+    return @"spotifyglass";
+}
+
+- (NSURL *)spt_pageURI {
+    return [NSURL URLWithString:@"spotify:internal:spotifyglass"];
+}
+
+@end
+
 void SGRegisterPages(void) {
     // Swift's own name for the protocol, which is what the runtime registers it under.
     Protocol *page = objc_getProtocol("_TtP19Tome_PageAttributes17SPTPageController_") ?: objc_getProtocol("SPTPageController");
-    sg_pagesConform = page && class_addProtocol(SGPage.class, page);
+    sg_pagesConform = page && class_addProtocol(SGPage.class, page) && class_addProtocol(SGPlainPage.class, page);
     if (!sg_pagesConform) SGLog(@"SPTPageController not found, the mod's pages are presented instead of pushed");
 }
 

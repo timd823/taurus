@@ -30,6 +30,10 @@ NSString *SGLyricsGeminiLanguage(void);
 // why not (the key, the limit, a filter, a recitation stop, a line count that does not match).
 NSArray<NSString *> *SGGeminiTranslationsIn(id root, NSInteger status, NSError *error, NSUInteger count, NSString **problem);
 
+// One question on the user's key, answered as JSON of `schema`; nil and why not when it was not. Main queue.
+// Taurus AI asks this way when Gemini is picked on its page.
+void SGGeminiAsk(NSString *prompt, NSDictionary *schema, void (^done)(id json, NSString *problem));
+
 // The Lyrics page's row: shows whether a key is set, and sets or removes it.
 SGModRow *SGGeminiKeyRow(void);
 

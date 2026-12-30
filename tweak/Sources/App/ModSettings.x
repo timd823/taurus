@@ -25,6 +25,8 @@
 #import "Shared/Queues/Queues.h"
 #import "Shared/SilenceSkip/SilenceSkip.h"
 #import "Shared/OfflineLyrics/OfflineLyrics.h"
+#import "Shared/TaurusAI/SGAIModel.h"
+#import "Shared/TaurusAI/TaurusAI.h"
 
 static const CGFloat kRowHeight = 56;
 static char kRowKey, kInsetKey;
@@ -232,6 +234,9 @@ static UIViewController *modSettingsPage(void) {
     [topRows addObject:discord];
     if (signing) [topRows addObject:signing];
     [sections addObject:SGSection(nil, topRows)];
+    SGModRow *ai = pageRow(@"Taurus AI", @"sparkles", ^UIViewController *{ return SGTaurusAIPage(); });
+    ai.subtitle = @"Chat for songs: type a theme, a mood or an artist";
+    [sections addObject:SGSection(nil, @[ai])];
     SGModRow *mod = pageRow(@"Mod", @"info.circle", ^UIViewController *{ return SGAboutPage(); });
     mod.value = ^NSString *{ return @(SG_VERSION); };
     // The audio effects work on the sound, so both looks have them, with what they are doing beside the chevron.
@@ -311,14 +316,103 @@ static UIViewController *modSettingsPage(void) {
 
 #pragma mark - row in the settings list
 
+static UINavigationController *navigationIn(UIViewController *page) {
+    if ([page isKindOfClass:UINavigationController.class]) return (UINavigationController *)page;
+    for (UIViewController *child in page.childViewControllers) {
+        UINavigationController *found = navigationIn(child);
+        if (found) return found;
+    }
+    return nil;
+}
+
+// A page opened from a row: pushed where the row is, or, from the drawer, on the stack under it once it is away.
+static void openFrom(UIView *row, BOOL drawer, UIViewController *(^page)(void)) {
+    UIViewController *owner = nil;
+    for (UIResponder *r = row; r && !owner; r = r.nextResponder) {
+        if ([r isKindOfClass:UIViewController.class]) owner = (UIViewController *)r;
+    }
+    UIViewController *presenting = drawer ? owner.presentingViewController : nil;
+    if (presenting) {
+        [presenting dismissViewControllerAnimated:YES completion:^{
+            SGShowPage(navigationIn(presenting).topViewController ?: presenting, page());
+        }];
+        return;
+    }
+    SGShowPage(owner, page());
+}
+
+// Whether the drawer has a row for Taurus AI over the settings' own; read once, as the list's inset follows it.
+static BOOL drawerHasAI(void) {
+    static BOOL has;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ has = SGFlag(SGKeyAIDrawer, YES); });
+    return has;
+}
+
+// Taurus AI in the drawer, inside the settings row's view so the two are placed and measured as one.
+@interface SGTaurusAIRow : UIControl
+@end
+
+@implementation SGTaurusAIRow {
+    UIImageView *_icon;
+    UILabel *_title;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if (!(self = [super initWithFrame:frame])) return nil;
+    _icon = SGSymbolView(@"sparkles", 20, UIImageSymbolWeightRegular, 24);
+    _title = [UILabel new];
+    _title.text = @"Taurus AI";
+    _title.textColor = UIColor.whiteColor;
+    [self addSubview:_icon];
+    [self addSubview:_title];
+    [self addTarget:self action:@selector(open) forControlEvents:UIControlEventTouchUpInside];
+    self.isAccessibilityElement = YES;
+    self.accessibilityLabel = _title.text;
+    self.accessibilityTraits = UIAccessibilityTraitButton;
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    _title.font = SGTitleFont();
+    CGFloat height = self.bounds.size.height;
+    _icon.frame = CGRectMake(16, (height - 24) / 2, 24, 24);
+    _title.frame = CGRectMake(52, 0, self.bounds.size.width - 100, height);
+}
+
+- (void)setHighlighted:(BOOL)highlighted {
+    [super setHighlighted:highlighted];
+    self.alpha = highlighted ? 0.5 : 1;
+}
+
+- (void)open {
+    openFrom(self, YES, ^UIViewController *{ return SGTaurusAIPage(); });
+}
+
+@end
+
 @interface SGModSettingsRow : UIControl
 @property (nonatomic) BOOL drawer;
+- (CGFloat)height;
 @end
 
 @implementation SGModSettingsRow {
     UIImageView *_icon;
     UILabel *_title;
     UIImageView *_chevron;
+    SGTaurusAIRow *_ai;
+}
+
+- (void)setDrawer:(BOOL)drawer {
+    _drawer = drawer;
+    if (!drawer || _ai || !drawerHasAI()) return;
+    _ai = [SGTaurusAIRow new];
+    [self addSubview:_ai];
+}
+
+- (CGFloat)height {
+    return _ai ? 2 * kRowHeight : kRowHeight;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -336,40 +430,21 @@ static UIViewController *modSettingsPage(void) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     _title.font = SGTitleFont();
-    CGFloat width = self.bounds.size.width, height = self.bounds.size.height, lead = self.drawer ? 4 : 0;
-    _icon.frame = CGRectMake(12 + lead, (height - 24) / 2, 24, 24);
-    _title.frame = CGRectMake(48 + lead, 0, width - 96, height);
-    _chevron.frame = CGRectMake(width - 24, (height - 12) / 2, 12, 12);
+    CGFloat width = self.bounds.size.width, top = _ai ? kRowHeight : 0, height = self.bounds.size.height - top, lead = self.drawer ? 4 : 0;
+    _ai.frame = CGRectMake(0, 0, width, top);
+    _icon.frame = CGRectMake(12 + lead, top + (height - 24) / 2, 24, 24);
+    _title.frame = CGRectMake(48 + lead, top, width - 96, height);
+    _chevron.frame = CGRectMake(width - 24, top + (height - 12) / 2, 12, 12);
     _chevron.hidden = self.drawer;
 }
 
 - (void)setHighlighted:(BOOL)highlighted {
     [super setHighlighted:highlighted];
-    self.alpha = highlighted ? 0.5 : 1;
-}
-
-static UINavigationController *navigationIn(UIViewController *page) {
-    if ([page isKindOfClass:UINavigationController.class]) return (UINavigationController *)page;
-    for (UIViewController *child in page.childViewControllers) {
-        UINavigationController *found = navigationIn(child);
-        if (found) return found;
-    }
-    return nil;
+    for (UIView *view in @[_icon, _title, _chevron]) view.alpha = highlighted ? 0.5 : 1;
 }
 
 - (void)open {
-    UIViewController *owner = nil;
-    for (UIResponder *r = self; r && !owner; r = r.nextResponder) {
-        if ([r isKindOfClass:UIViewController.class]) owner = (UIViewController *)r;
-    }
-    UIViewController *presenting = self.drawer ? owner.presentingViewController : nil;
-    if (presenting) {
-        [presenting dismissViewControllerAnimated:YES completion:^{
-            SGShowPage(navigationIn(presenting).topViewController ?: presenting, modSettingsPage());
-        }];
-        return;
-    }
-    SGShowPage(owner, modSettingsPage());
+    openFrom(self, self.drawer, ^UIViewController *{ return modSettingsPage(); });
 }
 
 @end
@@ -389,12 +464,12 @@ static void placeRow(UICollectionView *list, SGModSettingsRow *row) {
     SGAdoptFonts(list, row);
     CGFloat bottom = list.contentSize.height;
     row.hidden = !row.drawer && bottom <= 0;
-    row.frame = CGRectMake(0, row.drawer ? -kRowHeight : bottom, list.bounds.size.width, kRowHeight);
+    row.frame = CGRectMake(0, row.drawer ? -row.height : bottom, list.bounds.size.width, row.height);
 
     UIEdgeInsets inset = list.contentInset;
     NSValue *applied = objc_getAssociatedObject(list, &kInsetKey);
     if (applied && UIEdgeInsetsEqualToEdgeInsets(inset, applied.UIEdgeInsetsValue)) return;
-    if (row.drawer) inset.top += kRowHeight;
+    if (row.drawer) inset.top += row.height;
     else inset.bottom += kRowHeight;
     objc_setAssociatedObject(list, &kInsetKey, [NSValue valueWithUIEdgeInsets:inset], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     list.contentInset = inset;

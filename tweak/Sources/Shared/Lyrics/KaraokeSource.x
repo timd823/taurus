@@ -432,8 +432,9 @@ void SGKaraokeSetProviderForTrack(NSString *trackID, NSString *providerKey) {
     SGKaraokeRequestLyrics(trackID);
 }
 
+// With no lyrics feature on, nothing here watches the player, which Saved Queues and Taurus AI need all the same.
 id SGKaraokePlayer(void) {
-    return sg_player;
+    return sg_player ?: SGStartedPlayer();
 }
 
 static SPTPlayerState *playerState(void) {

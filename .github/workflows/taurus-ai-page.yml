@@ -1,0 +1,35 @@
+name: Taurus AI page
+
+# Pictures of the chat page in the simulator, for whoever changes it without a Mac. They are an artifact of the run, and
+# small copies are in its log.
+on:
+  push:
+    branches: [spotify-9.2.2]
+    paths: ["harness/taurus-ai/**", ".github/workflows/taurus-ai-page.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: harness/taurus-ai/build.sh
+      - run: harness/taurus-ai/pictures.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: harness/taurus-ai/build/pictures
+      - name: Small copies
+        run: |
+          cd harness/taurus-ai/build/pictures
+          for f in *.png; do
+            sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "PICTURE ${f%.png}"; base64 -i "${f%.png}.jpg" | fold -w 2000; echo "END"
+          done

@@ -202,12 +202,48 @@ void SGLyricsTranslateWithGemini(NSString *trackID, NSArray<SGKaraokeLine *> *li
     });
 }
 
+void SGGeminiAsk(NSString *prompt, NSDictionary *schema, void (^done)(id json, NSString *problem)) {
+    NSString *key = storedKey();
+    if (!key) {
+        done(nil, @"no Gemini key is set");
+        return;
+    }
+    NSMutableURLRequest *(^asking)(BOOL) = ^NSMutableURLRequest *(BOOL thinking) {
+        NSMutableDictionary *config = [@{@"responseMimeType": @"application/json", @"responseSchema": schema} mutableCopy];
+        if (thinking) config[@"thinkingConfig"] = @{@"thinkingLevel": @"low"};
+        NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kEndpoint]];
+        request.HTTPMethod = @"POST";
+        request.timeoutInterval = 20;
+        [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+        [request setValue:key forHTTPHeaderField:@"x-goog-api-key"];
+        request.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{@"contents": @[@{@"parts": @[@{@"text": prompt}]}], @"generationConfig": config}
+                                                           options:0 error:nil];
+        return request;
+    };
+    // Attempt 3 is the last: a chat does not wait out a busy model, it goes on without it.
+    sendToGemini(asking(YES), asking(NO), 3, ^(NSData *data, NSInteger status, NSError *error) {
+        id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        id candidates = [root isKindOfClass:NSDictionary.class] ? root[@"candidates"] : nil;
+        id first = [candidates isKindOfClass:NSArray.class] ? [candidates firstObject] : nil;
+        id content = [first isKindOfClass:NSDictionary.class] ? first[@"content"] : nil;
+        id parts = [content isKindOfClass:NSDictionary.class] ? content[@"parts"] : nil;
+        NSMutableString *text = [NSMutableString string];
+        for (id part in [parts isKindOfClass:NSArray.class] ? parts : @[]) {
+            if ([part isKindOfClass:NSDictionary.class] && [part[@"text"] isKindOfClass:NSString.class]) [text appendString:part[@"text"]];
+        }
+        id json = text.length ? [NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            done(json, json ? nil : error ? @"Gemini could not be reached" : [NSString stringWithFormat:@"Gemini gave no answer (%ld)", (long)status]);
+        });
+    });
+}
+
 #pragma mark - the row
 
 static void askForKey(void) {
     // Says what leaves the phone, not only where the key stays: each song translated goes to Google whole.
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Gemini API key"
-        message:@"Translate with Gemini sends the song's lyrics to Google, on your own key from Google AI Studio. The key stays on this iPhone."
+        message:@"Translate with Gemini sends the song's lyrics to Google, on your own key from Google AI Studio. Taurus AI sends what you type, if you pick Gemini there. The key stays on this iPhone."
         preferredStyle:UIAlertControllerStyleAlert];
     // An empty field would store nothing and take the key away, which only Remove is for: Save waits for text.
     __weak UIAlertController *weakAlert = alert;

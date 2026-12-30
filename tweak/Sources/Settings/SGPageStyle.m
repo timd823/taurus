@@ -41,8 +41,9 @@ void SGFitNote(UITableView *table, UIView *wrapper, CGFloat top, CGFloat bottom)
     else table.tableFooterView = wrapper;
 }
 
-static CGFloat barsHeight(UIView *view) {
+CGFloat SGBarsHeight(UIView *view) {
     UIWindow *window = view.window;
+    if (!window) return 0;
     __block CGFloat top = window.bounds.size.height;
     SGForEachView(window, ^(UIView *v) {
         NSString *name = NSStringFromClass(v.class);
@@ -54,7 +55,7 @@ static CGFloat barsHeight(UIView *view) {
 }
 
 void SGInsetForBars(UITableView *table) {
-    CGFloat bottom = MAX(0, barsHeight(table) - table.safeAreaInsets.bottom);
+    CGFloat bottom = MAX(0, SGBarsHeight(table) - table.safeAreaInsets.bottom);
     if (table.contentInset.bottom == bottom) return;
     UIEdgeInsets inset = table.contentInset;
     inset.bottom = bottom;

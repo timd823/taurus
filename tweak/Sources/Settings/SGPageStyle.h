@@ -25,6 +25,8 @@ UIView *SGNote(NSString *text);
 void SGFitNote(UITableView *table, UIView *wrapper, CGFloat top, CGFloat bottom);
 // The now playing bar and the tab bar float over the content, so a page insets itself under them.
 void SGInsetForBars(UITableView *table);
+// How much of the window, from its bottom, those two bars cover; 0 with neither.
+CGFloat SGBarsHeight(UIView *view);
 
 extern const CGFloat SGSectionHeaderHeight;
 extern const CGFloat SGSectionGap;   // above a section with no header, so its card does not touch the one before

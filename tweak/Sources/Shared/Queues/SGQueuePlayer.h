@@ -11,5 +11,7 @@ SGSavedQueue *SGQueueFromState(SPTPlayerState *state);
 // Plays `queue` again from its track at `index`: 0 is the one that played, at the position it had. Shuffled
 // plays all of it shuffled instead. `done` says whether it was sent to the player, or why not.
 void SGQueuePlay(SGSavedQueue *queue, NSUInteger index, BOOL shuffled, void (^done)(BOOL sent, NSString *problem));
+// Puts these tracks (URIs) in Spotify's queue, after what was put there before. Answers how many went.
+void SGQueueAdd(NSArray<NSString *> *uris, void (^done)(NSUInteger added, NSString *problem));
 // The track playing now, by URI; nil when none.
 NSString *SGQueuePlayingURI(void);

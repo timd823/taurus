@@ -329,3 +329,24 @@ void SGQueuePlay(SGSavedQueue *queue, NSUInteger index, BOOL shuffled, void (^do
     }
     done(YES, nil);
 }
+
+void SGQueueAdd(NSArray<NSString *> *uris, void (^done)(NSUInteger added, NSString *problem)) {
+    id player = SGKaraokePlayer();
+    if (!player) {
+        done(0, @"Spotify's player has not started yet. Play something, then try again.");
+        return;
+    }
+    if (!instanceTakes(player, @selector(addToQueue:), @"@@:@") || !classTakes(objc_getClass("SPTPlayerTrack"), @selector(trackWithURI:), @"@@:@")) {
+        done(0, @"This version of Spotify cannot be asked to queue a song.");
+        return;
+    }
+    NSUInteger added = 0;
+    for (NSString *uri in uris) {
+        SPTPlayerTrack *track = playerTrack(uri);
+        if (!track) continue;
+        [(id<SGQueuePlayer>)player addToQueue:track];
+        added++;
+    }
+    SGLog(@"saved queues: %lu of %lu tracks put in the queue", (unsigned long)added, (unsigned long)uris.count);
+    done(added, added ? nil : @"Spotify could not take these songs.");
+}
