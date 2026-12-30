@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.1.0 (2026-12-30)
+
+### Features
+
+* Taurus AI can change settings: write "turn off ads", "AutoMix on", "set the style to Crossfade" or "open Lyrics", in English or German. When it isn't sure which setting you mean it asks, and it can restart Spotify for the changes that need it
+* Road trip is a theme of its own in Taurus AI, for singing along in the car
+
+### Fixes
+
+* Taurus AI's Night Drive finds synthwave, phonk and other dark, driving songs, no longer party hits. Sad, chill, sleep, focus and similar moods keep out songs that don't fit in the same way
+* Taurus AI answers a question instead of turning it into a song search
+* The field you type in no longer lies behind the tab bar in Taurus AI, and the last rows of the settings pages are no longer covered by it
+
 ## 2.0.0 (2026-12-30)
 
 ### Features
