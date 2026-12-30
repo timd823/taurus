@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "2.2.0",
-      "versionDate": "2026-12-30T04:20:35Z",
-      "size": 126309546,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.2.0-spotify-9.2.2/Taurus-2.2.0.ipa",
-      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: sign in with another AI. Under ⋯ → Settings → Understanding, pick ChatGPT, Claude or Gemini. \"Get a key\" opens the page where you make a key; copy it, come back and paste it\n• The models your key can use are found by themselves. Simple messages go to a small one and harder ones to a large one, or pick one yourself under Model\n• Signed in, Taurus AI also answers questions that have nothing to do with music. What you type then goes to that company. ChatGPT and Claude charge for a key by use, separately from a Plus or Pro plan. Without a key everything works as before",
+      "version": "2.3.0",
+      "versionDate": "2026-12-30T04:43:43Z",
+      "size": 126309591,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.3.0-spotify-9.2.2/Taurus-2.3.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: Grok joins ChatGPT, Claude and Gemini under ⋯ → Settings → Sign in with another AI. \"Get a key\" opens the xAI Console; xAI charges for a key by use",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
