@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (2026-12-30)
+
+### Features
+
+* Taurus AI: sign in with another AI. Under ⋯ → Settings → Understanding, pick ChatGPT, Claude or Gemini. "Get a key" opens the page where you make a key; copy it, come back and paste it
+* The models your key can use are found by themselves. Simple messages go to a small one and harder ones to a large one, or pick one yourself under Model
+* Signed in, Taurus AI also answers questions that have nothing to do with music. What you type then goes to that company. ChatGPT and Claude charge for a key by use, separately from a Plus or Pro plan. Without a key everything works as before
+
 ## 2.1.0 (2026-12-30)
 
 ### Features
