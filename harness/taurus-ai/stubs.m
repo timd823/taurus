@@ -58,6 +58,14 @@ static NSArray<SGAISetting *> *someSettings(void) {
     return all;
 }
 
+// What Spotify's player would have been told, a line each, for pictures.sh to look at.
+static void SGHarnessNote(NSString *line) {
+    NSLog(@"[harness] %@", line);
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/told"];
+    NSString *before = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] ?: @"";
+    [[before stringByAppendingFormat:@"%@\n", line] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
 SGAIChat *SGAISharedChat(void) {
     static SGAIChat *chat;
     if (chat) return chat;
@@ -80,12 +88,17 @@ SGAIChat *SGAISharedChat(void) {
     world.log = ^(NSString *line) { NSLog(@"[harness] %@", line); };
     world.settings = ^{ return someSettings(); };
     world.restart = ^{ NSLog(@"[harness] restart"); };
+    world.control = ^(SGAIControl control, NSInteger minutes, void (^done)(NSString *)) {
+        SGHarnessNote([NSString stringWithFormat:@"control %ld, %ld minutes", (long)control, (long)minutes]);
+        done(nil);
+    };
+    world.smart = ^BOOL { return has(@"signedin"); };
     chat = [[SGAIChat alloc] initWithWorld:world path:nil];
     return chat;
 }
 
 void SGAIPerformShowing(SGAIDeed deed, NSArray<SGAISong *> *songs, NSUInteger index, NSString *title) {
-    NSLog(@"[harness] deed %ld, %lu songs from %lu", (long)deed, (unsigned long)songs.count, (unsigned long)index);
+    SGHarnessNote([NSString stringWithFormat:@"deed %ld, %lu songs from %lu", (long)deed, (unsigned long)songs.count, (unsigned long)index]);
 }
 
 NSString *SGQueuePlayingURI(void) {

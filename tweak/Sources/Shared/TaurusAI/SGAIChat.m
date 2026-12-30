@@ -164,7 +164,10 @@ static const NSUInteger kKept = 80;
     SGAITheme *theme = chip.theme ? SGAIThemeNamed(chip.theme) : nil;
     SGAIWish *wish = theme ? SGAIWishForTheme(theme, _german) : SGAIUnderstand(text, _last, _german);
     if (!theme) _german = wish.german;
-    if (!theme && [self settle:text german:wish.german]) return;
+    // "Wieder aus" is about the setting just talked of, and else about the music.
+    if (!theme && _setting && [self settle:text german:wish.german]) return;
+    if (!theme && [self command:text german:wish.german turn:turn]) return;
+    if (!theme && !_setting && [self settle:text german:wish.german]) return;
     _setting = NO;
     _settingAt = nil;
     _step = wish.german ? @"Einen Moment …" : @"One moment…";
@@ -193,6 +196,37 @@ static const NSUInteger kKept = 80;
     // Kept and shown first: a restart ends the app.
     [self add:talk.text chips:talk.chips];
     if (talk.act) talk.act();
+    return YES;
+}
+
+// "Pause", "lösch den Chat", "wie geht's?": done and answered here. NO for any other.
+- (BOOL)command:(NSString *)text german:(BOOL)german turn:(NSUInteger)turn {
+    BOOL songs = NO;
+    for (SGAIMessage *message in _messages) songs |= message.songs.count > 0;
+    SGAICommand *command = SGAICommandIn(text, songs, german, _engine.seed);
+    if (!command) return NO;
+    if (_world.log) _world.log([NSString stringWithFormat:@"command %ld", (long)command.control]);
+    _setting = NO;
+    _settingAt = nil;
+    if (command.clears) {
+        [self clear];
+        return YES;
+    }
+    _engine.seed = _engine.seed * 1664525u + 1013904223u;
+    NSArray<SGAIChip *> *chips = command.offers ? [(command.chips ?: @[]) arrayByAddingObjectsFromArray:SGAIChipsForThemes(SGAIThemesToOffer(5, _world.now ? _world.now() : nil, _engine.seed, [NSSet set]))] : command.chips;
+    if (command.control == SGAIControlNone) {
+        [self add:command.text chips:chips];
+        return YES;
+    }
+    if (!_world.control) {
+        [self add:[self refusal:german ? @"Hier gibt es keinen Player." : @"There is no player here." german:german] chips:nil];
+        return YES;
+    }
+    __weak SGAIChat *weakSelf = self;
+    _world.control(command.control, command.minutes, ^(NSString *problem) {
+        SGAIChat *chat = weakSelf;
+        if (chat && turn == chat->_turn) [chat add:problem ? [chat refusal:problem german:german] : command.text chips:problem ? nil : chips];
+    });
     return YES;
 }
 

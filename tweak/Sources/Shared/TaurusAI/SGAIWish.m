@@ -192,7 +192,9 @@ WORDS(hellos, @"hallo,hi,moin,moin moin,servus,hello,yo,na,na du,guten tag,guten
                "gruss gott,hi there,hello there,good morning,good evening,wie gehts,wie geht es dir,wie gehts dir,how are you,how are you doing,test")
 WORDS(thanks, @"danke,danke dir,danke schon,dankeschon,vielen dank,besten dank,danke danke,thanks,thank you,thank you so much,thanks a lot,thx,ty,merci,nice,cool,"
                "geil,super,perfekt,perfect,mega,top,sehr gut,gut,gefallt mir,gefallen mir,das gefallt mir,passt,love it,i love it,i like it,great,awesome,amazing,"
-               "stark,krass,richtig gut,gut gemacht,good job,well done,danke passt,danke perfekt,wow")
+               "stark,krass,richtig gut,gut gemacht,good job,well done,danke passt,danke perfekt,wow,cool danke,cool danke dir,super danke,danke super,perfekt danke,geil danke,danke cool,nice danke,ok danke,danke reicht,"
+               "gute auswahl,gute songs,geile songs,gute arbeit,das ist gut,das ist super,das ist perfekt,das ist geil,richtig geil,mega gut,sehr geil,feier ich,feier ich voll,genau das,genau so,genau richtig,"
+               "exactly,exactly that,nice one,cool thanks,great thanks,perfect thanks,good songs,good choice,nice songs,these are great,these are good")
 WORDS(helps, @"hilfe,help,was kannst du,was kannst du alles,was kannst du machen,was kannst du so,what can you do,wie funktioniert das,wie funktionierst du,how does this work,"
               "how do you work,was kann ich fragen,was kann ich schreiben,was soll ich schreiben,what can i ask,what can i type,was machst du,what do you do,wie geht das")
 WORDS(whos, @"wer bist du,who are you,was bist du,what are you,bist du eine ki,bist du ne ki,bist du ein bot,bist du chatgpt,are you an ai,are you chatgpt,are you a bot,"
@@ -202,7 +204,10 @@ WORDS(mores, @"mehr,noch mehr,noch mehr davon,mehr davon,mehr von denen,mehr von
               "more,more songs,more of this,more of these,more of that,more of those,more like these,more like those,more like that,give me more,show me more,show more,another,another one,"
               "other songs,different songs,others,other ones,keep going,next,again,try again,once more,gefallt mir nicht,gefallen mir nicht,die gefallen mir nicht,das gefallt mir nicht,"
               "nicht gut,schlecht,nein,ne,nee,no,nope,nah,dont like it,i dont like it,i dont like these,i dont like them,not good,bad,ersetze sie,tausch sie aus,"
-              "keine davon,none of these,noch was,und noch mehr,mehr bitte")
+              "keine davon,none of these,noch was,und noch mehr,mehr bitte,noch andere,hast du noch mehr,hast du noch andere,hast du noch welche,gibt es noch mehr,gibts noch mehr,das ist schlecht,die sind schlecht,"
+              "das passt nicht,die passen nicht,passt nicht,mag ich nicht,die mag ich nicht,die kenne ich schon,kenne ich schon,kenn ich schon,kenn ich alle,schon gehort,i know these,i know them already,do you have more,any more,"
+              "zeig mir andere,zeig andere,noch zehn,noch 10,neue vorschlage,andere vorschlage,mehr vorschlage,more suggestions,other suggestions,versuch es nochmal,versuchs nochmal,probier nochmal,falsch,wrong,not what i meant,"
+              "das meine ich nicht,das meinte ich nicht,so nicht")
 WORDS(plays, @"spiel,spiele,spiel ab,spiels,spiels ab,spiel das,spiel das ab,spiel es,spiel es ab,spiel sie,spiel sie ab,spiel die,spiel die ab,spiel alle,spiel alle ab,spiel alles,spiel alles ab,"
               "spiel die songs,spiel die songs ab,spiel die lieder,spiel diese,spiel diese songs,abspielen,alle abspielen,play,play it,play that,play this,play them,play these,play those,play all,play all of them,"
               "play the songs,play these songs,start,starte,los,mach an,mach das an,mach es an,mach sie an,machs an,mach die an,lass laufen,lass horen,go,lets go,hau rein,an")
@@ -211,6 +216,8 @@ WORDS(shuffles, @"shuffle,shuffle it,shuffle them,shuffle these,shuffle all,shuf
 WORDS(saves, @"speichern,speicher,speichere,speicher das,speicher es,speicher sie,speicher die,speichere das,speichere sie,speicher alle,speicher die songs,speicher diese songs,speicher die playlist,"
               "merken,merk dir das,merk sie dir,save,save it,save this,save that,save them,save these,save all,save as queue,save as a queue,save the queue,save the songs,save these songs,als queue speichern,"
               "als playlist speichern,mach eine playlist daraus,mach daraus eine playlist,mach ne playlist draus,mach eine playlist draus,make it a playlist,make a playlist,make this a playlist,"
+              "pack das in eine playlist,pack die in eine playlist,pack sie in eine playlist,tu das in eine playlist,tu die in eine playlist,mach eine playlist aus den songs,erstelle daraus eine playlist,erstell daraus eine playlist,"
+              "add to playlist,add them to a playlist,put them in a playlist,put these in a playlist,zur playlist hinzufugen,in playlist speichern,in eine playlist,"
               "make a playlist out of it,make a playlist from this,save as playlist,save as a playlist,save playlist,playlist speichern,playlist erstellen,behalten,keep it,keep them")
 WORDS(queues, @"warteschlange,in die warteschlange,zur warteschlange,zur warteschlange hinzufugen,in die warteschlange damit,in die queue,zur queue,ab in die queue,queue,queue it,queue them,queue these,queue all,"
                "queue them up,add to queue,add them to queue,add it to the queue,add them to the queue,add to the queue,add these to the queue,add all to queue,als nachstes,als nachstes spielen,spiel als nachstes,"
@@ -226,13 +233,21 @@ WORDS(forMes, @"fur mich,etwas fur mich,was fur mich,songs fur mich,musik fur mi
                "empfiehl mir was,empfiehl mir etwas,empfiehl mir songs,empfiehl mir musik,empfiehl mir ein paar songs,empfehlungen,empfehlung,recommend something,recommend me something,recommend songs,"
                "recommend me songs,recommend music,recommendations,schlag mir was vor,schlag was vor,schlag mir songs vor,schlag mir musik vor,schlag mir ein paar songs vor,schlag songs vor,suggest songs,"
                "suggest me songs,suggest something,suggest music,was soll ich horen,was konnte ich horen,was kann ich horen,what should i listen to,what should i hear,what to listen to,based on my taste,"
+               "kannst du mir was empfehlen,kannst du was empfehlen,kannst du mir etwas empfehlen,kannst du mir songs empfehlen,kannst du mir musik empfehlen,was empfiehlst du,was empfiehlst du mir,was wurdest du empfehlen,"
+               "was schlagst du vor,hast du vorschlage,hast du einen vorschlag,hast du ne idee,hast du eine idee,hast du tipps,tipps,can you recommend something,can you recommend me something,what do you recommend,what would you recommend,"
+               "any recommendations,any suggestions,any ideas,ich will was neues horen,ich will musik horen,ich mochte musik horen,ich will musik,i want music,i want to listen to music,i want to hear something,ich brauche musik,ich brauch musik,i need music,"
+               "was passt zu mir,was wurde mir gefallen,make me a playlist,mach mir eine playlist,erstelle mir eine playlist,"
                "based on what i listen to,entdecken,neues entdecken,discover,discover new music,neue musik entdecken,was neues,something new,neue musik")
 WORDS(playings, @"was ist das fur ein song,was ist das fur ein lied,was ist das fur musik,welcher song ist das,welches lied ist das,was lauft,was lauft gerade,was lauft da,was lauft grade,was lauft da gerade,was hore ich,"
                  "was hore ich gerade,was spielt,was spielt gerade,what song is this,what is this song,whats this song,whats playing,what is playing,whats this,what is this,what genre is this,what genre is this song,"
                  "whats the genre,welches genre ist das,was fur ein genre ist das,was ist das fur ein genre,welches genre ist der song,wie heisst der song,wie heisst das lied,wie heisst dieser song,wie heisst dieses lied,"
                  "who sings this,who is this,wer singt das,wer singt da,wer singt den song,von wem ist der song,von wem ist das,erzahl mir was uber den song,erzahl was uber den song,erzahl mir was uber das lied,"
                  "uber den song,uber diesen song,about this song,tell me about this song,infos zum song,info zum song,song info,wie schnell ist der song,wie viel bpm hat der song,wie viel bpm hat das,how fast is this,"
-                 "what bpm is this,bpm")
+                 "what bpm is this,bpm,von wem ist das lied,von wem ist dieser song,von wem ist dieses lied,wer hat das gesungen,wer singt dieses lied,wer singt diesen song,wer singt das lied,wer ist der sanger,wer ist das,welcher kunstler ist das,who made this,"
+                 "who sings this song,who is the artist,who is singing,what artist is this,aus welchem album ist das,aus welchem album ist der song,aus welchem album ist das lied,welches album ist das,auf welchem album ist das,what album is this,what album is this from,"
+                 "which album is this,wie lang ist der song,wie lang ist das lied,wie lange geht der song,wie lange geht das lied,how long is this song,how long is this,wann kam der song raus,wann kam das raus,von wann ist der song,von wann ist das lied,"
+                 "aus welchem jahr ist der song,aus welchem jahr ist das,when did this come out,what year is this,what year is this song from,wie alt ist der song,wie alt ist das lied,wie heisst der kunstler,name des songs,songname,what is playing right now,"
+                 "was lauft jetzt,was lauft hier,was ist das,was ist das gerade,was hore ich da")
 // Any message with one of these in it and nothing said besides.
 WORDS(themeWords, @"themen,thema,themes,theme,genres,genre,ideen,idee,ideas,idea,vorschlage,vorschlag,kategorien,kategorie,categories,moods,stimmungen,inspiration,inspirier,inspiriere,auswahl")
 WORDS(themesAsked, @"was gibt es,was gibts,was hast du,was hast du so,what do you have,what is there,was anderes,etwas anderes,was ganz anderes,something else,something different,anderes thema,neues thema,"
@@ -550,7 +565,7 @@ static NSArray<NSString *> *calmerWords(void) {
 }
 
 static NSArray<NSString *> *fasterAskedFor(void) {
-    return split(@"zu langsam,zu ruhig,zu langweilig,zu lahm,too slow,too calm,too boring,nicht so langsam,nicht so ruhig,not so slow");
+    return split(@"was hartes,etwas hartes,irgendwas hartes,was heftiges,was krasses,was wildes,was schnelles,etwas schnelles,richtig hart,something hard,something heavy,something fast,zu langsam,zu ruhig,zu langweilig,zu lahm,too slow,too calm,too boring,nicht so langsam,nicht so ruhig,not so slow");
 }
 
 static NSArray<NSString *> *famousWords(void) {
@@ -705,10 +720,23 @@ static NSRange fondMark(NSArray<SGAIToken *> *tokens) {
 
 static NSRange byMark(NSArray<SGAIToken *> *tokens) {
     NSMutableArray<NSString *> *marks = [NSMutableArray array];
-    for (NSString *noun in split(@"songs,lieder,musik,music,tracks,titel,hits,sachen,klassiker,bangers,banger,song,lied,was,etwas,something,mehr,more,playlist,beste,besten,best,alles,alle songs,top songs,stuff,diskografie,discography")) {
+    for (NSString *noun in split(@"songs,lieder,musik,music,tracks,titel,hits,sachen,klassiker,bangers,banger,song,lied,was,etwas,something,mehr,more,playlist,beste,besten,best,lieblingssongs,alben,album,albums,bekannteste,bekannteste songs,bekanntesten,grosste,grossten,greatest,alles,alle songs,top songs,stuff,diskografie,discography")) {
         for (NSString *of in @[@"von", @"by", @"from", @"of"]) [marks addObject:[NSString stringWithFormat:@"%@ %@", noun, of]];
     }
     return findAny(tokens, marks, 0);
+}
+
+// "Mix aus Drake und Travis Scott", "wer ist Drake", "kennst du Nina Chuba": artists as well, when it is a name that follows.
+static NSRange nameMark(NSArray<SGAIToken *> *tokens) {
+    NSRange mixed = findAny(tokens, split(@"mix aus,mischung aus,eine mischung aus,mix zwischen,mix von,mix of,mixture of,blend of,mix between,playlist aus,playlist mit songs von,playlist mit liedern von,mashup aus,kombination aus"), 0);
+    if (mixed.location != NSNotFound) return mixed;
+    NSRange asked = findAny(tokens, split(@"wer ist,wer war,who is,who was,kennst du,do you know,magst du,do you like,was haltst du von,was denkst du uber,what do you think of,what do you think about,erzahl mir was uber,erzahl mir von,erzahl was uber,tell me about,"
+                                            "wie findest du,was gibt es von,was gibts von,hast du was von,hast du songs von,hast du musik von,hast du etwas von,do you have songs by,do you have anything by"), 0);
+    if (asked.location != 0) return NSMakeRange(NSNotFound, 0);
+    NSString *next = foldAt(tokens, NSMaxRange(asked));
+    // "Wer ist der Kanzler", "kennst du einen Witz": somebody or something, and no artist's name.
+    if ([setOf(@"der,die,das,ein,eine,einen,the,a,an,dein,deine,deinen,mein,meine,meinen,your,my,mich,dich,mir,dir,me,you,er,sie,he,she,it,es,da,dort,there,denn,noch,auch,so,gute,guten,gutes,good,heute,today,any,some,songs,musik,music,lieder,was,etwas") containsObject:next ?: @"der"]) return NSMakeRange(NSNotFound, 0);
+    return asked;
 }
 
 // "von 2010", "von den 90ern", "from the 80s", "von frauen": no artist.
@@ -739,7 +767,7 @@ static BOOL deedAsked(NSArray<SGAIToken *> *tokens, SGAIWish *wish) {
     });
     NSSet<NSString *> *around = setOf(@"den,das,die,der,the,song,songs,lied,lieder,track,tracks,titel,nummer,number,nr,no,one,ab,mal,bitte,please,stuck,davon,of,them,these,this,that,it,spiel,spiele,play,jetzt,now,"
                                       "alle,alles,all,everything,in,zur,zu,meine,meiner,my,to,add,pack,packe,tu,leg,lege,setz,setze,stell,stelle,mach,fug,fuge,hinzu,hinzufugen,ein,es,sie,diese,dieses,dieser,diesen,put,up,"
-                                      "als,as,a,eine,einen,und,kannst,du,konntest,can,you,could,ich,will,mochte,i,want,mir,fur,for,spater,later,liste,list,playlist,noch,auch,also");
+                                      "als,as,a,an,eine,einen,und,kannst,du,konntest,can,you,could,ich,will,mochte,i,want,mir,fur,for,spater,later,liste,list,playlist,noch,auch,also");
     NSSet<NSString *> *nouns = setOf(@"songs,lieder,tracks,titel,stuck");
     SGAIIntent intent = SGAIIntentUnclear;
     NSInteger place = 0, count = 0;
@@ -760,6 +788,8 @@ static BOOL deedAsked(NSArray<SGAIToken *> *tokens, SGAIWish *wish) {
         } else if (![around containsObject:word]) return NO;
     }
     if (intent == SGAIIntentUnclear && named && !count && tokens.count > 1 && [@[@"spiel", @"spiele", @"play"] containsObject:tokens.firstObject.fold]) intent = SGAIIntentPlay;
+    // "Mach den zweiten an".
+    if (intent == SGAIIntentUnclear && named && !count && [tokens.firstObject.fold hasPrefix:@"mach"] && [tokens.lastObject.fold isEqualToString:@"an"]) intent = SGAIIntentPlay;
     if (intent == SGAIIntentUnclear) return NO;
     wish.intent = intent;
     wish.place = place;
@@ -826,8 +856,8 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
     if (last && says(mores())) return wishFor(SGAIIntentMore, wish);
     if (last && (says(plays()) || (!bare.length && [@[@"ja", @"yes", @"jo", @"jap", @"yep", @"yeah", @"ok", @"okay"] containsObject:tokens.firstObject.fold]))) return wishFor(SGAIIntentPlay, wish);
     if (says(shuffles())) return wishFor(last ? SGAIIntentShuffle : SGAIIntentSurprise, wish);
-    if (last && says(saves())) return wishFor(SGAIIntentSave, wish);
-    if (last && says(queues())) return wishFor(SGAIIntentQueue, wish);
+    if (says(saves())) return wishFor(SGAIIntentSave, wish);
+    if (says(queues())) return wishFor(SGAIIntentQueue, wish);
     if (says(hellos())) return wishFor(SGAIIntentHello, wish);
     if (says(thanks())) return wishFor(SGAIIntentThanks, wish);
     if (says(themesAsked())) return wishFor(SGAIIntentThemes, wish);
@@ -861,6 +891,15 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
     if (useAny(tokens, split(@"ohne schimpfworter,keine schimpfworter,ohne explicit,nicht explicit,no explicit,non explicit,not explicit,without explicit,kein explicit,jugendfrei,kinderfreundlich,familienfreundlich,family friendly,"
                               "kid friendly,no swearing,without swearing,no swear words,clean version,clean versions,clean songs,clean only,only clean,nur clean"))) wish.clean = YES;
     if (useAny(tokens, split(@"ohne gesang,ohne text,ohne worte,ohne stimme,ohne vocals,without vocals,without lyrics,without words,no vocals,no lyrics,nur instrumental,only instrumental,instrumentals only"))) wish.instrumental = YES;
+    // "Nur 5", "lieber 50": how many of the same.
+    if (last && !wish.count && bareTokens.count <= 3 && digits(bareTokens.lastObject.fold) > 0 && digits(bareTokens.lastObject.fold) <= 100) {
+        BOOL only = YES;
+        for (NSUInteger i = 0; i + 1 < bareTokens.count; i++) only &= [setOf(@"nur,lieber,mach,noch,just,only,rather,make,give,gib,mir,me,it,them,es,sie") containsObject:bareTokens[i].fold];
+        if (only) {
+            wish.count = digits(bareTokens.lastObject.fold);
+            for (SGAIToken *token in bareTokens) token.used = YES;
+        }
+    }
     NSUInteger pushes = 0;
     if (useAny(unused(tokens), fasterAskedFor())) pushes++, wish.push = 1;
     else if (useAny(unused(tokens), calmerWords())) pushes++, wish.push = -1;
@@ -889,6 +928,7 @@ SGAIWish *SGAIUnderstand(NSString *message, SGAIWish *last, BOOL german) {
     // "Wie alt bist du?" is like nobody.
     if (like.location == 0 && startsQuestion(whole)) like = NSMakeRange(NSNotFound, 0);
     NSRange fond = fondMark(left), by = byMark(left);
+    if (by.location == NSNotFound && like.location == NSNotFound) by = nameMark(left);
     NSRange mark = like.location != NSNotFound ? like : by.location != NSNotFound ? by : fond;
     // A theme's name that holds one of these marks: "ich liebe dich" is no artist called "dich".
     SGAITheme *named = SGAIThemeIn(bare);

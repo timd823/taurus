@@ -28,6 +28,19 @@ shot() {   # name, arguments... ; the app says when it is ready, as a simulator 
   [ -f "$DATA/Documents/ready" ] || echo "::warning::$name never got ready"
   xcrun simctl io "$DEVICE" screenshot --type=png "build/pictures/$name.png"
 }
+# What a tap or a message tells the player, against what it should.
+told() {   # name, what is expected, arguments...
+  local name=$1 want=$2; shift 2
+  rm -f "$DATA/Documents/told"
+  shot "$name" "$@"
+  local got; got=$(cat "$DATA/Documents/told" 2>/dev/null || true)
+  if [ "$got" = "$want" ]; then echo "ok $name: $got"; else echo "::error::$name told the player '$got' instead of '$want'"; FAILED=1; fi
+}
+FAILED=
+told 15-play "deed 1, 20 songs from 0" de "say=hardtekk" "press=Play"
+told 16-song "deed 1, 20 songs from 2" de "say=hardtekk" "song=2"
+told 17-timer "control 11, 30 minutes" de "say=Sleep-Timer" "chip=1"
+shot 18-talk de "say=Wie geht's dir?" "say=nächster Song"
 shot 1-empty de
 shot 2-songs de "say=hardtekk"
 shot 3-more de "say=hardtekk" "say=nur deutsche"
@@ -42,3 +55,4 @@ shot 11-accounts de settings row=2
 shot 12-signed-out de settings row=2 row=0
 shot 13-signed-in de signedin settings row=2 row=3
 shot 14-models de signedin settings row=2 row=3 row=0
+[ -z "$FAILED" ]

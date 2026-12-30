@@ -7,6 +7,7 @@
 #import "Shared/Player/PlayerState.h"
 #import "SGAIModel.h"
 #import "SGAINetwork.h"
+#import "SGAIPlay.h"
 
 // How long the first request waits for Spotify to send one of its own, whose headers are read.
 static const NSTimeInterval kHeaders = 6, kRequest = 12;
@@ -132,6 +133,8 @@ SGAIWorld *SGAIAppWorld(void) {
     world.now = ^{
         return [NSCalendar.currentCalendar components:NSCalendarUnitHour | NSCalendarUnitWeekday | NSCalendarUnitDay | NSCalendarUnitMonth fromDate:NSDate.date];
     };
+    world.control = ^(SGAIControl control, NSInteger minutes, void (^done)(NSString *)) { SGAIControlPlayer(control, minutes, done); };
+    world.smart = ^BOOL { return SGAIHasModel(); };
     world.log = ^(NSString *line) { SGLog(@"taurus ai: %@", line); };
     world.locale = [NSLocale.preferredLanguages.firstObject componentsSeparatedByString:@"-"].firstObject ?: @"en";
     return world;

@@ -311,6 +311,7 @@ static void sortInto(SGAIRun *run, NSArray<SGAIHit *> *hits) {
             NSMutableArray<SGAIChip *> *chips = [NSMutableArray array];
             // With "songs" in it, it is looked for.
             if (asked.length && asked.length <= 40) [chips addObject:[SGAIChip chip:wish.german ? @"Songs dazu suchen" : @"Look for songs" says:[(wish.german ? @"Songs zu " : @"songs for ") stringByAppendingString:asked] symbol:@"magnifyingglass"]];
+            if (self.simple) [chips addObject:SGAIConnectChip(wish.german)];
             if (_world.settings) [chips addObject:SGAISettingsChip(wish.german)];
             [chips addObjectsFromArray:[self themes:4]];
             [self say:SGAISayTalk(wish, self.seed) chips:chips for:run];
@@ -322,8 +323,18 @@ static void sortInto(SGAIRun *run, NSArray<SGAIHit *> *hits) {
             return;
         }
         case SGAIIntentThanks: [self say:SGAISayTalk(wish, self.seed) chips:nil for:run]; return;
+        case SGAIIntentUnclear: {
+            NSArray<SGAIChip *> *chips = [self themes:5];
+            [self say:SGAISayTalk(wish, self.seed) chips:self.simple ? [chips arrayByAddingObject:SGAIConnectChip(wish.german)] : chips for:run];
+            return;
+        }
         default: [self say:SGAISayTalk(wish, self.seed) chips:[self themes:6] for:run]; return;
     }
+}
+
+// Only the rules read the messages, where a language model could.
+- (BOOL)simple {
+    return _world.smart && !_world.smart();
 }
 
 - (SGAIPool *)poolFor:(SGAIRun *)run {
@@ -536,6 +547,18 @@ static SGAIHit *artistNamed(NSArray<SGAIHit *> *artists, NSString *words) {
     return nil;
 }
 
+// "Kesha und Lady Gaga" are two, unless there is a band of that name.
+static NSArray<NSString *> *namesIn(NSString *like) {
+    NSString *text = like ?: @"";
+    for (NSString *mark in @[@" und ", @" and ", @" & ", @" oder ", @" or ", @", "]) text = [text stringByReplacingOccurrencesOfString:mark withString:@"\n" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSString *part in [text componentsSeparatedByString:@"\n"]) {
+        NSString *name = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (name.length && names.count < 4) [names addObject:name];
+    }
+    return names;
+}
+
 - (void)sift:(SGAIRun *)run {
     if (run.over) return;
     SGAIWish *wish = run.wish;
@@ -558,6 +581,47 @@ static SGAIHit *artistNamed(NSArray<SGAIHit *> *artists, NSString *words) {
             return;
         }
     }
+    // "Apache und Luciano": artists, when Spotify has every one of them.
+    if (open && playlists < 2 && !songNamed(run.tracks, wish.text)) {
+        NSArray<NSString *> *names = namesIn(wish.text);
+        if (names.count > 1) {
+            [self artists:names in:run then:^(BOOL all) {
+                if (run.over) return;
+                if (!all) {
+                    [self siftOn:run playlists:playlists open:open];
+                    return;
+                }
+                SGAIWish *by = [wish copy];
+                by.intent = SGAIIntentBy;
+                by.like = by.name = wish.text;
+                run.wish = by;
+                run.pool = [self poolFor:run];
+                [self by:run];
+            }];
+            return;
+        }
+    }
+    [self siftOn:run playlists:playlists open:open];
+}
+
+// Whether there is an artist by each of these names.
+- (void)artists:(NSArray<NSString *> *)names in:(SGAIRun *)run then:(void (^)(BOOL all))then {
+    NSMutableSet<NSString *> *found = [NSMutableSet set];
+    NSMutableArray<SGAIJob> *jobs = [NSMutableArray array];
+    for (NSString *name in names) {
+        [jobs addObject:[self search:name kinds:@[@"artist"] limit:5 for:run found:^(NSArray<SGAIHit *> *hits) {
+            NSMutableArray<SGAIHit *> *artists = [NSMutableArray array];
+            for (SGAIHit *hit in hits) {
+                if (hit.kind == SGAIHitArtist) [artists addObject:hit];
+            }
+            if (artistNamed(artists, name)) [found addObject:name];
+        }]];
+    }
+    [self together:jobs within:kSearching then:^{ then(found.count == [NSSet setWithArray:names].count); }];
+}
+
+- (void)siftOn:(SGAIRun *)run playlists:(NSUInteger)playlists open:(BOOL)open {
+    SGAIWish *wish = run.wish;
     if (wish.intent == SGAIIntentSongs && ![wish isTheme] && !wish.refines) {
         SGAISong *named = songNamed(run.tracks, wish.text) ?: open ? songNamed(run.tracks, wish.core) : nil;
         // "Party in the USA" is a song; "summer nights" is one as well, and yet what a lot of playlists are called.
@@ -605,18 +669,6 @@ static SGAIHit *artistNamed(NSArray<SGAIHit *> *artists, NSString *words) {
 }
 
 #pragma mark - songs by somebody, and songs like others
-
-// "Kesha und Lady Gaga" are two, unless there is a band of that name.
-static NSArray<NSString *> *namesIn(NSString *like) {
-    NSString *text = like ?: @"";
-    for (NSString *mark in @[@" und ", @" and ", @" & ", @" oder ", @" or ", @", "]) text = [text stringByReplacingOccurrencesOfString:mark withString:@"\n" options:NSCaseInsensitiveSearch range:NSMakeRange(0, text.length)];
-    NSMutableArray<NSString *> *names = [NSMutableArray array];
-    for (NSString *part in [text componentsSeparatedByString:@"\n"]) {
-        NSString *name = [part stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        if (name.length && names.count < 4) [names addObject:name];
-    }
-    return names;
-}
 
 - (void)by:(SGAIRun *)run {
     SGAIWish *wish = run.wish;

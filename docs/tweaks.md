@@ -462,6 +462,9 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
 
 - A message is read by `SGAIWish` in German or English: the themes in it (`SGAIThemes`), what it should be like, languages, years,
   energy, how many, what to leave out, or what to do with the songs already there ("play the third", "save the first 5").
+- `SGAICommands` is asked first: what the player can be told (pause, next, repeat, shuffle, the sleep timer), small talk, sums and the
+  clock, and clearing the chat. It takes whole messages only, politeness and filler words aside, so "Next Level" is still a song.
+  `SGAIControlPlayer` does it and says so when the player refuses.
 - `SGAIEngine` turns that into searches for playlists. `SGAIPool` weighs the songs of what it finds: one that many playlists of a
   theme hold is what the theme is about. Spotify's own keywords, language, year and tempo of a song then sort and sift them.
 - A theme that is a feeling (Night Drive, Sad, Sleep...) also has `against`: keywords that say a song misses it. Party hits are in
@@ -485,6 +488,9 @@ the ⋯). There is no server and no key in the app, so it works for everyone who
 - OpenRouter's sign-in (`SGAIOpenRouter`, OAuth with PKCE) brings its key by itself. It returns to `127.0.0.1`, where the app listens while
   the page is open, as OpenRouter knows no app schemes. Only models that end in `:free` are offered, and `openrouter/free` is Automatic.
   When another company's model fails and OpenRouter is signed in to, `SGAIAsk` puts the message to it.
+- Songs from the chat are a list Spotify has no context for, so `Shared/Queues/QueuePlayer.m` starts them the ways Spotify's own code
+  does: the whole list under the first song's URI, that song's own context with the rest queued, or through the queue. It watches the
+  player after each, goes on to the next way when nothing starts, remembers the one that worked, and says why when none did.
 - The chat is kept in `Application Support/Taurus/TaurusAI.json`, 80 messages at most, and leaves the phone in no other way.
 
 `SGAIThemes`, `SGAIWish`, `SGAICatalog`, `SGAIPool`, `SGAIEngine`, `SGAIAnswer`, `SGAIThought`, `SGAIProviders`, `SGAISettings` and `SGAIChat` need Foundation alone and take the

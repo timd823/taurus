@@ -54,6 +54,9 @@ SGAIWish *SGAIWishWithThought(SGAIWish *wish, id thought) {
         better.text = searches.firstObject ?: name ?: wish.text;
         better.core = SGAIFold(better.text);
         better.name = name ?: better.text;
+    } else if (wish.intent == SGAIIntentSongs && !wish.themes.count && !searches.count && !picks.count) {
+        // It says the message is not about music, and answers it.
+        better.intent = SGAIIntentQuestion;
     } else if (wish.intent == SGAIIntentSongs && !wish.themes.count && name) {
         better.name = name;
     }

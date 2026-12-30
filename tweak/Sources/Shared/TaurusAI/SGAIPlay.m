@@ -1,5 +1,10 @@
+#import <objc/runtime.h>
 #import "Core/SGCore.h"
+#import "Headers/SPTPlayer.h"
 #import "Settings/SGPageStyle.h"
+#import "Shared/Lyrics/Lyrics.h"
+#import "Shared/Player/PlayerState.h"
+#import "Shared/Player/SleepTimer.h"
 #import "Shared/Queues/Queues.h"
 #import "Shared/Queues/SGQueuePlayer.h"
 #import "Shared/Queues/SGQueueStore.h"
@@ -40,7 +45,84 @@ void SGAIPerform(SGAIDeed deed, NSArray<SGAISong *> *songs, NSUInteger index, NS
     }
 }
 
+// SPTask, which the player's commands answer with.
+@protocol SGAITask
+- (id)addErrorCallback:(void (^)(id error))callback on:(dispatch_queue_t)queue;
+@end
+
+// How long a refusal is waited for. The player answers from its own process within a few hundredths of a second.
+static const NSTimeInterval kRefusal = 0.6;
+
+// `done` once: with what the player refused, or with nil when it has said nothing against it.
+static void afterRefusal(id task, void (^done)(NSString *problem)) {
+    __block BOOL told = NO;
+    void (^once)(NSString *) = ^(NSString *problem) {
+        if (told) return;
+        told = YES;
+        done(problem);
+    };
+    SEL hear = @selector(addErrorCallback:on:);
+    Method method = [task respondsToSelector:hear] ? class_getInstanceMethod(object_getClass(task), hear) : NULL;
+    if (method && method_getNumberOfArguments(method) == 4) {
+        [(id<SGAITask>)task addErrorCallback:^(id error) {
+            NSString *said = [error isKindOfClass:NSError.class] ? [(NSError *)error localizedDescription] : nil;
+            dispatch_async(dispatch_get_main_queue(), ^{ once(said.length ? said : @"Spotify refused it."); });
+        } on:dispatch_get_main_queue()];
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kRefusal * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ once(nil); });
+}
+
+void SGAIControlPlayer(SGAIControl control, NSInteger minutes, void (^done)(NSString *problem)) {
+    id<SPTPlayer> player = SGKaraokePlayer();
+    SPTPlayerState *state = SGPlayerState();
+    SGLog(@"taurus ai: control %ld", (long)control);
+    if (control == SGAIControlTimerOff) {
+        SGSetSleepTimer(SGSleepTimerOff, 0);
+        done(nil);
+        return;
+    }
+    if (!player || !state.track) {
+        done(@"Nothing is playing on this iPhone.");
+        return;
+    }
+    if (control == SGAIControlTimer || control == SGAIControlTimerSong) {
+        SGSetSleepTimer(control == SGAIControlTimer ? SGSleepTimerAtTime : SGSleepTimerEndOfTrack, minutes * 60);
+        done(nil);
+        return;
+    }
+    if (control == SGAIControlRestart) {
+        [player seekTo:0];
+        if (state.isPaused) [player resume:nil];
+        done(nil);
+        return;
+    }
+    SEL needs = control == SGAIControlPause ? @selector(pause:) : control == SGAIControlResume ? @selector(resume:)
+        : control == SGAIControlNext ? @selector(skipToNextTrackWithOptions:) : control == SGAIControlPrevious ? @selector(skipToPreviousTrackWithOptions:)
+        : control == SGAIControlShuffleOn || control == SGAIControlShuffleOff ? @selector(setShufflingContext:) : @selector(setRepeatingTrack:);
+    if (![(id)player respondsToSelector:needs] || ![(id)player respondsToSelector:@selector(setRepeatingContext:)]) {
+        done(@"This version of Spotify cannot be told that.");
+        return;
+    }
+    id task = nil;
+    switch (control) {
+        case SGAIControlPause: task = [player pause:nil]; break;
+        case SGAIControlResume: task = [player resume:nil]; break;
+        case SGAIControlNext: task = [player skipToNextTrackWithOptions:nil]; break;
+        case SGAIControlPrevious: task = [player skipToPreviousTrackWithOptions:nil]; break;
+        case SGAIControlRepeatSong: task = [player setRepeatingTrack:YES]; break;
+        case SGAIControlRepeatList: case SGAIControlRepeatOff:
+            [player setRepeatingTrack:NO];
+            task = [player setRepeatingContext:control == SGAIControlRepeatList];
+            break;
+        case SGAIControlShuffleOn: case SGAIControlShuffleOff: task = [player setShufflingContext:control == SGAIControlShuffleOn]; break;
+        default: break;
+    }
+    afterRefusal(task, done);
+}
+
 void SGAIPerformShowing(SGAIDeed deed, NSArray<SGAISong *> *songs, NSUInteger index, NSString *title) {
+    // The tap is felt at once; whether a song starts takes the player a moment.
+    if (deed == SGAIDeedPlay || deed == SGAIDeedShuffle) [[UIImpactFeedbackGenerator new] impactOccurred];
     SGAIPerform(deed, songs, index, title, ^(NSString *problem) {
         if (problem) {
             UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"That Did Not Work" message:problem preferredStyle:UIAlertControllerStyleAlert];
@@ -51,7 +133,7 @@ void SGAIPerformShowing(SGAIDeed deed, NSArray<SGAISong *> *songs, NSUInteger in
         }
         switch (deed) {
             // A song that starts is heard: no word over it.
-            case SGAIDeedPlay: [[UIImpactFeedbackGenerator new] impactOccurred]; break;
+            case SGAIDeedPlay: break;
             case SGAIDeedShuffle: SGQueueHUD(@"shuffle", @"Shuffling"); break;
             case SGAIDeedQueue: SGQueueHUD(@"text.line.last.and.arrowtriangle.forward", songs.count == 1 ? @"Added to Queue" : [NSString stringWithFormat:@"%lu Songs Added", (unsigned long)songs.count]); break;
             case SGAIDeedSave: SGQueueHUD(@"checkmark", @"Saved to Saved Queues"); break;

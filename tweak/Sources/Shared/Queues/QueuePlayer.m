@@ -20,8 +20,15 @@
 
 @interface SPTPlayerContext : NSObject
 + (instancetype)contextForURI:(NSURL *)uri;
-// Pages of the tracks themselves, with no URI: what a list that cannot be asked for again plays as.
+// Pages of the tracks themselves, with no URI: what a list that cannot be asked for again plays as. Whoever plays
+// one in Spotify gives it a URI after it (SPTDefaultPodcastPlayer the show's).
 + (instancetype)contextWithTracks:(NSArray *)tracks;
+@property (nonatomic, copy) NSURL *URI;
+@end
+
+// What the player answers a command with. The callback gets the error, on `queue`.
+@interface SPTask : NSObject
+- (id)addErrorCallback:(void (^)(id error))callback on:(dispatch_queue_t)queue;
 @end
 
 @interface SPTSkipToTrack : NSObject
@@ -50,6 +57,8 @@
 
 // The DJ's playlist starts a new session when it is asked for again, so a queue of it plays as the saved list.
 static NSString *const kDJPlaylist = @"37i9dQZF1EYkqdzj48dyYq";
+// How long each way of playing a list has to start it, in polls.
+static const NSUInteger kListPolls = 11;
 // How long a restored queue waits for its context to start before the hand-queued tracks go in anyway.
 static const NSUInteger kArrivalPolls = 16;
 static const NSTimeInterval kArrivalPoll = 0.25;
@@ -249,7 +258,216 @@ static void queueWhenPlaying(id player, NSArray<SGQueueTrack *> *tracks, BOOL (^
     SGLog(@"saved queues: %lu of %lu hand-queued tracks queued again", (unsigned long)added, (unsigned long)tracks.count);
 }
 
+#pragma mark - playing a list of songs
+
+// The player takes a list and says nothing when it does not play it, so what plays is looked at afterwards, and a list
+// that did not start is started another way.
+typedef NS_ENUM(NSUInteger, SGListWay) {
+    SGListWhole = 0,    // the songs as one list, under the first one's URI
+    SGListFromSong,     // the first song the way Spotify plays one song, the others queued behind it
+    SGListFromQueue,    // the first song through the queue and a skip to it, the others queued behind it
+    SGListWays,
+};
+static NSUInteger sg_listWay;   // the way that worked last
+
+@interface SGListRun : NSObject
+@property (nonatomic, strong) id player;
+@property (nonatomic, copy) NSArray<SGQueueTrack *> *tracks;   // from the one to start with on
+@property (nonatomic, strong) SPTPlayerOptionOverrides *overrides;
+@property (nonatomic, strong) NSNumber *seek;
+@property (nonatomic) NSUInteger way, tried;
+@property (nonatomic, copy) NSString *playedBefore;            // the URI that played when it was asked for
+@property (nonatomic, copy) NSString *reason;                  // what the player said against it
+@property (nonatomic, copy) void (^done)(BOOL sent, NSString *problem);
+@end
+
+@implementation SGListRun
+@end
+
+static SGListRun *sg_run;       // the one being started; a newer one ends it
+
+static void finishList(SGListRun *run, BOOL sent, NSString *problem) {
+    if (run == sg_run) sg_run = nil;
+    void (^done)(BOOL, NSString *) = run.done;
+    run.done = nil;
+    if (done) done(sent, problem);
+}
+
+// Spotify plays another release of a song where this one is not to be had, so the title counts as well.
+static BOOL isOneOf(SPTPlayerTrack *track, NSArray<SGQueueTrack *> *tracks) {
+    NSString *uri = SGURIString(track.URI);
+    if (!uri.length) return NO;
+    NSString *title = [track respondsToSelector:@selector(trackTitle)] && [track.trackTitle isKindOfClass:NSString.class] ? track.trackTitle : nil;
+    for (SGQueueTrack *one in tracks) {
+        if ([one.uri isEqualToString:uri] || (title.length && one.title.length && [title caseInsensitiveCompare:one.title] == NSOrderedSame)) return YES;
+    }
+    return NO;
+}
+
+static NSArray *futureOf(SPTPlayerState *state) {
+    return [state respondsToSelector:@selector(future)] && [state.future isKindOfClass:NSArray.class] ? state.future : @[];
+}
+
+static BOOL listStarted(SGListRun *run, SPTPlayerState *state) {
+    NSString *playing = SGURIString(state.track.URI);
+    BOOL another = playing.length && ![playing isEqualToString:run.playedBefore];
+    // An account that may only shuffle starts anywhere in the list.
+    if (another) return isOneOf(state.track, run.tracks);
+    if (!isOneOf(state.track, @[run.tracks.firstObject])) return NO;
+    // The first song played before, which says nothing about the list; one of the others coming up does.
+    if (run.way != SGListWhole || run.tracks.count < 2) return YES;
+    NSArray<SGQueueTrack *> *others = [run.tracks subarrayWithRange:NSMakeRange(1, run.tracks.count - 1)];
+    NSArray *future = futureOf(state);
+    for (id next in [future subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)5, future.count))]) {
+        if ([next isKindOfClass:objc_getClass("SPTPlayerTrack")] && isOneOf(next, others)) return YES;
+    }
+    return NO;
+}
+
+static void startList(SGListRun *run);
+
+static void nextWay(SGListRun *run, NSUInteger way) {
+    if (run != sg_run || run.way != way) return;
+    SGLog(@"saved queues: way %lu started nothing (%@)", (unsigned long)way, run.reason ?: @"no word from the player");
+    run.tried++;
+    run.way = (way + 1) % SGListWays;
+    if (run.tried < SGListWays) {
+        startList(run);
+        return;
+    }
+    finishList(run, NO, run.reason.length ? [@"Spotify did not start it: " stringByAppendingString:run.reason] : @"Spotify did not start it.");
+}
+
+static void awaitList(SGListRun *run, NSUInteger way, NSUInteger polls) {
+    if (run != sg_run || run.way != way) return;
+    SPTPlayerState *state = latestState(run.player);
+    if (!listStarted(run, state)) {
+        if (polls >= kListPolls) {
+            nextWay(run, way);
+            return;
+        }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kArrivalPoll * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            awaitList(run, way, polls + 1);
+        });
+        return;
+    }
+    SGLog(@"saved queues: way %lu plays %@", (unsigned long)way, SGURIString(state.track.URI));
+    sg_listWay = way;
+    if (state.isPaused && instanceTakes(run.player, @selector(resume:), @"@@:@")) [(id<SPTPlayer>)run.player resume:nil];
+    if (way != SGListWhole && run.tracks.count > 1) {
+        queueWhenPlaying(run.player, [run.tracks subarrayWithRange:NSMakeRange(1, run.tracks.count - 1)], ^BOOL(SPTPlayerState *now) { return YES; }, 0);
+    }
+    finishList(run, YES, nil);
+}
+
+// Its answer when it refuses, which moves on at once.
+static void hearRefusal(SGListRun *run, NSUInteger way, id task) {
+    if (![task respondsToSelector:@selector(addErrorCallback:on:)] || !instanceTakes(task, @selector(addErrorCallback:on:), @"@@:@?@")) return;
+    [(SPTask *)task addErrorCallback:^(id error) {
+        NSString *said = [error isKindOfClass:NSError.class] ? [(NSError *)error localizedDescription] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (run.way == way && said.length) run.reason = said;
+            nextWay(run, way);
+        });
+    } on:dispatch_get_main_queue()];
+}
+
+// The first song is in the queue: skips to it, once the player shows it there.
+static void skipToQueued(SGListRun *run, NSUInteger polls) {
+    if (run != sg_run || run.way != SGListFromQueue) return;
+    for (id item in futureOf(latestState(run.player))) {
+        SGQueueTrack *track = trackFrom(item);
+        if (!track.queued || ![track.uri isEqualToString:run.tracks.firstObject.uri]) continue;
+        id task = [(id<SPTPlayer>)run.player skipToNextTrackWithOptions:nil track:item];
+        hearRefusal(run, SGListFromQueue, task);
+        awaitList(run, SGListFromQueue, 0);
+        return;
+    }
+    if (polls >= kListPolls) {
+        nextWay(run, SGListFromQueue);
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kArrivalPoll * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ skipToQueued(run, polls + 1); });
+}
+
+static void startList(SGListRun *run) {
+    NSUInteger way = run.way;
+    NSString *first = run.tracks.firstObject.uri;
+    if (way == SGListFromQueue) {
+        SPTPlayerTrack *track = playerTrack(first);
+        if (!track || !instanceTakes(run.player, @selector(addToQueue:), @"@@:@") || !instanceTakes(run.player, @selector(skipToNextTrackWithOptions:track:), @"@@:@@")) {
+            nextWay(run, way);
+            return;
+        }
+        SGLog(@"saved queues: playing %@ through the queue", first);
+        [(id<SGQueuePlayer>)run.player addToQueue:track];
+        skipToQueued(run, 0);
+        return;
+    }
+    Class contextClass = objc_getClass("SPTPlayerContext"), skipClass = objc_getClass("SPTSkipToTrack");
+    NSURL *url = [NSURL URLWithString:first];
+    SPTPlayerContext *context = nil;
+    if (way == SGListWhole && classTakes(contextClass, @selector(contextWithTracks:), @"@@:@")) {
+        NSMutableArray *tracks = [NSMutableArray array];
+        for (SGQueueTrack *one in run.tracks) {
+            SPTPlayerTrack *track = playerTrack(one.uri);
+            if (track) [tracks addObject:track];
+        }
+        if (tracks.count) context = [contextClass contextWithTracks:tracks];
+        if (context && instanceTakes(context, @selector(setURI:), @"v@:@")) context.URI = url;
+    } else if (way == SGListFromSong && classTakes(contextClass, @selector(contextForURI:), @"@@:@")) {
+        context = [contextClass contextForURI:url];
+    }
+    if (!context) {
+        nextWay(run, way);
+        return;
+    }
+    SPTPlayOptions *options = [objc_getClass("SPTPlayOptions") new];
+    if ([options respondsToSelector:@selector(setPlayerOptionsOverride:)]) options.playerOptionsOverride = run.overrides;
+    if (way == SGListWhole && [skipClass instancesRespondToSelector:@selector(initWithTrackURI:)] && [options respondsToSelector:@selector(setSkipTo:)]) {
+        options.skipTo = [[skipClass alloc] initWithTrackURI:url];
+    }
+    if (run.seek && [options respondsToSelector:@selector(setSeekTo:)]) options.seekTo = run.seek;
+    SGLog(@"saved queues: playing %lu songs from %@, way %lu", (unsigned long)run.tracks.count, first, (unsigned long)way);
+    id task = [(id<SGQueuePlayer>)run.player playContext:context options:options];
+    hearRefusal(run, way, task);
+    awaitList(run, way, 0);
+}
+
+static NSArray<SGQueueTrack *> *mixed(NSArray<SGQueueTrack *> *tracks) {
+    NSMutableArray<SGQueueTrack *> *order = [tracks mutableCopy];
+    for (NSUInteger i = order.count; i > 1; i--) [order exchangeObjectAtIndex:i - 1 withObjectAtIndex:arc4random_uniform((uint32_t)i)];
+    return order;
+}
+
+// The very list that was saved, from the chosen track on, its hand-queued tracks in their places.
+static void playList(id player, SGSavedQueue *queue, NSUInteger index, BOOL shuffled, NSNumber *seek, SPTPlayerOptionOverrides *overrides, void (^done)(BOOL sent, NSString *problem)) {
+    NSMutableArray<SGQueueTrack *> *tracks = [NSMutableArray array];
+    for (NSUInteger i = shuffled ? 0 : index; i < queue.tracks.count; i++) {
+        if (playerTrack(queue.tracks[i].uri)) [tracks addObject:queue.tracks[i]];
+    }
+    if (!tracks.count) {
+        done(NO, @"Spotify could not make a list to play from this queue.");
+        return;
+    }
+    SGListRun *run = [SGListRun new];
+    run.player = player;
+    run.tracks = shuffled ? mixed(tracks) : tracks;
+    // Mixed here: which song starts is known then, and the ways without a list have an order too.
+    overrides.shufflingContext = @NO;
+    run.overrides = overrides;
+    run.seek = seek;
+    run.way = sg_listWay;
+    run.playedBefore = SGURIString(latestState(player).track.URI);
+    run.done = done;
+    sg_run = run;
+    startList(run);
+}
+
 void SGQueuePlay(SGSavedQueue *queue, NSUInteger index, BOOL shuffled, void (^done)(BOOL sent, NSString *problem)) {
+    if (!done) done = ^(BOOL sent, NSString *problem) {};
+    // A list still being started gives way.
+    finishList(sg_run, YES, nil);
     id player = SGKaraokePlayer();
     if (!player) {
         done(NO, @"Spotify's player has not started yet. Play something, then try again.");
@@ -285,8 +503,7 @@ void SGQueuePlay(SGSavedQueue *queue, NSUInteger index, BOOL shuffled, void (^do
     BOOL asItself = playableContext(queue.contextURI) && (shuffled || (!queue.shuffling && !start.queued));
     NSURL *contextURL = asItself ? [NSURL URLWithString:queue.contextURI] : nil;
     if (contextURL && classTakes(contextClass, @selector(contextForURI:), @"@@:@")) context = [contextClass contextForURI:contextURL];
-    BOOL itself = context != nil;
-    if (itself) {
+    if (context) {
         if (!shuffled) {
             NSURL *startURL = [NSURL URLWithString:start.uri];
             if (startURL && [skipClass instancesRespondToSelector:@selector(initWithTrackURI:)] &&
@@ -299,24 +516,10 @@ void SGQueuePlay(SGSavedQueue *queue, NSUInteger index, BOOL shuffled, void (^do
             if (queue.tracks[i].queued) [requeue addObject:queue.tracks[i]];
         }
     } else {
-        // The very list that was saved, from the chosen track on, its hand-queued tracks in their places.
-        if (!classTakes(contextClass, @selector(contextWithTracks:), @"@@:@")) {
-            done(NO, @"This version of Spotify cannot be asked to play a list of songs.");
-            return;
-        }
-        NSMutableArray *tracks = [NSMutableArray array];
-        for (NSUInteger i = shuffled ? 0 : index; i < queue.tracks.count; i++) {
-            SPTPlayerTrack *track = playerTrack(queue.tracks[i].uri);
-            if (track) [tracks addObject:track];
-        }
-        if (tracks.count) context = [contextClass contextWithTracks:tracks];
-        if (seek && [options respondsToSelector:@selector(setSeekTo:)]) options.seekTo = seek;
-    }
-    if (!context) {
-        done(NO, @"Spotify could not make a list to play from this queue.");
+        playList(player, queue, index, shuffled, seek, overrides, done);
         return;
     }
-    SGLog(@"saved queues: playing %@ from %@ (%@), %@, %lu to queue again", itself ? queue.contextURI : @"the saved list",
+    SGLog(@"saved queues: playing %@ from %@ (%@), %@, %lu to queue again", queue.contextURI,
           start.uri, seek ? [NSString stringWithFormat:@"at %.1fs", seek.doubleValue] : @"from its start",
           shuffled ? @"shuffled" : @"in order", (unsigned long)requeue.count);
     [(id<SGQueuePlayer>)player playContext:context options:options];

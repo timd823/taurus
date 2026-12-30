@@ -73,6 +73,22 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
         SGAISongsCell *cell = found.lastObject;
         if (cell.showAll) cell.showAll();
     }
+    // A finger on a button or a song of the last card, found where it lies on the screen, so one that something covers is missed.
+    if ([name isEqualToString:@"press"] || [name isEqualToString:@"song"]) {
+        findViews(page, SGAISongsCell.class, found);
+        NSMutableArray<UIControl *> *controls = [NSMutableArray array];
+        findViews(found.lastObject, UIControl.class, controls);
+        NSInteger songsSeen = 0;
+        for (UIControl *control in controls) {
+            BOOL button = [control isKindOfClass:UIButton.class];
+            BOOL wanted = [name isEqualToString:@"press"] ? button && [control.accessibilityLabel isEqualToString:value] : !button && songsSeen++ == value.integerValue;
+            if (!wanted) continue;
+            CGPoint middle = [control convertPoint:CGPointMake(CGRectGetMidX(control.bounds), CGRectGetMidY(control.bounds)) toView:self.window];
+            UIView *hit = [self.window hitTest:middle withEvent:nil];
+            if (hit == control || [hit isDescendantOfView:control]) [control sendActionsForControlEvents:UIControlEventTouchUpInside];
+            break;
+        }
+    }
     if ([name isEqualToString:@"key"] || [name isEqualToString:@"type"]) {
         findViews(page, SGAIInputBar.class, found);
         SGAIInputBar *bar = found.lastObject;

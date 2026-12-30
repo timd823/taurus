@@ -52,6 +52,8 @@ NSString *SGAIStepSorting(NSUInteger songs, BOOL german);
 
 // What to say next to these songs: more, harder, calmer, in the own language, and the themes beside it.
 NSArray<SGAIChip *> *SGAIChipsAfter(SGAIWish *wish, NSArray<SGAISong *> *songs, uint32_t seed);
+// How to have a language model read the messages (SGAICommands knows what it says).
+SGAIChip *SGAIConnectChip(BOOL german);
 NSArray<SGAIChip *> *SGAIChipsForThemes(NSArray<SGAITheme *> *themes);
 // "German" for "de", in the language to answer in.
 NSString *SGAILanguageShown(NSString *code, BOOL german);

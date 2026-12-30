@@ -14,6 +14,8 @@ SGAIBrain SGAIBrainOf(SGAIProvider provider);
 void SGAIThink(NSString *message, SGAIWish *wish, SGAIWish *last, void (^done)(SGAIWish *better));
 // How long SGAIThink may take for a message, in seconds.
 NSTimeInterval SGAIPatience(NSString *message, SGAIWish *wish);
+// Whether a company's model reads the messages, which answers questions as well.
+BOOL SGAIHasModel(void);
 // "Apple Intelligence", "Built in", "Gemini": what reads the next message.
 NSString *SGAIBrainName(void);
 UIViewController *SGAISettingsPage(void);

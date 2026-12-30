@@ -214,12 +214,16 @@ NSString *SGAISayTalk(SGAIWish *wish, uint32_t seed) {
               @"• ähnliche Musik: „Songs wie Blinding Lights“\n"
               @"• genauer: „nur deutsche“, „ohne Rap“, „aus den 90ern“, „härter“, „mehr davon“\n"
               @"• abspielen: „spiel den dritten“, „alles in die Warteschlange“, „speichern“\n"
+              @"• Player: „Pause“, „nächster Song“, „wiederhole den Song“, „in 30 Minuten ausmachen“\n"
+              @"• mehrere Künstler: „Mix aus Drake und Travis Scott“\n"
               @"• Einstellungen: „Werbung aus“, „AutoMix einschalten“, „öffne Lyrics“"
             : @"Tell me what you want to hear and I look for real songs on Spotify:\n"
               @"• a theme: “hardtekk”, “white girl music”, “sad songs”\n"
               @"• something similar: “songs like Blinding Lights”\n"
               @"• more exactly: “only German”, “no rap”, “from the 90s”, “harder”, “more”\n"
               @"• to play: “play the third”, “add them to the queue”, “save”\n"
+              @"• the player: “pause”, “next song”, “repeat this song”, “stop in 30 minutes”\n"
+              @"• several artists: “mix of Drake and Travis Scott”\n"
               @"• settings: “ads off”, “turn on AutoMix”, “open Lyrics”";
         case SGAIIntentWho: return german
             ? @"Ich bin Taurus AI und kenne mich mit Musik aus. Du sagst mir ein Thema oder eine Stimmung, ich lese dazu Spotifys Playlists und suche die Songs raus, die am besten passen. Dein Chat bleibt auf deinem iPhone."
@@ -252,6 +256,8 @@ NSString *SGAISayPlaying(SGAISong *song, BOOL german) {
     NSMutableArray<NSString *> *facts = [NSMutableArray array];
     if (song.year) [facts addObject:[NSString stringWithFormat:german ? @"von %ld" : @"from %ld", (long)song.year]];
     if (song.bpm > 0) [facts addObject:[NSString stringWithFormat:@"%.0f BPM", song.bpm]];
+    if (song.album.length) [text appendFormat:german ? @" Er ist auf dem Album „%@“." : @" It's on the album “%@”.", song.album];
+    if (song.durationMs > 0) [text appendFormat:german ? @" Er geht %ld:%02ld Minuten." : @" It runs %ld:%02ld minutes.", (long)(song.durationMs / 60000), (long)(song.durationMs / 1000 % 60)];
     if (facts.count) [text appendFormat:german ? @" Der Song ist %@." : @" The song is %@.", [facts componentsJoinedByString:german ? @" und hat " : @" and at "]];
     if (song.keywords.count) {
         NSArray<NSString *> *shown = [[song.keywords subarrayWithRange:NSMakeRange(0, MIN(5, song.keywords.count))] valueForKey:@"shown"];
@@ -281,6 +287,10 @@ NSString *SGAISayLead(SGAISong *song, NSUInteger others, BOOL german) {
 }
 
 #pragma mark - what to say next
+
+SGAIChip *SGAIConnectChip(BOOL german) {
+    return [SGAIChip chip:german ? @"AI verbinden" : @"Connect an AI" says:german ? @"andere ai" : @"another ai" symbol:@"sparkles"];
+}
 
 NSArray<SGAIChip *> *SGAIChipsForThemes(NSArray<SGAITheme *> *themes) {
     NSMutableArray<SGAIChip *> *chips = [NSMutableArray array];

@@ -26,6 +26,10 @@ static SGAIBrain brain(BOOL german) {
     return SGAIBrainBuiltIn;
 }
 
+BOOL SGAIHasModel(void) {
+    return providerOf(brain(YES)) != NSNotFound;
+}
+
 NSString *SGAIBrainName(void) {
     SGAIBrain reader = brain([NSLocale.preferredLanguages.firstObject hasPrefix:@"de"]);
     NSInteger provider = providerOf(reader);

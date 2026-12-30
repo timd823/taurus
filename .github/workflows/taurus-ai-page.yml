@@ -28,10 +28,12 @@ jobs:
       - run: harness/taurus-ai/build.sh
       - run: harness/taurus-ai/pictures.sh
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: pictures-${{ matrix.runner }}
           path: harness/taurus-ai/build/pictures
       - name: Small copies
+        if: always()
         run: |
           cd harness/taurus-ai/build/pictures
           for f in *.png; do

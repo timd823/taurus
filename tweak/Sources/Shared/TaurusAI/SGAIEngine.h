@@ -6,6 +6,7 @@
 #import <Foundation/Foundation.h>
 #import "SGAIAnswer.h"
 #import "SGAICatalog.h"
+#import "SGAICommands.h"
 #import "SGAISettings.h"
 #import "SGAIWish.h"
 
@@ -29,6 +30,10 @@ enum { SGAIStatusUnreached = 0, SGAIStatusSignedOut = -1 };
 // What the chat can switch, and what restarts Spotify; nil where there are no settings.
 @property (nonatomic, copy) NSArray<SGAISetting *> *(^settings)(void);
 @property (nonatomic, copy) void (^restart)(void);
+// Tells Spotify's player something; `problem` nil when it went. nil where there is no player.
+@property (nonatomic, copy) void (^control)(SGAIControl control, NSInteger minutes, void (^done)(NSString *problem));
+// Whether a language model reads the messages; without one a question gets the way to have one with it.
+@property (nonatomic, copy) BOOL (^smart)(void);
 @end
 
 @interface SGAIEngine : NSObject
