@@ -5,11 +5,11 @@
     {
       "name": "Taurus",
       "bundleIdentifier": "app.lake9674.aquila8809",
-      "version": "1.5.2",
-      "versionDate": "2026-12-29T22:53:02Z",
-      "size": 126217443,
-      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-1.5.2-spotify-9.2.2/Taurus-1.5.2.ipa",
-      "localizedDescription": "Pre-release.\n\nFixes\n• Opening the player from the now playing bar no longer leaves the bar's small cover lying over the player's for a moment: the cover flies up as before, and the player's own, sharp one takes over the instant it lands",
+      "version": "2.0.0",
+      "versionDate": "2026-12-30T01:28:59Z",
+      "size": 126267563,
+      "downloadURL": "https://github.com/timd823/taurus/releases/download/taurus-2.0.0-spotify-9.2.2/Taurus-2.0.0.ipa",
+      "localizedDescription": "Pre-release.\n\nFeatures\n• Taurus AI: a chat that finds songs for you. Open it from Spotify's side menu (tap your picture) or at the top of Mod Settings and type a theme, a mood, a song or an artist, in English or German: \"white girl music\", \"hardtekk\", \"sad songs from the 2000s\", \"something like Blinding Lights\". It answers with real songs on Spotify, never made-up ones\n• Play or shuffle what it found, add it to the queue, or save it to Saved Queues. Hold a song for More Like This, or tap + to queue it\n• Keep talking: \"more\", \"only German ones\", \"harder\", \"without Drake\", \"play the third\" or \"save the first 5\" all work on the songs it just showed\n• It works for everyone with this app, with no account besides Spotify and no key. On iPhones with Apple Intelligence it can also think along on the phone, and you can pick Google Gemini with your own key under ⋯ → Settings\n\nFixes\n• Saved Queues play in the native look too when no lyrics feature is switched on",
       "iconURL": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Spotify_App_Logo.svg/960px-Spotify_App_Logo.svg.png"
     }
   ]
